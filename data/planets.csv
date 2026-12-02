@@ -1,0 +1,6 @@
+name,type,moons,distance_from_sun_million_km
+Mercury,terrestrial,0,57.9
+Venus,terrestrial,0,108.2
+Earth,terrestrial,1,149.6
+Mars,terrestrial,2,227.9
+Jupiter,gas giant,95,778.5

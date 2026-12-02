@@ -1,0 +1,5 @@
+[
+  {"mission": "Voyager 1", "agency": "NASA", "launched": 1977, "targets": ["Jupiter", "Saturn"], "status": "active, in interstellar space"},
+  {"mission": "Chandrayaan-3", "agency": "ISRO", "launched": 2023, "targets": ["Moon"], "status": "landed near the lunar south pole"},
+  {"mission": "Juno", "agency": "NASA", "launched": 2011, "targets": ["Jupiter"], "status": "orbiting Jupiter"}
+]
