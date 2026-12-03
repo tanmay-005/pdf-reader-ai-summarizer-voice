@@ -4,6 +4,7 @@ edge-tts>=6.1.0
 transformers==4.44.2
 sentencepiece>=0.2.0
 pygame>=2.5.0
+sentence-transformers>=3.0,<4  # 4.x+ needs transformers 5, which would break the pin above
 
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.14.0
