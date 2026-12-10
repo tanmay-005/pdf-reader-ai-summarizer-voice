@@ -25,9 +25,15 @@ Model: all-MiniLM-L6-v2
     silently cut off. That's why Step 2 keeps chunks <= 200 words-ish.
 """
 
+import warnings
+
 import numpy as np
 import torch
 from sentence_transformers import SentenceTransformer
+
+# transformers 4.44 prints a harmless FutureWarning about a setting that only
+# changes in later versions. Hide it so it doesn't clutter the app's output.
+warnings.filterwarnings("ignore", message=".*clean_up_tokenization_spaces.*")
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 

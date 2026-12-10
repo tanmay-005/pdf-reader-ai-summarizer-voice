@@ -1,0 +1,60 @@
+"""
+THE FULL BASIC RAG PIPELINE
+===========================
+
+Ties every step together:
+
+  INDEXING (once, saved to vector_db/)        QUERYING (every question)
+  Step 1 load    -> rag/loaders.py            Step 4 retrieve -> rag/retriever.py
+  Step 2 chunk   -> rag/chunking.py           Step 5 generate -> rag/generator.py
+  Step 3 embed   -> rag/embeddings.py
+         store   -> rag/vector_store.py
+
+Run it:   python -m rag.pipeline
+Then type questions about the files in data/. Type 'exit' to quit.
+After adding or changing files in data/, delete the vector_db/ folder so the
+index is rebuilt.
+"""
+
+from rag.generator import generate_answer
+from rag.retriever import format_source, load_or_build_store, search
+
+TOP_K = 4         # how many chunks to give the LLM
+MIN_SCORE = 0.3   # ignore chunks less similar than this (see Step 4)
+
+
+def ask(store, question, k=TOP_K, min_score=MIN_SCORE):
+    """Retrieve, then generate. Returns (answer, results) so callers can show sources."""
+    results = search(store, question, k=k, min_score=min_score)
+    answer = generate_answer(question, results)
+    return answer, results
+
+
+def main():
+    print("Loading index...")
+    store = load_or_build_store()
+    print(f"Ready: {len(store)} chunks indexed. Ask a question (or 'exit').\n")
+
+    while True:
+        question = input("You: ").strip()
+        if question.lower() in {"exit", "quit", "q"}:
+            break
+        if not question:
+            continue
+
+        try:
+            answer, results = ask(store, question)
+        except Exception as e:  # e.g. no API key, no internet, rate limit hit
+            print(f"Error: {e}\n")
+            continue
+
+        print(f"\nAI: {answer}\n")
+        if results:
+            print("Sources:")
+            for n, r in enumerate(results, start=1):
+                print(f"  [{n}] {format_source(r.metadata)}  (score {r.score:.2f})")
+        print()
+
+
+if __name__ == "__main__":
+    main()

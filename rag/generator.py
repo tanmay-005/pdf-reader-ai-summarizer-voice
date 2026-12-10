@@ -1,0 +1,144 @@
+"""
+STEP 5 of the RAG pipeline: GENERATION
+======================================
+
+Goal: give the LLM the question + the retrieved chunks, and get back an
+answer that is based ONLY on those chunks, with citations.
+
+    question + top-k chunks  --->  build_prompt()  --->  Gemini  --->  answer [1][2]
+
+This is the "G" in RAG: Generation.
+
+Why not just ask the LLM directly?
+  - It has never seen YOUR documents, so it can't answer from them.
+  - When it doesn't know, it may confidently make something up ("hallucinate").
+RAG fixes both: we put the relevant text right in front of it and tell it to
+answer only from that text, and to say so when the answer isn't there.
+
+This is the ONLY file that knows which LLM we use. To switch to Claude, OpenAI
+or a local model later, only generate_answer() changes.
+"""
+
+import os
+import sys
+
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+from rag.retriever import format_source
+
+load_dotenv()  # reads key=value lines from the .env file into os.environ
+
+# A fast Flash model with a free tier. Google renames models often: if this
+# one disappears, run `python -m rag.generator --list-models` and put another
+# name in your .env file as GEMINI_MODEL=...
+DEFAULT_MODEL = "gemini-3.8-flash"
+
+# The "rules" for the LLM. A system instruction applies to the whole
+# conversation and is weighted more strongly than the normal prompt text.
+SYSTEM_INSTRUCTION = """You answer questions using ONLY the numbered sources provided.
+Rules:
+- Every fact in your answer must come from the sources.
+- You may use general knowledge only to UNDERSTAND the question and connect
+  it to the sources (for example, knowing that ISRO is India's space agency),
+  never to add facts the sources don't state.
+- After every fact, cite the source number in square brackets, like [1] or [2][3].
+- If the sources do not contain the answer, reply exactly:
+  "I couldn't find the answer in the provided documents."
+- Be concise and direct."""
+
+_client = None
+
+
+def get_client():
+    """Create the Gemini client once (same lazy-loading idea as Step 3's model)."""
+    global _client
+    if _client is None:
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise RuntimeError(
+                "GEMINI_API_KEY is not set. Copy .env.example to .env and put "
+                "your key from aistudio.google.com in it."
+            )
+        _client = genai.Client(
+            api_key=api_key,
+            # Automatically retry when Google is busy (503) or we hit the
+            # free-tier rate limit (429): wait 2s, then 4s, 8s... up to 5 tries.
+            http_options=types.HttpOptions(
+                retry_options=types.HttpRetryOptions(
+                    attempts=5,
+                    initial_delay=2.0,
+                    max_delay=30.0,
+                    http_status_codes=[429, 500, 503],
+                ),
+            ),
+        )
+    return _client
+
+
+def build_prompt(question, results):
+    """
+    Turn the question + retrieved chunks into one block of text:
+
+        Sources:
+        [1] (planets.csv, row 4)
+        name: Mars ...
+
+        [2] (solar_system.txt)
+        The Solar System formed ...
+
+        Question: How many moons does Mars have?
+
+    Numbering the sources lets the LLM cite them as [1], [2], and lets us map
+    each number back to a real file and page afterwards.
+    """
+    if not results:
+        sources = "(no relevant sources were found)"
+    else:
+        blocks = [
+            f"[{n}] ({format_source(r.metadata)})\n{r.text}"
+            for n, r in enumerate(results, start=1)
+        ]
+        sources = "\n\n".join(blocks)
+    return f"Sources:\n{sources}\n\nQuestion: {question}"
+
+
+def generate_answer(question, results, model=None, temperature=0.2):
+    """
+    Send the prompt to Gemini and return the answer text.
+
+    temperature controls randomness: 0 = always pick the most likely words
+    (factual, repeatable), 1+ = more creative. For answering from documents
+    we want low.
+    """
+    client = get_client()
+    response = client.models.generate_content(
+        model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        contents=build_prompt(question, results),
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_INSTRUCTION,
+            temperature=temperature,
+        ),
+    )
+    return (response.text or "").strip()
+
+
+def list_models():
+    """Print the models your API key can use for text generation."""
+    for m in get_client().models.list():
+        if "generateContent" in (m.supported_actions or []):
+            print(m.name)
+
+
+if __name__ == "__main__":
+    # python -m rag.generator              -> show the prompt for a sample question (no API call)
+    # python -m rag.generator --list-models -> list models your key can use
+    if "--list-models" in sys.argv:
+        list_models()
+    else:
+        from rag.retriever import load_or_build_store, search
+
+        store = load_or_build_store()
+        question = "How many moons does Mars have?"
+        print(build_prompt(question, search(store, question, k=3)))

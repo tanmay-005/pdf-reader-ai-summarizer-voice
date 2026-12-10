@@ -5,6 +5,8 @@ transformers==4.44.2
 sentencepiece>=0.2.0
 pygame>=2.5.0
 sentence-transformers>=3.0,<4  # 4.x+ needs transformers 5, which would break the pin above
+google-genai>=3.0
+python-dotenv>=1.0
 
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.14.0
