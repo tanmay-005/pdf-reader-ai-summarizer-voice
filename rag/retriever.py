@@ -77,13 +77,21 @@ def load_or_build_store(data_folder="data", db_folder="vector_db"):
     return build_index(data_folder, db_folder)
 
 
+# Where inside a file a chunk came from, from biggest to smallest unit.
+# A source can have several: an Excel row is "sheet Moons, row 4".
+LOCATION_KEYS = ("sheet", "section", "slide", "page", "table", "row", "record")
+
+
 def format_source(metadata):
-    """{'source': 'data\\planets.csv', 'row': 4, ...}  ->  'planets.csv, row 4'"""
-    name = Path(metadata["source"]).name
-    for key in ("page", "row", "record"):
-        if key in metadata:
-            return f"{name}, {key} {metadata[key]}"
-    return name
+    """
+    {'source': 'data\\planets.csv', 'row': 4}                 ->  'planets.csv, row 4'
+    {'source': 'data\\space_data.xlsx', 'sheet': 'Moons', 'row': 4}
+                                                             ->  'space_data.xlsx, sheet Moons, row 4'
+    {'source': 'data\\sun.html', 'title': 'The Sun'}         ->  'sun.html'
+    """
+    parts = [Path(metadata["source"]).name]
+    parts += [f"{key} {metadata[key]}" for key in LOCATION_KEYS if key in metadata]
+    return ", ".join(parts)
 
 
 if __name__ == "__main__":

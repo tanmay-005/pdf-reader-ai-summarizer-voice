@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation: answer key, retrieval scores, LLM-judged answer scores) done; next is Phase 2.
+**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2.1 (Word, Excel, PowerPoint, HTML loaders) done; next is Phase 2.2 (better PDF reading).
 
 ---
 
@@ -33,12 +33,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 9. Phase 1.1: The evaluation set (answer key)
 10. Phase 1.2: Scoring retrieval (hit rate, MRR, recall)
 11. Phase 1.3: Grading answers (LLM-as-a-judge)
-12. Problems we hit and how we fixed them
-13. Concept questions I asked
-14. How to run everything
-15. Commit history
-16. Roadmap (what's next)
-17. Appendix: full source code
+12. Phase 2.1: Word, Excel, PowerPoint and HTML loaders
+13. Problems we hit and how we fixed them
+14. Concept questions I asked
+15. How to run everything
+16. Commit history
+17. Roadmap (what's next)
+18. Appendix: full source code
 
 ---
 
@@ -60,6 +61,7 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | Python | 3.11.5 in `.venv` (the system Python is 3.14, but the project uses the venv) |
 | GPU | CUDA, PyTorch `2.14.0+cu126` |
 | PDF reading | `pdfplumber` |
+| Word / Excel / PowerPoint / HTML | `python-docx`, `openpyxl`, `python-pptx`, `beautifulsoup4` (Phase 2.1) |
 | Embedding model | `sentence-transformers/all-MiniLM-L6-v2` via `sentence-transformers` **3.4.1** |
 | `transformers` | pinned at **4.44.2** (the old summarizer relies on it) |
 | Vector store | our own, built with **numpy** (saved to `vector_db/`) |
@@ -72,6 +74,12 @@ data/                  sample documents (test data)
   solar_system.txt     3 paragraphs of facts (unstructured)
   planets.csv          5 planets: name, type, moons, distance (structured)
   missions.json        3 space missions (structured, with a nested list)
+  telescopes.docx      Word: Hubble and James Webb sections + a table (Phase 2.1)
+  space_data.xlsx      Excel: sheets "Moons" and "Agencies"
+  mars_rovers.pptx     PowerPoint: 3 slides + speaker notes
+  sun.html             web page with menu/script/footer noise
+scripts/
+  make_sample_docs.py  creates the 4 Phase 2.1 sample files
 rag/
   loaders.py           Step 1: files -> Documents
   chunking.py          Step 2: Documents -> chunks
@@ -84,9 +92,10 @@ rag/
   eval_retrieval.py    Phase 1.2: score retrieval (hit rate, MRR, recall)
   eval_answers.py      Phase 1.3: grade final answers with an LLM judge
 eval/
-  sample_questions.json  20 test questions with expected answers and sources
+  sample_questions.json  30 test questions with expected answers and sources (q21-q30 added in Phase 2.1)
   results/baseline.json  saved retrieval scores to compare later changes against
   results/answers_baseline.json  saved answer grades (correctness, faithfulness)
+  results/phase2_1.json  retrieval scores on all 30 questions after Phase 2.1
 vector_db/             generated index (gitignored, rebuilt automatically)
 .env                   my API key (gitignored, never committed)
 .env.example           template for .env
@@ -145,6 +154,8 @@ LOADERS = {".pdf": load_pdf, ".txt": load_text, ".md": load_text, ".csv": load_c
 - Adding a new file type = write one function + add one line to `LOADERS`.
 
 **Result on sample data:** 9 Documents (3 JSON records + 5 CSV rows + 1 text file).
+
+**Phase 2.1 added** `.docx`, `.xlsx`, `.pptx` and `.html`/`.htm` loaders (see section 12). With them the sample data gives 26 Documents.
 
 **Ideas to remember:** one common format; metadata is for citations; structured data gets turned into sentences.
 
@@ -622,7 +633,109 @@ Out-of-scope questions refused: 2/2   In-scope questions wrongly refused: 1
 
 ---
 
-## 12. Problems we hit and how we fixed them
+## 12. Phase 2.1: Word, Excel, PowerPoint and HTML loaders
+
+**Files:** `rag/loaders.py` (4 new loaders), `rag/retriever.py` (`format_source`), `scripts/make_sample_docs.py`, 4 new sample files in `data/`, 10 new answer-key questions (q21–q30).
+
+### What this step does
+Until now the app could only read PDF, TXT/MD, CSV and JSON. Real documents are often Word reports, Excel sheets, slide decks and saved web pages. Each format stores text differently inside, so each needs its own loader. They all still produce the same thing, a list of `Document(text, metadata)`, so **nothing after Step 1 had to change** (chunking, embeddings, retrieval, generation). That's the payoff of the design from Step 1: one new function + one line in `LOADERS` per file type.
+
+### Two ideas used by every loader
+1. **Prose is split at its natural boundaries**, so citations can say *where*: Word → by heading (section), PowerPoint → by slide, PDF → by page.
+2. **Tables become one Document per row** in "key: value" text, exactly like CSV. A row is usually what a question is about ("diameter of Titan" = one row).
+
+### The libraries (all installed into `.venv`, listed in `requirements.txt`)
+| Format | Library | Why a library? |
+|---|---|---|
+| `.docx` | `python-docx` | A .docx is really a ZIP of XML files. The library reads paragraphs, styles and tables for us. |
+| `.xlsx` | `openpyxl` | Also a ZIP of XML; gives sheets, rows and cell values. |
+| `.pptx` | `python-pptx` | Slides, shapes (text boxes, tables) and speaker notes. |
+| `.html` | `beautifulsoup4` | Parses HTML tags so we can delete menus/scripts and keep the readable text. |
+
+### The loaders, function by function
+
+| Function | Input → Output (real examples from `data/`) |
+|---|---|
+| `table_rows_to_docs(numbered_rows, path, type, location)` | Shared by Word and Excel. First non-empty row = column names. `[(1, ["moon","planet"]), (2, ["Io","Jupiter"])]` → `Document("moon: Io\nplanet: Jupiter", {"sheet": "Moons", "row": 2})`. Skips empty rows and empty cells. |
+| `load_docx(path)` | One Document per **section** (a heading + the paragraphs under it) + one per table row. → `telescopes.docx, section James Webb Space Telescope` and `telescopes.docx, table 1, row 1` |
+| `load_xlsx(path)` | Every sheet is a table, one Document per row, numbered **like Excel** (column names on row 1, data from row 2). → `space_data.xlsx, sheet Agencies, row 3` = ISRO |
+| `load_pptx(path)` | One Document per slide: title, bullet text, tables, plus **speaker notes** as "Notes: ...". → `mars_rovers.pptx, slide 3` |
+| `load_html(path)` | Deletes `script, style, nav, header, footer, aside, form, noscript`, then keeps the text of headings, paragraphs, list items and table cells. One Document per page, `<title>` kept in metadata. → `sun.html` |
+
+Details worth knowing:
+- **Why Word uses sections, not pages:** a .docx has no fixed pages. Page breaks depend on the screen, font and printer, so "page 3" isn't stored in the file. Headings are.
+- `word.iter_inner_content()` walks paragraphs **and** tables in reading order, so a table lands in the right place.
+- A heading is detected by its **style name** (`Title`, `Heading 1`, `Heading 2`...). That's how Word itself knows it's a heading. If someone just makes text bold and big, it won't be detected (a known limit).
+- A section containing only its heading (e.g. "Comparison" followed by a table) is skipped: a chunk that says just "Comparison" is noise.
+- Excel: `data_only=True` gives a formula cell's **value** (42), not the formula (`=SUM(A1:A5)`). `read_only=True` streams big files instead of loading everything into memory.
+- HTML: `tag.decompose()` deletes a tag and everything inside it. `find_parent(HTML_BLOCKS)` stops a `<p>` inside an `<li>` from being counted twice. `" ".join(text.split())` collapses the spaces and line breaks that HTML source is full of.
+
+### `format_source` now handles nested locations (`rag/retriever.py`)
+```python
+LOCATION_KEYS = ("sheet", "section", "slide", "page", "table", "row", "record")
+parts = [file name] + [f"{key} {value}" for each key present, in that order]
+```
+`{"source": "data\\space_data.xlsx", "sheet": "Moons", "row": 4}` → `space_data.xlsx, sheet Moons, row 4`. Old labels (`planets.csv, row 4`) come out exactly the same, so the old answer key still works.
+
+### The sample files (`scripts/make_sample_docs.py`)
+Made by code, not by hand in Office, so anyone can rebuild them exactly. Facts were chosen **not to repeat** facts from the older files, so each question keeps one clear source.
+- `telescopes.docx`: Hubble and James Webb sections + a mirror-size table
+- `space_data.xlsx`: sheet "Moons" (Moon, Io, Europa, Ganymede, Titan) + sheet "Agencies" (NASA, ISRO, ESA)
+- `mars_rovers.pptx`: title slide, Curiosity, Perseverance (+ speaker notes about Ingenuity)
+- `sun.html`: a page with a menu, a tracking script, CSS and a footer that the loader must throw away
+
+### Testing
+**Edge cases** (temporary files): an Excel table starting at row 3 with a blank row and an empty cell, an HTML page with no `<p>` tags, a page with only a menu (→ no Document), plus a check that "trackingId", the menu and the footer are gone from `sun.html`.
+
+**A real bug the edge test caught:** on a sheet whose table started at row 3, "alpha" (Excel row 4) was labelled **row 6**. `openpyxl` in read-only mode reads from row 1 anyway, and the code *also* added the sheet's first used row, so the offset was counted twice. Fix: read explicitly from row 1 and count from 1. (The sample sheets start at row 1, so the normal run never showed it. That's why edge cases are worth testing.)
+
+### Evaluation: regression check first, then new questions
+**1. The old 20 questions on the bigger index (9 → 26 chunks), before adding new questions:**
+
+| | Before (9 chunks) | After (26 chunks) |
+|---|---|---|
+| Hit rate / MRR (k=4) | 89% / 0.85 | 89% / 0.85 (same) |
+| q17 "closest to the Sun" | rank 3 | **rank 4** (`sun.html` now competes) |
+| q20 "first person on the Moon" top score | 0.35 | **0.55** (Moon row: "the only other world humans have walked on") |
+| Hit rate at k=5 | 100% | **89%** |
+
+The headline number didn't move, but the details show **more documents = more competition** for the top k. The k=5 "100%" from Phase 1.2 is gone, as predicted: raising k only worked because the index was tiny.
+
+**2. All 30 questions** (saved as `eval/results/phase2_1.json`):
+```
+category        n  hit rate    MRR  recall
+comparison      3       67%   0.42     67%
+fact           10       90%   0.90     90%
+multi_source    1      100%   1.00    100%
+out_of_scope    -   clean rejections: 1/2
+paraphrase      6      100%   1.00    100%
+structured      8      100%   1.00    100%
+OVERALL        28       93%   0.90     93%
+```
+All 10 new questions found their source at **rank 1**: Word sections, a Word table row, Excel rows on two sheets, a slide (including its speaker notes) and a web page.
+
+**3. Answers** for the 10 new questions + q12 and q20 (the two old ones most at risk), `--model gemini-3.5-flash-lite`: **12/12 correct, 11/11 faithful.** q20 still refused, even with the Moon row retrieved at 0.55.
+
+**Why q23 (a comparison) worked when q16 didn't:** "Hubble or James Webb" has only **two** rows to compare, and both fit in the top 4, so the LLM saw all the numbers. "Most moons" needs all 5 planet rows, and they don't all make it. Comparison works by luck when the table is tiny. Phase 5 (table querying) is still the real fix.
+
+### Limits (later phases)
+- Scanned PDFs / images have no text layer → **Phase 2.3 (OCR)**.
+- PDF tables and multi-column layouts come out jumbled → **Phase 2.2**.
+- Old formats `.doc`, `.xls`, `.ppt` aren't supported (save as the new format). Images and charts inside Office files are ignored.
+- Word headings must use real heading styles. Merged Excel cells and multi-row headers aren't understood.
+- HTML: only saved `.html` files, not live URLs. Pages built by JavaScript would need a real browser to render.
+
+### Ideas to remember
+1. **One shared output shape (`Document`) means new formats don't touch the rest of the pipeline.**
+2. **Split at the format's natural boundaries** (section, slide, sheet row) so citations can say where.
+3. **Tables → one "key: value" Document per row**, whatever file they come from.
+4. **Clean web pages before indexing:** menus, scripts and footers are noise that hurts retrieval.
+5. **Citations must match what the user sees** (Excel row numbers).
+6. **Run the evaluation after adding data:** the headline score can stay the same while individual questions get worse.
+
+---
+
+## 13. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -639,10 +752,12 @@ Out-of-scope questions refused: 2/2   In-scope questions wrongly refused: 1
 | LLM judge marked "Phobos and Deimos" / "September 5, 1977" faithful (not in our data) | Judge is lenient about facts it already believes | Judge now lists every claim and checks each against the sources (`unsupported_claims`) |
 | Stricter judge then marked "India sent Chandrayaan-3" unfaithful + partial | Judge rules were stricter than the generator's rules (ISRO ↔ India allowed) | Judge allows connecting words to sources; background details in the key are optional. Judge check: 8/8 |
 | `--check-judge` crashed with `429 RESOURCE_EXHAUSTED` after 3 checks | Free tier allows only **20 requests per day** for `gemini-3.8-flash` (limits are per model, per minute and per day); a full run needs ~37 | Quota errors now stop the run with a clear message (partial runs are never saved); new `--model` flag, e.g. `--model gemini-3.5-flash-lite` |
+| Excel row labelled "row 6" when it was row 4 on screen (table starting at row 3) | openpyxl read-only mode reads from row 1 anyway, and the code also added the sheet's first used row: the offset was counted twice | Read from row 1 explicitly and count from 1. Caught by an edge-case test, not by the sample files |
+| A Word chunk containing only "Comparison" | That section was a heading followed only by a table | Skip sections that are only their heading |
 
 ---
 
-## 13. Concept questions I asked
+## 14. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -655,12 +770,24 @@ Rule B. Chunk 4's last sentence (Venus, 20 words) + the next sentence (Mars, 21 
 **"The text files are only examples. I want to input any document and question it."**
 The code is already generic: loaders pick by file extension, and chunking/embedding/search work on any text. To use my own file: put it in `data/`, delete `vector_db/`, run the pipeline. Still missing for "any document": Word/Excel/PowerPoint/web loaders, OCR for scanned PDFs, an upload button, incremental indexing, and table querying. (Also: on the Gemini free tier, retrieved chunks are sent to Google, so avoid private documents there.)
 
+**My test chat after Phase 2.1 (4 questions, `gemini-3.5-flash-lite`): what each result shows**
+
+| I asked | Answer | What happened |
+|---|---|---|
+| "how many moon does jupiter have" | Jupiter has 95 moons [3] ✅ | Right row found despite 3 Excel moon rows tying at 0.56. All 4 retrieved sources are listed, but only [3] was used (Phase 6.1: show only cited sources). |
+| "what is the capital of mars" | couldn't find ✅ | Mars chunks were retrieved (0.50), but none says "capital", so it refused instead of inventing one. |
+| "which is the hottest **panet**" (typo) | couldn't find ❌, **no sources at all** | Same question spelled right scores **0.68**; with the typo the best chunk scores only **0.29**, just under `MIN_SCORE = 0.3`, so Gemini got nothing. The model splits words into sub-word pieces; "panet" becomes unfamiliar pieces, and the "planet" meaning is lost. Fixes: query rewriting / spell correction before search (Phase 4.4), keyword search with fuzzy matching (Phase 4.2). |
+| "why not mercury" (follow-up) | couldn't find ❌ | **The pipeline has no memory.** Each question is searched alone, so it searched "why not mercury" with no idea we were talking about the hottest planet (best chunk: Mercury's CSV row, 0.40). Asked in full, "Why is Mercury not the hottest planet?", it retrieves `solar_system.txt` at 0.61. Fix: conversation memory, where the LLM first rewrites a follow-up into a standalone question (Phase 6.2). Note: the text explains why Venus is hot (CO₂ traps heat) but never compares it to Mercury, so even a perfect system could only answer part of it. |
+
+Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer); real users make typos and ask follow-ups, so the answer key should include some (future eval questions).
+
 ---
 
-## 14. How to run everything (PowerShell, from the project folder)
+## 15. How to run everything (PowerShell, from the project folder)
 
 ```powershell
-.\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents
+.\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
+.\.venv\Scripts\python.exe scripts\make_sample_docs.py   # Phase 2.1: recreate the .docx/.xlsx/.pptx/.html samples
 .\.venv\Scripts\python.exe -m rag.chunking       # Step 2 demo: show chunks (size 40, overlap 20)
 .\.venv\Scripts\python.exe -m rag.embeddings     # Step 3a demo: similarity scores
 .\.venv\Scripts\python.exe -m rag.vector_store   # Step 3b: build and save the index
@@ -678,7 +805,7 @@ After changing files in `data/`, delete the `vector_db/` folder so the index reb
 
 ---
 
-## 15. Commit history (RAG part)
+## 16. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -690,14 +817,15 @@ After changing files in `data/`, delete the `vector_db/` folder so the index reb
 | `e595f27` | Add learning notes covering the basic RAG pipeline |
 | `385b864` | Add an evaluation answer key with 20 test questions and a validator |
 | `b336cfe` | Score retrieval against the answer key with hit rate, MRR and recall |
+| `5a2ccc6` | Grade final answers for correctness and faithfulness with an LLM judge |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 16. Roadmap (what's next)
+## 17. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅. Next up: **Phase 2** (accept any document).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **2.1** ✅. Next up: **Phase 2.2** (better PDF reading).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -705,7 +833,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 - 1.3 ✅ Answer metrics: correctness and faithfulness, graded by an LLM judge (`rag/eval_answers.py`). Baseline: 90%, faithful 16/17, judge check 8/8
 
 **Phase 2: Accept any document.**
-- 2.1 Loaders for Word, Excel, PowerPoint, HTML/web pages
+- 2.1 ✅ Loaders for Word, Excel, PowerPoint, HTML pages. 10 new questions all retrieved at rank 1; 30-question hit rate 93%, MRR 0.90
 - 2.2 Better PDF reading: tables, headings, multi-column layouts
 - 2.3 OCR for scanned PDFs and images
 - 2.4 Incremental indexing: only embed new or changed files (file hashing)
@@ -745,7 +873,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 17. Appendix: full source code
+## 18. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -756,7 +884,8 @@ The exact current code of every RAG file, plus config files. (`.env` is not incl
 STEP 1 of the RAG pipeline: LOADING DATA
 =========================================
 
-Goal: turn any file (PDF, TXT, CSV, JSON...) into a list of `Document` objects.
+Goal: turn any file (PDF, TXT, CSV, JSON, and since Phase 2.1 Word, Excel,
+PowerPoint and HTML) into a list of `Document` objects.
 
 Every later step (chunking, embedding, retrieval) only ever sees `Document`s,
 so it never has to care which file type the text came from.
@@ -775,7 +904,12 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import docx                         # python-docx: Word .docx
+import openpyxl                     # Excel .xlsx
 import pdfplumber
+import pptx                         # python-pptx: PowerPoint .pptx
+from bs4 import BeautifulSoup       # beautifulsoup4: HTML web pages
+from docx.table import Table
 
 
 @dataclass
@@ -850,6 +984,159 @@ def load_json(path):
 
 
 # ---------------------------------------------------------------------------
+# PHASE 2.1: OFFICE FILES AND WEB PAGES
+# The same two ideas as above, applied to richer formats:
+#   - prose is split at its NATURAL boundaries (Word headings, slides), so a
+#     citation can say WHERE: "telescopes.docx, section James Webb ..."
+#   - tables become one Document per row, in "key: value" text, like CSV.
+# ---------------------------------------------------------------------------
+
+def table_rows_to_docs(numbered_rows, path, file_type, location):
+    """
+    Turn a table into one Document per data row, exactly like load_csv.
+    Shared by Word and Excel. The first non-empty row holds the column names.
+
+    numbered_rows = [(row_number, values), ...]. Each loader decides the
+    numbering, so citations match what you see when you open the file:
+        Excel: the real sheet row (column names on row 1, data from row 2)
+        Word:  0 for the column names, data rows 1, 2, 3...
+
+        [(1, ["moon", "planet"]), (2, ["Io", "Jupiter"])]
+        ->  [Document("moon: Io\nplanet: Jupiter", {..., "row": 2})]
+
+    `location` is extra metadata saying where the table is, e.g.
+    {"sheet": "Moons"} for Excel or {"table": 1} for Word.
+    Empty cells are left out, and empty rows are skipped.
+    """
+    numbered_rows = [(n, r) for n, r in numbered_rows if any(c not in (None, "") for c in r)]
+    if not numbered_rows:
+        return []
+    header = [str(h).strip() if h not in (None, "") else f"column_{i}"
+              for i, h in enumerate(numbered_rows[0][1], start=1)]
+    docs = []
+    for row_number, row in numbered_rows[1:]:
+        record = {h: v for h, v in zip(header, row) if v not in (None, "")}
+        docs.append(Document(
+            text=record_to_text(record),
+            metadata={"source": str(path), "type": file_type, **location, "row": row_number},
+        ))
+    return docs
+
+
+def load_docx(path):
+    """
+    Word documents have no fixed pages (page breaks depend on the screen and
+    printer), so we split at HEADINGS instead: one Document per section.
+    Each table becomes one Document per row.
+    """
+    word = docx.Document(path)
+    docs = []
+    section, lines = "(start)", []
+    table_number = 0
+
+    def close_section():
+        text = "\n".join(lines).strip()
+        if text and text != section:   # skip a section that is only its heading (e.g. heading + table)
+            docs.append(Document(
+                text=text,
+                metadata={"source": str(path), "type": "docx", "section": section},
+            ))
+
+    # iter_inner_content() walks paragraphs AND tables in reading order.
+    for block in word.iter_inner_content():
+        if isinstance(block, Table):
+            table_number += 1
+            rows = [[cell.text.strip() for cell in row.cells] for row in block.rows]
+            # start=0: the column-name row is 0, so the first data row is "row 1"
+            docs.extend(table_rows_to_docs(enumerate(rows, start=0), path, "docx", {"table": table_number}))
+            continue
+
+        text = block.text.strip()
+        if not text:
+            continue
+        style = block.style.name if block.style is not None else ""
+        if style == "Title" or style.startswith("Heading"):
+            close_section()                  # a heading ends the previous section...
+            section, lines = text, [text]    # ...and starts a new one (heading kept as its first line)
+        else:
+            lines.append(text)
+    close_section()
+    return docs
+
+
+def load_xlsx(path):
+    """Every sheet is a table: first row = column names, one Document per row."""
+    # data_only=True gives the computed VALUE of a formula cell (e.g. 42),
+    # not the formula text ("=SUM(A1:A5)").
+    workbook = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    docs = []
+    for sheet in workbook.worksheets:
+        # Read from row 1 and number rows exactly like Excel does (empty rows
+        # are still counted, then skipped), so "row 4" is row 4 on screen.
+        rows = enumerate(sheet.iter_rows(min_row=1, values_only=True), start=1)
+        docs.extend(table_rows_to_docs(rows, path, "xlsx", {"sheet": sheet.title}))
+    workbook.close()
+    return docs
+
+
+def load_pptx(path):
+    """One Document per slide: titles, text boxes, tables and speaker notes."""
+    presentation = pptx.Presentation(path)
+    docs = []
+    for slide_number, slide in enumerate(presentation.slides, start=1):
+        lines = []
+        for shape in slide.shapes:
+            if shape.has_text_frame and shape.text_frame.text.strip():
+                lines.append(shape.text_frame.text.strip())
+            elif shape.has_table:
+                for row in shape.table.rows:
+                    lines.append(" | ".join(cell.text.strip() for cell in row.cells))
+        # Speaker notes often hold the details the slide only hints at.
+        if slide.has_notes_slide:
+            notes = slide.notes_slide.notes_text_frame.text.strip()
+            if notes:
+                lines.append(f"Notes: {notes}")
+        if lines:
+            docs.append(Document(
+                text="\n".join(lines),
+                metadata={"source": str(path), "type": "pptx", "slide": slide_number},
+            ))
+    return docs
+
+
+# Tags that hold page "furniture", not content: menus, scripts, styling, footers.
+HTML_NOISE = ["script", "style", "noscript", "nav", "header", "footer", "aside", "form"]
+# Tags that hold one block of readable content each.
+HTML_BLOCKS = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "td", "th", "pre", "blockquote"]
+
+
+def load_html(path):
+    """
+    A saved web page: throw away menus, scripts and footers, keep the readable
+    text. One Document per page; the <title> is kept in the metadata.
+    """
+    soup = BeautifulSoup(Path(path).read_text(encoding="utf-8", errors="ignore"), "html.parser")
+    title = soup.title.get_text(strip=True) if soup.title else ""
+    for tag in soup(HTML_NOISE):
+        tag.decompose()                          # delete the tag and everything inside it
+
+    lines = []
+    for block in soup.find_all(HTML_BLOCKS):
+        if block.find_parent(HTML_BLOCKS):       # e.g. a <p> inside an <li>: already counted
+            continue
+        text = " ".join(block.get_text(" ").split())   # collapse spaces and line breaks
+        if text:
+            lines.append(text)
+    if not lines:                                # page without those tags: take all text
+        lines = [" ".join(soup.get_text(" ").split())]
+
+    text = "\n".join(line for line in lines if line)
+    if not text:
+        return []
+    return [Document(text=text, metadata={"source": str(path), "type": "html", "title": title})]
+
+
+# ---------------------------------------------------------------------------
 # Dispatcher: pick the right loader from the file extension.
 # Adding a new file type later = write one function + add one line here.
 # ---------------------------------------------------------------------------
@@ -860,6 +1147,11 @@ LOADERS = {
     ".md": load_text,
     ".csv": load_csv,
     ".json": load_json,
+    ".docx": load_docx,
+    ".xlsx": load_xlsx,
+    ".pptx": load_pptx,
+    ".html": load_html,
+    ".htm": load_html,
 }
 
 
@@ -1316,13 +1608,21 @@ def load_or_build_store(data_folder="data", db_folder="vector_db"):
     return build_index(data_folder, db_folder)
 
 
+# Where inside a file a chunk came from, from biggest to smallest unit.
+# A source can have several: an Excel row is "sheet Moons, row 4".
+LOCATION_KEYS = ("sheet", "section", "slide", "page", "table", "row", "record")
+
+
 def format_source(metadata):
-    """{'source': 'data\\planets.csv', 'row': 4, ...}  ->  'planets.csv, row 4'"""
-    name = Path(metadata["source"]).name
-    for key in ("page", "row", "record"):
-        if key in metadata:
-            return f"{name}, {key} {metadata[key]}"
-    return name
+    """
+    {'source': 'data\\planets.csv', 'row': 4}                 ->  'planets.csv, row 4'
+    {'source': 'data\\space_data.xlsx', 'sheet': 'Moons', 'row': 4}
+                                                             ->  'space_data.xlsx, sheet Moons, row 4'
+    {'source': 'data\\sun.html', 'title': 'The Sun'}         ->  'sun.html'
+    """
+    parts = [Path(metadata["source"]).name]
+    parts += [f"{key} {metadata[key]}" for key in LOCATION_KEYS if key in metadata]
+    return ", ".join(parts)
 
 
 if __name__ == "__main__":
@@ -2249,6 +2549,151 @@ if __name__ == "__main__":
         print(f"\nSaved to {path}")
 ```
 
+### `scripts/make_sample_docs.py`
+
+```python
+"""
+Create the Phase 2.1 sample files in data/ (one per new file type):
+
+    telescopes.docx     Word: headings, paragraphs and a table
+    space_data.xlsx     Excel: two sheets ("Moons", "Agencies")
+    mars_rovers.pptx    PowerPoint: slides, bullet points and speaker notes
+    sun.html            Web page, with menus/scripts the loader must ignore
+
+They're generated by code (not made by hand in Office) so anyone can rebuild
+them exactly. The facts are chosen NOT to repeat facts from the older sample
+files, so every answer-key question still has one clear source.
+
+Run it:   python scripts/make_sample_docs.py
+"""
+
+from pathlib import Path
+
+from docx import Document as WordDocument
+from openpyxl import Workbook
+from pptx import Presentation
+
+DATA = Path("data")
+
+
+def make_docx():
+    doc = WordDocument()
+    doc.add_heading("Space Telescopes", level=0)
+    doc.add_paragraph("Telescopes in space see the universe without the blur of Earth's atmosphere.")
+
+    doc.add_heading("Hubble Space Telescope", level=1)
+    doc.add_paragraph(
+        "The Hubble Space Telescope was launched in April 1990 aboard the Space Shuttle Discovery. "
+        "It orbits Earth at an altitude of about 540 kilometres and observes mainly visible and "
+        "ultraviolet light. Astronauts visited it five times to repair and upgrade it."
+    )
+
+    doc.add_heading("James Webb Space Telescope", level=1)
+    doc.add_paragraph(
+        "The James Webb Space Telescope was launched on 25 December 2021 on an Ariane 5 rocket. "
+        "It observes infrared light, which lets it see the first galaxies that formed after the "
+        "Big Bang. It does not orbit Earth: it sits near the second Lagrange point (L2), about "
+        "1.5 million kilometres from Earth, behind a sunshield the size of a tennis court."
+    )
+
+    doc.add_heading("Comparison", level=1)
+    table = doc.add_table(rows=1, cols=3)
+    for cell, text in zip(table.rows[0].cells, ["telescope", "mirror_diameter_m", "main_light"]):
+        cell.text = text
+    for row in [("Hubble", "2.4", "visible and ultraviolet"), ("James Webb", "6.5", "infrared")]:
+        for cell, text in zip(table.add_row().cells, row):
+            cell.text = text
+    doc.save(DATA / "telescopes.docx")
+
+
+def make_xlsx():
+    wb = Workbook()
+    moons = wb.active
+    moons.title = "Moons"
+    moons.append(["moon", "planet", "diameter_km", "notable_for"])
+    moons.append(["Moon", "Earth", 3474, "the only other world humans have walked on"])
+    moons.append(["Io", "Jupiter", 3643, "hundreds of active volcanoes"])
+    moons.append(["Europa", "Jupiter", 3122, "an ocean of liquid water under its icy crust"])
+    moons.append(["Ganymede", "Jupiter", 5268, "being the largest moon in the Solar System"])
+    moons.append(["Titan", "Saturn", 5150, "a thick nitrogen atmosphere and lakes of methane"])
+
+    agencies = wb.create_sheet("Agencies")
+    agencies.append(["agency", "country", "founded"])
+    agencies.append(["NASA", "United States", 1958])
+    agencies.append(["ISRO", "India", 1969])
+    agencies.append(["ESA", "Europe", 1975])
+    wb.save(DATA / "space_data.xlsx")
+
+
+def make_pptx():
+    prs = Presentation()
+
+    title = prs.slides.add_slide(prs.slide_layouts[0])          # layout 0 = title slide
+    title.shapes.title.text = "Mars Rovers"
+    title.placeholders[1].text = "Robots exploring the Red Planet"
+
+    slides = [
+        ("Curiosity", [
+            "Landed in August 2012 in Gale Crater",
+            "Powered by a nuclear battery instead of solar panels",
+            "Found evidence that Gale Crater once held a lake",
+        ], None),
+        ("Perseverance", [
+            "Landed in February 2021 in Jezero Crater",
+            "Collects rock samples for a future return to Earth",
+            "Carried the Ingenuity helicopter",
+        ], "Ingenuity made the first powered, controlled flight of an aircraft on another planet, in April 2021."),
+    ]
+    for heading, bullets, notes in slides:
+        slide = prs.slides.add_slide(prs.slide_layouts[1])      # layout 1 = title + bullets
+        slide.shapes.title.text = heading
+        body = slide.placeholders[1].text_frame
+        body.text = bullets[0]
+        for bullet in bullets[1:]:
+            body.add_paragraph().text = bullet
+        if notes:
+            slide.notes_slide.notes_text_frame.text = notes     # speaker notes
+    prs.save(DATA / "mars_rovers.pptx")
+
+
+HTML = """<!DOCTYPE html>
+<html>
+<head>
+  <title>The Sun - Our Star</title>
+  <style>body { font-family: sans-serif; }</style>
+  <script>var trackingId = "UA-000000"; console.log("page loaded");</script>
+</head>
+<body>
+  <nav>Home | Planets | Missions | Contact</nav>
+  <main>
+    <h1>The Sun</h1>
+    <p>The Sun is a yellow dwarf star, classified as type G2V. It is made mostly of
+       hydrogen and helium.</p>
+    <h2>Temperature</h2>
+    <p>The visible surface of the Sun, the photosphere, is about 5,500 degrees Celsius.
+       Its core is far hotter, around 15 million degrees Celsius, where nuclear fusion
+       turns hydrogen into helium.</p>
+    <h2>Sunlight</h2>
+    <p>Light from the Sun takes about 8 minutes and 20 seconds to reach Earth.</p>
+  </main>
+  <footer>&copy; 2026 Space Facts. All rights reserved.</footer>
+</body>
+</html>
+"""
+
+
+def make_html():
+    (DATA / "sun.html").write_text(HTML, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    make_docx()
+    make_xlsx()
+    make_pptx()
+    make_html()
+    print("Created telescopes.docx, space_data.xlsx, mars_rovers.pptx and sun.html in data/")
+```
+
 ### `eval/sample_questions.json`
 
 ```json
@@ -2412,6 +2857,86 @@ if __name__ == "__main__":
     "answer": null,
     "sources": [],
     "match": "none"
+  },
+  {
+    "id": "q21",
+    "category": "fact",
+    "question": "When was the James Webb Space Telescope launched?",
+    "answer": "On 25 December 2021, on an Ariane 5 rocket.",
+    "sources": ["telescopes.docx, section James Webb Space Telescope"],
+    "match": "any"
+  },
+  {
+    "id": "q22",
+    "category": "structured",
+    "question": "How wide is Hubble's mirror?",
+    "answer": "2.4 metres.",
+    "sources": ["telescopes.docx, table 1, row 1"],
+    "match": "any"
+  },
+  {
+    "id": "q23",
+    "category": "comparison",
+    "question": "Which telescope has the bigger mirror, Hubble or James Webb?",
+    "answer": "James Webb, with a 6.5 m mirror compared with Hubble's 2.4 m.",
+    "sources": ["telescopes.docx, table 1, row 1", "telescopes.docx, table 1, row 2"],
+    "match": "all"
+  },
+  {
+    "id": "q24",
+    "category": "structured",
+    "question": "What is the diameter of Titan?",
+    "answer": "5,150 km.",
+    "sources": ["space_data.xlsx, sheet Moons, row 6"],
+    "match": "any"
+  },
+  {
+    "id": "q25",
+    "category": "paraphrase",
+    "question": "Which moon may have liquid water hidden beneath its surface?",
+    "answer": "Europa, which has an ocean of liquid water under its icy crust.",
+    "sources": ["space_data.xlsx, sheet Moons, row 4"],
+    "match": "any"
+  },
+  {
+    "id": "q26",
+    "category": "structured",
+    "question": "In which year was ISRO founded?",
+    "answer": "1969.",
+    "sources": ["space_data.xlsx, sheet Agencies, row 3"],
+    "match": "any"
+  },
+  {
+    "id": "q27",
+    "category": "fact",
+    "question": "Where did the Perseverance rover land?",
+    "answer": "In Jezero Crater, in February 2021.",
+    "sources": ["mars_rovers.pptx, slide 3"],
+    "match": "any"
+  },
+  {
+    "id": "q28",
+    "category": "paraphrase",
+    "question": "What was the first aircraft to fly on another planet?",
+    "answer": "The Ingenuity helicopter, carried by Perseverance, which flew on Mars in April 2021.",
+    "sources": ["mars_rovers.pptx, slide 3"],
+    "match": "any"
+  },
+  {
+    "id": "q29",
+    "category": "fact",
+    "question": "How long does sunlight take to reach Earth?",
+    "answer": "About 8 minutes and 20 seconds.",
+    "sources": ["sun.html"],
+    "match": "any"
+  },
+  {
+    "id": "q30",
+    "category": "fact",
+    "question": "How hot is the core of the Sun?",
+    "answer": "Around 15 million degrees Celsius.",
+    "sources": ["sun.html"],
+    "match": "any"
   }
 ]
 ```
@@ -2428,6 +2953,10 @@ pygame>=2.5.0
 sentence-transformers>=3.0,<4  # 4.x+ needs transformers 5, which would break the pin above
 google-genai>=3.0
 python-dotenv>=1.0
+python-docx>=1.2      # Word .docx loader (Phase 2.1)
+openpyxl>=3.1         # Excel .xlsx loader
+python-pptx>=1.0      # PowerPoint .pptx loader
+beautifulsoup4>=4.12  # HTML loader
 
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.14.0
@@ -2489,3 +3018,32 @@ Jupiter,gas giant,95,778.5
 ]
 ```
 
+### `data/sun.html`
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+  <title>The Sun - Our Star</title>
+  <style>body { font-family: sans-serif; }</style>
+  <script>var trackingId = "UA-000000"; console.log("page loaded");</script>
+</head>
+<body>
+  <nav>Home | Planets | Missions | Contact</nav>
+  <main>
+    <h1>The Sun</h1>
+    <p>The Sun is a yellow dwarf star, classified as type G2V. It is made mostly of
+       hydrogen and helium.</p>
+    <h2>Temperature</h2>
+    <p>The visible surface of the Sun, the photosphere, is about 5,500 degrees Celsius.
+       Its core is far hotter, around 15 million degrees Celsius, where nuclear fusion
+       turns hydrogen into helium.</p>
+    <h2>Sunlight</h2>
+    <p>Light from the Sun takes about 8 minutes and 20 seconds to reach Earth.</p>
+  </main>
+  <footer>&copy; 2026 Space Facts. All rights reserved.</footer>
+</body>
+</html>
+```
+
+`data/telescopes.docx`, `data/space_data.xlsx` and `data/mars_rovers.pptx` are binary files; their exact content is in `scripts/make_sample_docs.py` above.

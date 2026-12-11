@@ -158,5 +158,85 @@
     "answer": null,
     "sources": [],
     "match": "none"
+  },
+  {
+    "id": "q21",
+    "category": "fact",
+    "question": "When was the James Webb Space Telescope launched?",
+    "answer": "On 25 December 2021, on an Ariane 5 rocket.",
+    "sources": ["telescopes.docx, section James Webb Space Telescope"],
+    "match": "any"
+  },
+  {
+    "id": "q22",
+    "category": "structured",
+    "question": "How wide is Hubble's mirror?",
+    "answer": "2.4 metres.",
+    "sources": ["telescopes.docx, table 1, row 1"],
+    "match": "any"
+  },
+  {
+    "id": "q23",
+    "category": "comparison",
+    "question": "Which telescope has the bigger mirror, Hubble or James Webb?",
+    "answer": "James Webb, with a 6.5 m mirror compared with Hubble's 2.4 m.",
+    "sources": ["telescopes.docx, table 1, row 1", "telescopes.docx, table 1, row 2"],
+    "match": "all"
+  },
+  {
+    "id": "q24",
+    "category": "structured",
+    "question": "What is the diameter of Titan?",
+    "answer": "5,150 km.",
+    "sources": ["space_data.xlsx, sheet Moons, row 6"],
+    "match": "any"
+  },
+  {
+    "id": "q25",
+    "category": "paraphrase",
+    "question": "Which moon may have liquid water hidden beneath its surface?",
+    "answer": "Europa, which has an ocean of liquid water under its icy crust.",
+    "sources": ["space_data.xlsx, sheet Moons, row 4"],
+    "match": "any"
+  },
+  {
+    "id": "q26",
+    "category": "structured",
+    "question": "In which year was ISRO founded?",
+    "answer": "1969.",
+    "sources": ["space_data.xlsx, sheet Agencies, row 3"],
+    "match": "any"
+  },
+  {
+    "id": "q27",
+    "category": "fact",
+    "question": "Where did the Perseverance rover land?",
+    "answer": "In Jezero Crater, in February 2021.",
+    "sources": ["mars_rovers.pptx, slide 3"],
+    "match": "any"
+  },
+  {
+    "id": "q28",
+    "category": "paraphrase",
+    "question": "What was the first aircraft to fly on another planet?",
+    "answer": "The Ingenuity helicopter, carried by Perseverance, which flew on Mars in April 2021.",
+    "sources": ["mars_rovers.pptx, slide 3"],
+    "match": "any"
+  },
+  {
+    "id": "q29",
+    "category": "fact",
+    "question": "How long does sunlight take to reach Earth?",
+    "answer": "About 8 minutes and 20 seconds.",
+    "sources": ["sun.html"],
+    "match": "any"
+  },
+  {
+    "id": "q30",
+    "category": "fact",
+    "question": "How hot is the core of the Sun?",
+    "answer": "Around 15 million degrees Celsius.",
+    "sources": ["sun.html"],
+    "match": "any"
   }
 ]
