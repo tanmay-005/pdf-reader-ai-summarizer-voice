@@ -3,7 +3,8 @@ STEP 1 of the RAG pipeline: LOADING DATA
 =========================================
 
 Goal: turn any file (PDF, TXT, CSV, JSON, and since Phase 2.1 Word, Excel,
-PowerPoint and HTML) into a list of `Document` objects.
+PowerPoint and HTML, since Phase 2.3 scanned PDFs and images via OCR) into a
+list of `Document` objects.
 
 Every later step (chunking, embedding, retrieval) only ever sees `Document`s,
 so it never has to care which file type the text came from.
@@ -75,7 +76,10 @@ def group_into_lines(words):
     """
     lines = []
     for word in sorted(words, key=lambda w: (w["top"], w["x0"])):
-        if lines and abs(word["top"] - lines[-1][0]["top"]) <= LINE_TOLERANCE:
+        # Same line if the tops are within 3pt, or within half the text height
+        # (OCR boxes on a slightly tilted scan don't line up exactly).
+        tolerance = max(LINE_TOLERANCE, word["size"] * 0.5)
+        if lines and abs(word["top"] - lines[-1][0]["top"]) <= tolerance:
             lines[-1].append(word)
         else:
             lines.append([word])
@@ -150,6 +154,72 @@ def join_lines(lines):
     return text
 
 
+def words_to_docs(words, page_width, body_size, section, metadata,
+                  size_key="size", heading_ratio=HEADING_SIZE_RATIO):
+    """
+    The shared second half of PDF and OCR reading:
+        positioned words -> lines -> reading order (columns) -> sections at headings.
+
+    words          pdfplumber words OR OCR boxes: dicts with text, x0, x1, top, size
+    body_size      normal text's value of `size_key`; a line >= heading_ratio x this is a heading
+    section        the section we're in when this page starts (from the previous page)
+    metadata       copied into every Document, e.g. {"source": ..., "type": "pdf", "page": 3}
+    size_key       which number decides "big text": the font "size" for real PDF
+                   text, "char_width" for OCR (see rag/ocr.py)
+
+    Returns (documents, section): the section is handed on to the next page.
+    """
+    lines = group_into_lines(words)
+    lines = reading_order(lines, find_gutter(lines, page_width))
+
+    docs, body_lines = [], []
+
+    def close_section():
+        if body_lines:
+            text = join_lines(body_lines)
+            docs.append(Document(
+                text=f"{section}\n{text}" if section else text,
+                metadata={**metadata, **({"section": section} if section else {})},
+            ))
+            body_lines.clear()
+
+    for line in lines:
+        text = " ".join(w["text"] for w in line)
+        size = max(w[size_key] for w in line)
+        if body_size and size >= body_size * heading_ratio and len(line) <= 12:
+            close_section()
+            section = text
+        else:
+            body_lines.append(text)
+    close_section()                                    # the page ends: save what we have
+    return docs, section
+
+
+# --- OCR (Phase 2.3) ---------------------------------------------------------
+MIN_TEXT_CHARS = 20   # a PDF page with fewer real characters than this, plus an image, is a scan
+OCR_DPI = 300         # render scanned pages at this resolution before OCR (measured: best of 150-400)
+
+
+OCR_HEADING_RATIO = 1.4   # heading letters >= 1.4x wider than body letters (measured: 1.6-2.1 vs <= 1.2)
+
+
+def ocr_body_size(words):
+    """Typical character width on an OCR'd page: the median (headings are few, so they don't move it)."""
+    widths = sorted(w["char_width"] for w in words)
+    return widths[len(widths) // 2] if widths else 0
+
+
+def ocr_words_to_docs(words, page_width, section, metadata):
+    """words_to_docs with the OCR settings: headings found by character width."""
+    return words_to_docs(words, page_width, ocr_body_size(words), section, metadata,
+                         size_key="char_width", heading_ratio=OCR_HEADING_RATIO)
+
+
+def ocr_metadata(confidence):
+    """Mark OCR'd Documents, so we always know the text may contain recognition mistakes."""
+    return {"ocr": True, "ocr_confidence": round(confidence, 2)}
+
+
 def load_pdf(path):
     """
     Phase 2.2: a smarter PDF loader.
@@ -161,7 +231,8 @@ def load_pdf(path):
         A section that continues onto the next page keeps its name.
       - A table that runs onto the next page without repeating its header
         row keeps the column names from the previous page.
-    Pages with no text layer (scanned images) are skipped: that's Phase 2.3 (OCR).
+    Phase 2.3: a page with no text layer but an image (a scan) is read with
+    OCR, then goes through the same column/heading steps.
     """
     docs = []
     with pdfplumber.open(path) as pdf:
@@ -170,6 +241,19 @@ def load_pdf(path):
         carried_header = None                           # column names of a table cut off by a page end
 
         for page_number, page in enumerate(pdf.pages, start=1):
+            base = {"source": str(path), "type": "pdf", "page": page_number}
+
+            # 0. A scanned page: no real text, just a picture -> OCR it.
+            if len(page.chars) < MIN_TEXT_CHARS and page.images:
+                from rag.ocr import ocr_image             # only loaded when a scan appears
+                image = page.to_image(resolution=OCR_DPI).original
+                words, confidence = ocr_image(image, scale=OCR_DPI / 72)   # back to PDF points
+                if words:
+                    page_docs, section = ocr_words_to_docs(words, page.width, section,
+                                                           {**base, **ocr_metadata(confidence)})
+                    docs.extend(page_docs)
+                carried_header = None
+                continue
             # 1. Tables: one Document per row, then hide them from the text below.
             text_page = page
             tables = page.find_tables()
@@ -194,33 +278,31 @@ def load_pdf(path):
             reaches_bottom = tables and tables[-1].bbox[3] > page.height * 0.75
             carried_header = header if reaches_bottom else None
 
-            # 2. Words with their positions and font size -> lines in reading order.
+            # 2-3. Words -> lines in reading order -> sections at headings.
             words = text_page.extract_words(extra_attrs=["size"])
-            lines = group_into_lines(words)
-            lines = reading_order(lines, find_gutter(lines, page.width))
+            page_docs, section = words_to_docs(words, page.width, body_size, section, base)
+            docs.extend(page_docs)
+    return docs
 
-            # 3. Split into sections at headings.
-            body_lines = []
 
-            def close_section():
-                if body_lines:
-                    location = {"section": section} if section else {}
-                    text = join_lines(body_lines)
-                    docs.append(Document(
-                        text=f"{section}\n{text}" if section else text,
-                        metadata={"source": str(path), "type": "pdf", **location, "page": page_number},
-                    ))
-                    body_lines.clear()
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp")
 
-            for line in lines:
-                text = " ".join(w["text"] for w in line)
-                size = max(w["size"] for w in line)
-                if body_size and size >= body_size * HEADING_SIZE_RATIO and len(line) <= 12:
-                    close_section()
-                    section = text
-                else:
-                    body_lines.append(text)
-            close_section()                             # a page ends: save what we have
+
+def load_image(path):
+    """
+    A photo, screenshot or scanned image: OCR it, then rebuild lines, columns
+    and headings exactly like a PDF page. Positions stay in pixels.
+    """
+    from PIL import Image
+    from rag.ocr import ocr_image
+
+    with Image.open(path) as image:
+        width = image.width
+        words, confidence = ocr_image(image)
+    if not words:
+        return []
+    metadata = {"source": str(path), "type": "image", **ocr_metadata(confidence)}
+    docs, _ = ocr_words_to_docs(words, width, None, metadata)
     return docs
 
 
@@ -439,6 +521,7 @@ LOADERS = {
     ".pptx": load_pptx,
     ".html": load_html,
     ".htm": load_html,
+    **{ext: load_image for ext in IMAGE_EXTENSIONS},   # Phase 2.3: OCR
 }
 
 

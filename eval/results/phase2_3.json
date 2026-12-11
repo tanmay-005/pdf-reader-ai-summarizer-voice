@@ -1,0 +1,814 @@
+{
+  "settings": {
+    "k": 4,
+    "min_score": 0.3,
+    "eval_file": "eval/sample_questions.json"
+  },
+  "summary": {
+    "overall": {
+      "questions": 40,
+      "scored": 38,
+      "hit_rate": 0.9473684210526315,
+      "mrr": 0.9013157894736842,
+      "recall": 0.9473684210526315,
+      "clean_rejections": 1
+    },
+    "by_category": {
+      "comparison": {
+        "questions": 3,
+        "scored": 3,
+        "hit_rate": 0.6666666666666666,
+        "mrr": 0.4166666666666667,
+        "recall": 0.6666666666666666
+      },
+      "fact": {
+        "questions": 15,
+        "scored": 15,
+        "hit_rate": 0.9333333333333333,
+        "mrr": 0.9,
+        "recall": 0.9333333333333333
+      },
+      "multi_source": {
+        "questions": 1,
+        "scored": 1,
+        "hit_rate": 1.0,
+        "mrr": 1.0,
+        "recall": 1.0
+      },
+      "out_of_scope": {
+        "questions": 2,
+        "scored": 0,
+        "clean_rejections": 1
+      },
+      "paraphrase": {
+        "questions": 9,
+        "scored": 9,
+        "hit_rate": 1.0,
+        "mrr": 0.9444444444444444,
+        "recall": 1.0
+      },
+      "structured": {
+        "questions": 10,
+        "scored": 10,
+        "hit_rate": 1.0,
+        "mrr": 1.0,
+        "recall": 1.0
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "category": "fact",
+      "question": "How old is the Solar System?",
+      "expected": [
+        "solar_system.txt"
+      ],
+      "retrieved": [
+        "solar_system.txt",
+        "sun.html",
+        "space_report.pdf, section Exoplanets, page 1",
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "top_score": 0.5179639458656311,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q02",
+      "category": "fact",
+      "question": "Why is Venus so hot?",
+      "expected": [
+        "solar_system.txt"
+      ],
+      "retrieved": [
+        "solar_system.txt",
+        "sun.html",
+        "planets.csv, row 2",
+        "planets.csv, row 1"
+      ],
+      "top_score": 0.5524977445602417,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q03",
+      "category": "fact",
+      "question": "What is the largest volcano in the Solar System?",
+      "expected": [
+        "solar_system.txt"
+      ],
+      "retrieved": [
+        "solar_system.txt",
+        "space_data.xlsx, sheet Moons, row 3",
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_data.xlsx, sheet Moons, row 5"
+      ],
+      "top_score": 0.6453185081481934,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q04",
+      "category": "fact",
+      "question": "How tall is Olympus Mons compared to Mount Everest?",
+      "expected": [
+        "solar_system.txt"
+      ],
+      "retrieved": [
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_data.xlsx, sheet Moons, row 3",
+        "space_data.xlsx, sheet Moons, row 2",
+        "planets.csv, row 1"
+      ],
+      "top_score": 0.36689460277557373,
+      "hit": false,
+      "rank": null,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "q05",
+      "category": "fact",
+      "question": "What kind of planets are Uranus and Neptune?",
+      "expected": [
+        "solar_system.txt"
+      ],
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "planets.csv, row 2",
+        "space_data.xlsx, sheet Moons, row 6"
+      ],
+      "top_score": 0.5292938947677612,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q06",
+      "category": "fact",
+      "question": "Where is most of the Solar System's mass?",
+      "expected": [
+        "solar_system.txt"
+      ],
+      "retrieved": [
+        "solar_system.txt",
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_data.xlsx, sheet Moons, row 3",
+        "space_data.xlsx, sheet Moons, row 5"
+      ],
+      "top_score": 0.5963128209114075,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q07",
+      "category": "structured",
+      "question": "How many moons does Mars have?",
+      "expected": [
+        "planets.csv, row 4"
+      ],
+      "retrieved": [
+        "planets.csv, row 4",
+        "planets.csv, row 1",
+        "planets.csv, row 2",
+        "planets.csv, row 3"
+      ],
+      "top_score": 0.6784313321113586,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q08",
+      "category": "structured",
+      "question": "How far is Jupiter from the Sun?",
+      "expected": [
+        "planets.csv, row 5"
+      ],
+      "retrieved": [
+        "planets.csv, row 5",
+        "planets.csv, row 1",
+        "planets.csv, row 2",
+        "planets.csv, row 3"
+      ],
+      "top_score": 0.6542969346046448,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q09",
+      "category": "structured",
+      "question": "Does Mercury have any moons?",
+      "expected": [
+        "planets.csv, row 1"
+      ],
+      "retrieved": [
+        "planets.csv, row 1",
+        "planets.csv, row 2",
+        "planets.csv, row 4",
+        "planets.csv, row 3"
+      ],
+      "top_score": 0.6507358551025391,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q10",
+      "category": "structured",
+      "question": "What type of planet is Jupiter?",
+      "expected": [
+        "planets.csv, row 5",
+        "solar_system.txt"
+      ],
+      "retrieved": [
+        "planets.csv, row 5",
+        "space_report.pdf, section Exoplanets, page 1",
+        "solar_system.txt",
+        "space_data.xlsx, sheet Moons, row 4"
+      ],
+      "top_score": 0.6029689311981201,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q11",
+      "category": "structured",
+      "question": "When was Voyager 1 launched?",
+      "expected": [
+        "missions.json, record 1"
+      ],
+      "retrieved": [
+        "missions.json, record 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, section James Webb Space Telescope",
+        "missions.json, record 3"
+      ],
+      "top_score": 0.6042952537536621,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q12",
+      "category": "paraphrase",
+      "question": "What did India send to the Moon?",
+      "expected": [
+        "missions.json, record 2"
+      ],
+      "retrieved": [
+        "missions.json, record 2",
+        "space_data.xlsx, sheet Moons, row 5",
+        "planets.csv, row 3",
+        "space_data.xlsx, sheet Moons, row 2"
+      ],
+      "top_score": 0.4869392514228821,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q13",
+      "category": "paraphrase",
+      "question": "Which spacecraft has left the Solar System?",
+      "expected": [
+        "missions.json, record 1"
+      ],
+      "retrieved": [
+        "missions.json, record 1",
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "solar_system.txt",
+        "missions.json, record 3"
+      ],
+      "top_score": 0.5220749974250793,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q14",
+      "category": "paraphrase",
+      "question": "Which probe is currently circling Jupiter?",
+      "expected": [
+        "missions.json, record 3"
+      ],
+      "retrieved": [
+        "missions.json, record 3",
+        "missions.json, record 1",
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "planets.csv, row 5"
+      ],
+      "top_score": 0.6370728015899658,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q15",
+      "category": "paraphrase",
+      "question": "Which planets have a rocky surface?",
+      "expected": [
+        "solar_system.txt"
+      ],
+      "retrieved": [
+        "solar_system.txt",
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "planets.csv, row 4"
+      ],
+      "top_score": 0.5717912316322327,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q16",
+      "category": "comparison",
+      "question": "Which planet has the most moons?",
+      "expected": [
+        "planets.csv, row 5"
+      ],
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 5",
+        "planets.csv, row 4",
+        "planets.csv, row 2",
+        "planets.csv, row 1"
+      ],
+      "top_score": 0.5878500938415527,
+      "hit": false,
+      "rank": null,
+      "reciprocal_rank": 0.0,
+      "recall": 0.0
+    },
+    {
+      "id": "q17",
+      "category": "comparison",
+      "question": "Which planet is closest to the Sun?",
+      "expected": [
+        "planets.csv, row 1"
+      ],
+      "retrieved": [
+        "solar_system.txt",
+        "sun.html",
+        "planets.csv, row 2",
+        "planets.csv, row 1"
+      ],
+      "top_score": 0.5285944938659668,
+      "hit": true,
+      "rank": 4,
+      "reciprocal_rank": 0.25,
+      "recall": 1.0
+    },
+    {
+      "id": "q18",
+      "category": "multi_source",
+      "question": "Which NASA missions went to Jupiter?",
+      "expected": [
+        "missions.json, record 1",
+        "missions.json, record 3"
+      ],
+      "retrieved": [
+        "missions.json, record 3",
+        "missions.json, record 1",
+        "space_report.pdf, section Space Exploration Report, page 1",
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "top_score": 0.7199528813362122,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q19",
+      "category": "out_of_scope",
+      "question": "What is the capital of France?",
+      "expected": [],
+      "retrieved": [],
+      "top_score": null,
+      "hit": null,
+      "rank": null,
+      "reciprocal_rank": null,
+      "recall": null,
+      "clean_rejection": true
+    },
+    {
+      "id": "q20",
+      "category": "out_of_scope",
+      "question": "Who was the first person to walk on the Moon?",
+      "expected": [],
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 2",
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_data.xlsx, sheet Agencies, row 2",
+        "space_report.pdf, section Rocket Comparison, page 2"
+      ],
+      "top_score": 0.545062780380249,
+      "hit": null,
+      "rank": null,
+      "reciprocal_rank": null,
+      "recall": null,
+      "clean_rejection": false
+    },
+    {
+      "id": "q21",
+      "category": "fact",
+      "question": "When was the James Webb Space Telescope launched?",
+      "expected": [
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "retrieved": [
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, table 1, row 2",
+        "telescopes.docx, section Hubble Space Telescope",
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "top_score": 0.7773764729499817,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q22",
+      "category": "structured",
+      "question": "How wide is Hubble's mirror?",
+      "expected": [
+        "telescopes.docx, table 1, row 1"
+      ],
+      "retrieved": [
+        "telescopes.docx, table 1, row 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, table 1, row 2",
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "top_score": 0.599655270576477,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q23",
+      "category": "comparison",
+      "question": "Which telescope has the bigger mirror, Hubble or James Webb?",
+      "expected": [
+        "telescopes.docx, table 1, row 1",
+        "telescopes.docx, table 1, row 2"
+      ],
+      "retrieved": [
+        "telescopes.docx, table 1, row 2",
+        "telescopes.docx, table 1, row 1",
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, section Hubble Space Telescope"
+      ],
+      "top_score": 0.6927538514137268,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q24",
+      "category": "structured",
+      "question": "What is the diameter of Titan?",
+      "expected": [
+        "space_data.xlsx, sheet Moons, row 6"
+      ],
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 6",
+        "planets.csv, row 5",
+        "space_data.xlsx, sheet Moons, row 3",
+        "space_data.xlsx, sheet Moons, row 5"
+      ],
+      "top_score": 0.6769780516624451,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q25",
+      "category": "paraphrase",
+      "question": "Which moon may have liquid water hidden beneath its surface?",
+      "expected": [
+        "space_data.xlsx, sheet Moons, row 4"
+      ],
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 4",
+        "planets.csv, row 1",
+        "planets.csv, row 3",
+        "space_data.xlsx, sheet Moons, row 3"
+      ],
+      "top_score": 0.534743070602417,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q26",
+      "category": "structured",
+      "question": "In which year was ISRO founded?",
+      "expected": [
+        "space_data.xlsx, sheet Agencies, row 3"
+      ],
+      "retrieved": [
+        "space_data.xlsx, sheet Agencies, row 3",
+        "missions.json, record 2",
+        "space_report.pdf, page 2, table 1, row 3"
+      ],
+      "top_score": 0.7493917346000671,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q27",
+      "category": "fact",
+      "question": "Where did the Perseverance rover land?",
+      "expected": [
+        "mars_rovers.pptx, slide 3"
+      ],
+      "retrieved": [
+        "mars_rovers.pptx, slide 3",
+        "mars_rovers.pptx, slide 1",
+        "mars_rovers.pptx, slide 2",
+        "missions.json, record 2"
+      ],
+      "top_score": 0.6218700408935547,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q28",
+      "category": "paraphrase",
+      "question": "What was the first aircraft to fly on another planet?",
+      "expected": [
+        "mars_rovers.pptx, slide 3"
+      ],
+      "retrieved": [
+        "space_report.pdf, page 2, table 1, row 1",
+        "mars_rovers.pptx, slide 3",
+        "space_report.pdf, page 2, table 1, row 3",
+        "space_report.pdf, section Space Exploration Report, page 1"
+      ],
+      "top_score": 0.46459710597991943,
+      "hit": true,
+      "rank": 2,
+      "reciprocal_rank": 0.5,
+      "recall": 1.0
+    },
+    {
+      "id": "q29",
+      "category": "fact",
+      "question": "How long does sunlight take to reach Earth?",
+      "expected": [
+        "sun.html"
+      ],
+      "retrieved": [
+        "sun.html",
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "planets.csv, row 3",
+        "planets.csv, row 2"
+      ],
+      "top_score": 0.5479863286018372,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q30",
+      "category": "fact",
+      "question": "How hot is the core of the Sun?",
+      "expected": [
+        "sun.html"
+      ],
+      "retrieved": [
+        "sun.html",
+        "solar_system.txt",
+        "planets.csv, row 1",
+        "planets.csv, row 2"
+      ],
+      "top_score": 0.7114894390106201,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q31",
+      "category": "fact",
+      "question": "How many Earth-sized planets does TRAPPIST-1 have?",
+      "expected": [
+        "space_report.pdf, section Exoplanets, page 1"
+      ],
+      "retrieved": [
+        "space_report.pdf, section Exoplanets, page 1",
+        "space_data.xlsx, sheet Moons, row 3",
+        "solar_system.txt",
+        "space_data.xlsx, sheet Moons, row 2"
+      ],
+      "top_score": 0.653456449508667,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q32",
+      "category": "fact",
+      "question": "How many exoplanets did the Kepler telescope discover?",
+      "expected": [
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "space_report.pdf, section Exoplanets, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "top_score": 0.8069934844970703,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q33",
+      "category": "structured",
+      "question": "How tall is the Saturn V rocket?",
+      "expected": [
+        "space_report.pdf, page 2, table 1, row 1"
+      ],
+      "retrieved": [
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_report.pdf, page 2, table 1, row 3",
+        "space_report.pdf, page 2, table 1, row 2",
+        "space_report.pdf, page 2, table 1, row 4"
+      ],
+      "top_score": 0.7386926412582397,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q34",
+      "category": "structured",
+      "question": "When did the PSLV rocket first fly?",
+      "expected": [
+        "space_report.pdf, page 2, table 1, row 3"
+      ],
+      "retrieved": [
+        "space_report.pdf, page 2, table 1, row 3",
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_report.pdf, page 2, table 1, row 4",
+        "space_report.pdf, section Rocket Comparison, page 2"
+      ],
+      "top_score": 0.628796398639679,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q35",
+      "category": "paraphrase",
+      "question": "Why did the Kepler telescope stop working?",
+      "expected": [
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, table 1, row 1"
+      ],
+      "top_score": 0.6566896438598633,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q36",
+      "category": "fact",
+      "question": "At what altitude does the International Space Station orbit?",
+      "expected": [
+        "iss_factsheet.pdf, section International Space Station, page 1"
+      ],
+      "retrieved": [
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "space_report.pdf, page 2, table 1, row 2",
+        "telescopes.docx, section Hubble Space Telescope",
+        "space_report.pdf, page 2, table 1, row 1"
+      ],
+      "top_score": 0.7426841855049133,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q37",
+      "category": "paraphrase",
+      "question": "How many times a day do the astronauts on the ISS see the Sun come up?",
+      "expected": [
+        "iss_factsheet.pdf, section International Space Station, page 1"
+      ],
+      "retrieved": [
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "iss_factsheet.pdf, section LifeonBoard, page 1",
+        "sun.html",
+        "telescopes.docx, section Hubble Space Telescope"
+      ],
+      "top_score": 0.5815814137458801,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q38",
+      "category": "fact",
+      "question": "Since when have astronauts lived on the ISS without a break?",
+      "expected": [
+        "iss_factsheet.pdf, section International Space Station, page 1"
+      ],
+      "retrieved": [
+        "iss_factsheet.pdf, section LifeonBoard, page 1",
+        "iss_factsheet.pdf, section International Space Station, page 1"
+      ],
+      "top_score": 0.5048551559448242,
+      "hit": true,
+      "rank": 2,
+      "reciprocal_rank": 0.5,
+      "recall": 1.0
+    },
+    {
+      "id": "q39",
+      "category": "fact",
+      "question": "How big is Ceres?",
+      "expected": [
+        "asteroid_belt.png, section Asteroid Belt"
+      ],
+      "retrieved": [
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_data.xlsx, sheet Moons, row 4",
+        "space_data.xlsx, sheet Moons, row 5",
+        "space_data.xlsx, sheet Moons, row 2"
+      ],
+      "top_score": 0.43200451135635376,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    },
+    {
+      "id": "q40",
+      "category": "paraphrase",
+      "question": "Where in the Solar System is the asteroid belt found?",
+      "expected": [
+        "asteroid_belt.png, section Asteroid Belt"
+      ],
+      "retrieved": [
+        "asteroid_belt.png, section Asteroid Belt",
+        "solar_system.txt",
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "planets.csv, row 1"
+      ],
+      "top_score": 0.7113333940505981,
+      "hit": true,
+      "rank": 1,
+      "reciprocal_rank": 1.0,
+      "recall": 1.0
+    }
+  ]
+}

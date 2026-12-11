@@ -278,5 +278,45 @@
     "answer": "It ran out of fuel and was retired in 2018.",
     "sources": ["space_report.pdf, section The Kepler Mission, page 1"],
     "match": "any"
+  },
+  {
+    "id": "q36",
+    "category": "fact",
+    "question": "At what altitude does the International Space Station orbit?",
+    "answer": "About 400 kilometres.",
+    "sources": ["iss_factsheet.pdf, section International Space Station, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q37",
+    "category": "paraphrase",
+    "question": "How many times a day do the astronauts on the ISS see the Sun come up?",
+    "answer": "Around 16 times.",
+    "sources": ["iss_factsheet.pdf, section International Space Station, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q38",
+    "category": "fact",
+    "question": "Since when have astronauts lived on the ISS without a break?",
+    "answer": "Since November 2000.",
+    "sources": ["iss_factsheet.pdf, section International Space Station, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q39",
+    "category": "fact",
+    "question": "How big is Ceres?",
+    "answer": "About 940 kilometres across.",
+    "sources": ["asteroid_belt.png, section Asteroid Belt"],
+    "match": "any"
+  },
+  {
+    "id": "q40",
+    "category": "paraphrase",
+    "question": "Where in the Solar System is the asteroid belt found?",
+    "answer": "Between the orbits of Mars and Jupiter.",
+    "sources": ["asteroid_belt.png, section Asteroid Belt"],
+    "match": "any"
   }
 ]

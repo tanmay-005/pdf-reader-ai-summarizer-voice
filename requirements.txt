@@ -12,6 +12,7 @@ openpyxl>=3.1         # Excel .xlsx loader
 python-pptx>=1.0      # PowerPoint .pptx loader
 beautifulsoup4>=4.12  # HTML loader
 reportlab>=4.0        # only for scripts/make_sample_docs.py (creates the sample PDF)
+rapidocr-onnxruntime>=1.4  # OCR for scanned PDFs and images (Phase 2.3); runs on onnxruntime, no PyTorch
 
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.14.0

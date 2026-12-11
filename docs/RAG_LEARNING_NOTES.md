@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2.1 (Word, Excel, PowerPoint, HTML loaders) and 2.2 (better PDF reading) done; next is Phase 2.3 (OCR for scanned documents).
+**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading) and 2.3 (OCR) done; next is Phase 2.4 (incremental indexing).
 
 ---
 
@@ -35,12 +35,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 11. Phase 1.3: Grading answers (LLM-as-a-judge)
 12. Phase 2.1: Word, Excel, PowerPoint and HTML loaders
 13. Phase 2.2: Better PDF reading (columns, tables, headings)
-14. Problems we hit and how we fixed them
-15. Concept questions I asked
-16. How to run everything
-17. Commit history
-18. Roadmap (what's next)
-19. Appendix: full source code
+14. Phase 2.3: OCR for scanned PDFs and images
+15. Problems we hit and how we fixed them
+16. Concept questions I asked
+17. How to run everything
+18. Commit history
+19. Roadmap (what's next)
+20. Appendix: full source code
 
 ---
 
@@ -63,6 +64,7 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | GPU | CUDA, PyTorch `2.14.0+cu126` |
 | PDF reading | `pdfplumber` (Phase 2.2: word positions, font sizes, `find_tables`) |
 | Sample PDF creation | `reportlab` (only used by `scripts/make_sample_docs.py`) |
+| OCR | `rapidocr-onnxruntime` 1.4.4 (onnxruntime, CPU, no PyTorch) (Phase 2.3) |
 | Word / Excel / PowerPoint / HTML | `python-docx`, `openpyxl`, `python-pptx`, `beautifulsoup4` (Phase 2.1) |
 | Embedding model | `sentence-transformers/all-MiniLM-L6-v2` via `sentence-transformers` **3.4.1** |
 | `transformers` | pinned at **4.44.2** (the old summarizer relies on it) |
@@ -81,8 +83,10 @@ data/                  sample documents (test data)
   mars_rovers.pptx     PowerPoint: 3 slides + speaker notes
   sun.html             web page with menu/script/footer noise
   space_report.pdf     PDF: title, two-column page with headings, ruled table (Phase 2.2)
+  iss_factsheet.pdf    SCANNED PDF: the page is only a picture (Phase 2.3)
+  asteroid_belt.png    image of a fact card (Phase 2.3)
 scripts/
-  make_sample_docs.py  creates the Phase 2.1/2.2 sample files (.docx .xlsx .pptx .html .pdf)
+  make_sample_docs.py  creates the Phase 2.1-2.3 sample files (.docx .xlsx .pptx .html .pdf, scans)
 rag/
   loaders.py           Step 1: files -> Documents
   chunking.py          Step 2: Documents -> chunks
@@ -91,15 +95,17 @@ rag/
   retriever.py         Step 4: question -> top-k chunks
   generator.py         Step 5: chunks + question -> answer (Gemini)
   pipeline.py          ties it all together: interactive Q&A app
+  ocr.py               Phase 2.3: read text from images (RapidOCR)
   evaluation.py        Phase 1.1: load and validate the answer key
   eval_retrieval.py    Phase 1.2: score retrieval (hit rate, MRR, recall)
   eval_answers.py      Phase 1.3: grade final answers with an LLM judge
 eval/
-  sample_questions.json  35 test questions with expected answers and sources (q21-q30 Phase 2.1, q31-q35 Phase 2.2)
+  sample_questions.json  40 test questions with expected answers and sources (q21-q30 Phase 2.1, q31-q35 Phase 2.2, q36-q40 Phase 2.3)
   results/baseline.json  saved retrieval scores to compare later changes against
   results/answers_baseline.json  saved answer grades (correctness, faithfulness)
   results/phase2_1.json  retrieval scores on all 30 questions after Phase 2.1
   results/phase2_2.json  retrieval scores on all 35 questions after Phase 2.2
+  results/phase2_3.json  retrieval scores on all 40 questions after Phase 2.3
 vector_db/             generated index (gitignored, rebuilt automatically)
 .env                   my API key (gitignored, never committed)
 .env.example           template for .env
@@ -162,6 +168,8 @@ LOADERS = {".pdf": load_pdf, ".txt": load_text, ".md": load_text, ".csv": load_c
 **Phase 2.1 added** `.docx`, `.xlsx`, `.pptx` and `.html`/`.htm` loaders (see section 12). With them the sample data gives 26 Documents.
 
 **Phase 2.2 rewrote `load_pdf`** (see section 13): tables → one Document per row, two-column pages in reading order, sections from big-font headings.
+
+**Phase 2.3 added OCR** (see section 14): scanned PDF pages and image files (`.png .jpg .jpeg .tif .tiff .bmp .webp`).
 
 **Ideas to remember:** one common format; metadata is for citations; structured data gets turned into sentences.
 
@@ -809,7 +817,77 @@ Result on the sample: 8 Documents, 3 sections + 4 table rows + the text under "R
 
 ---
 
-## 14. Problems we hit and how we fixed them
+## 14. Phase 2.3: OCR for scanned PDFs and images
+
+**Files:** `rag/ocr.py` (new), `rag/loaders.py` (`words_to_docs` shared helper, OCR in `load_pdf`, new `load_image`), `data/iss_factsheet.pdf` (a scanned page) and `data/asteroid_belt.png`, made by `scripts/make_sample_docs.py`; 5 new questions (q36–q40).
+
+### The problem
+A scanned PDF page (or a photo/screenshot) contains **only pixels, no text**. pdfplumber found 0 characters on `iss_factsheet.pdf`, so the old loader returned **nothing**: the document silently vanished from the index. **OCR (Optical Character Recognition)** reads the letters out of the picture in two stages:
+```
+image → 1. DETECT: where are the text lines? (boxes)
+      → 2. RECOGNISE: which characters are in each box? (+ a confidence score 0-1)
+```
+
+### Choosing the OCR engine
+| Option | Why (not) |
+|---|---|
+| Tesseract | The classic, but needs a separate Windows program installed outside pip |
+| EasyOCR | pip-only, but depends on PyTorch and could replace the pinned CUDA `torch` |
+| **RapidOCR** ✅ | pip-only, runs on `onnxruntime` (no PyTorch), models ship inside the package. A dry run showed it only *adds* packages; `pip check` clean afterwards |
+
+### `rag/ocr.py`
+- `get_engine()`: loads the OCR models once, lazily (same idea as `get_model()` in Step 3).
+- `ocr_image(image, scale)` → `(words, confidence)`. Each box becomes a dict **shaped like a pdfplumber word**: `{"text", "x0", "x1", "top", "size", "char_width", "confidence"}`. So Phase 2.2's line/column/heading code works on OCR output unchanged. `scale` converts pixels back to PDF points for scanned PDF pages.
+- Boxes below `MIN_CONFIDENCE = 0.5` are dropped (usually specks).
+- `size` = length of the box's **left edge** (not top-to-bottom of its corners; see the bug below).
+- `char_width` = box width ÷ number of characters, used to spot headings.
+
+### Changes in `rag/loaders.py`
+- **`words_to_docs(...)`**: Phase 2.2's "words → lines → reading order → sections" moved into one shared function, now used by typed PDF pages, scanned pages and images.
+- **`load_pdf`, step 0:** a page with fewer than `MIN_TEXT_CHARS = 20` characters **and** an image is a scan → render at `OCR_DPI = 300` → OCR → `words_to_docs`. Pages are decided **one by one**, so a PDF with typed pages and a scanned appendix works.
+- **`load_image`**: `.png .jpg .jpeg .tif .tiff .bmp .webp` → OCR → `words_to_docs`.
+- OCR'd Documents get `"ocr": True, "ocr_confidence": 0.96` in metadata, so we always know the text may contain recognition mistakes.
+- `group_into_lines`: same line if tops are within 3pt **or half the text height** (boxes on a tilted scan don't line up exactly).
+
+### What testing found (measure, don't guess)
+**1. Resolution matters, but not in a straight line.** Word accuracy on the ISS scan (compared with the true text):
+
+| Render DPI | 150 | 200 | 300 | 400 |
+|---|---|---|---|---|
+| Word match | 80% | **53%** | **81%** | 74% |
+| Confidence | 0.96 | 0.95 | 0.96 | 0.95 |
+
+200 dpi (my first choice) was the worst, so `OCR_DPI = 300`. **The confidence score barely moved.** It measures how sure the model is about the letters and doesn't notice missing spaces. Confidence alone can't tell you OCR quality; compare against known text.
+
+**2. Headings: box height lied.** The heading boxes were *shorter* than body boxes (15 vs 19–21pt) on the tilted scan: a long tilted line spans more vertical pixels. Fix 1: measure height along the box's own left edge. Even then, height depends on which letters a line has ("planet." with tall `l` and low-hanging `p` scored as tall as the heading) and on padding. Fix 2: use **character width** instead. Measured: headings 1.63–2.12× the body, body lines 0.90–1.19× → threshold `OCR_HEADING_RATIO = 1.4`.
+
+**3. Missing spaces** remain: "400kilometres", "abreaksinceNovember2000", "LifeonBoard". A known weakness of the bundled recognition model on small, noisy text. **The measured cost:** the same sentence matched the question with **0.84** when spelled right and **0.66** as OCR'd. q38 (whose answer is in that garbled part) was retrieved at rank 2 instead of 1. But Gemini still answered it correctly: **LLMs tolerate OCR noise far better than embeddings do.**
+
+**Edge cases** (temporary files), all passing: a **scanned two-column page** (Phase 2.2's gutter code works on OCR boxes: Exoplanets and Kepler stay separate); a **mixed PDF** (typed page 1 read normally, only scanned page 2 OCR'd); a typed page with a **logo picture** (not OCR'd: it has text); a **blank image** (0 Documents, no crash). All Phase 2.2 PDF tests still pass, and `space_report.pdf` is read exactly as before.
+
+### Evaluation (40 questions, saved as `eval/results/phase2_3.json`)
+- 5 new questions: all retrieved (q38 at rank 2, the rest at rank 1). Overall hit rate **95%**, MRR **0.90**.
+- **No old question changed rank** since Phase 2.2.
+- Answers for q36–q40 (flash-lite): **5/5 correct, 5/5 faithful**.
+- Indexing now takes ~18 s (OCR ~5 s per scanned page on the CPU).
+
+### Limits
+- **Speed:** ~5 s per scanned page on the CPU. A 200-page scanned book ≈ 15+ minutes → Phase 2.4 (only re-process changed files) matters even more now.
+- **OCR mistakes stay in the text:** missing spaces, "0" vs "o". A section name can contain a mistake ("LifeonBoard"), so citations may too.
+- Tables in scans aren't rebuilt as rows (no ruled-line data from an image). Handwriting, very low-quality photos, rotated pages (90°) and non-Latin scripts weren't tested.
+- PDFs that already have an invisible OCR text layer ("searchable PDFs") use that layer, not our OCR.
+
+### Ideas to remember
+1. **No text layer → OCR**, decided page by page.
+2. **Reuse by shape:** OCR boxes shaped like PDF words → the column/heading code needed no changes.
+3. **Measure OCR quality against known text;** the model's confidence doesn't see missing spaces.
+4. **Pick settings by measurement:** 300 dpi and character width both came from tests, not guesses.
+5. **OCR noise hurts embeddings more than LLMs** (0.84 → 0.66 similarity, yet a correct answer).
+6. **Mark OCR'd text** (`ocr`, `ocr_confidence`) so its lower reliability is never hidden.
+
+---
+
+## 15. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -832,10 +910,14 @@ Result on the sample: 8 Documents, 3 sections + 4 table rows + the text under "R
 | Gutter check could mistake justified one-column text for two columns | Allowed only 2pt of space; wide word gaps can line up | A gutter must be ≥ 12pt wide (`GUTTER_HALF_WIDTH = 6`) |
 | PDF table continuing onto page 2: first data row used as column names | No header row on page 2 | Reuse the previous page's header when the table starts at the top, has the same columns and its first row contains digits |
 | Identical answer graded "correct" once and "partial" once (q31) | Answer key held more than the question asked + judge noise | Key changed to just "Seven." Answer keys should contain only what's asked |
+| Scanned PDF returned 0 Documents (silently vanished) | A scan has no text layer, only an image | Phase 2.3: OCR pages with < 20 characters and an image |
+| OCR word accuracy only 53% | Rendered at 200 dpi, which happened to be the worst setting | Measured 150/200/300/400 dpi against the true text; `OCR_DPI = 300` (81%) |
+| Scanned headings not detected (heading boxes shorter than body boxes) | Height measured top-to-bottom of a tilted box; also depends on letters and padding | Height along the box edge, and headings found by character width (`OCR_HEADING_RATIO = 1.4`) |
+| OCR drops some spaces ("abreaksinceNovember2000") | Weakness of the bundled recognition model on small, noisy text | Not fixed: measured cost 0.84 → 0.66 similarity; the LLM still answers correctly |
 
 ---
 
-## 15. Concept questions I asked
+## 16. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -861,7 +943,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 16. How to run everything (PowerShell, from the project folder)
+## 17. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -883,7 +965,7 @@ After changing files in `data/`, delete the `vector_db/` folder so the index reb
 
 ---
 
-## 17. Commit history (RAG part)
+## 18. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -897,14 +979,16 @@ After changing files in `data/`, delete the `vector_db/` folder so the index reb
 | `b336cfe` | Score retrieval against the answer key with hit rate, MRR and recall |
 | `5a2ccc6` | Grade final answers for correctness and faithfulness with an LLM judge |
 | `2a38680` | Load Word, Excel, PowerPoint and HTML documents |
+| `c48e74e` | Read PDF columns, tables and headings in their real structure |
+| `0e0d8a3` | Mark document files as binary in Git |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 18. Roadmap (what's next)
+## 19. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **2.1** ✅, **2.2** ✅. Next up: **Phase 2.3** (OCR for scanned documents).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **2.1** ✅, **2.2** ✅, **2.3** ✅. Next up: **Phase 2.4** (incremental indexing).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -914,7 +998,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 **Phase 2: Accept any document.**
 - 2.1 ✅ Loaders for Word, Excel, PowerPoint, HTML pages. 10 new questions all retrieved at rank 1; 30-question hit rate 93%, MRR 0.90
 - 2.2 ✅ Better PDF reading: tables (incl. across pages), headings → sections, two-column layouts. 35-question hit rate 94%, MRR 0.90
-- 2.3 OCR for scanned PDFs and images
+- 2.3 ✅ OCR for scanned PDFs and images (RapidOCR, 300 dpi, headings by character width). 40-question hit rate 95%, MRR 0.90
 - 2.4 Incremental indexing: only embed new or changed files (file hashing)
 
 **Phase 3: Smarter chunking.**
@@ -952,7 +1036,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 19. Appendix: full source code
+## 20. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -964,7 +1048,8 @@ STEP 1 of the RAG pipeline: LOADING DATA
 =========================================
 
 Goal: turn any file (PDF, TXT, CSV, JSON, and since Phase 2.1 Word, Excel,
-PowerPoint and HTML) into a list of `Document` objects.
+PowerPoint and HTML, since Phase 2.3 scanned PDFs and images via OCR) into a
+list of `Document` objects.
 
 Every later step (chunking, embedding, retrieval) only ever sees `Document`s,
 so it never has to care which file type the text came from.
@@ -1036,7 +1121,10 @@ def group_into_lines(words):
     """
     lines = []
     for word in sorted(words, key=lambda w: (w["top"], w["x0"])):
-        if lines and abs(word["top"] - lines[-1][0]["top"]) <= LINE_TOLERANCE:
+        # Same line if the tops are within 3pt, or within half the text height
+        # (OCR boxes on a slightly tilted scan don't line up exactly).
+        tolerance = max(LINE_TOLERANCE, word["size"] * 0.5)
+        if lines and abs(word["top"] - lines[-1][0]["top"]) <= tolerance:
             lines[-1].append(word)
         else:
             lines.append([word])
@@ -1111,6 +1199,72 @@ def join_lines(lines):
     return text
 
 
+def words_to_docs(words, page_width, body_size, section, metadata,
+                  size_key="size", heading_ratio=HEADING_SIZE_RATIO):
+    """
+    The shared second half of PDF and OCR reading:
+        positioned words -> lines -> reading order (columns) -> sections at headings.
+
+    words          pdfplumber words OR OCR boxes: dicts with text, x0, x1, top, size
+    body_size      normal text's value of `size_key`; a line >= heading_ratio x this is a heading
+    section        the section we're in when this page starts (from the previous page)
+    metadata       copied into every Document, e.g. {"source": ..., "type": "pdf", "page": 3}
+    size_key       which number decides "big text": the font "size" for real PDF
+                   text, "char_width" for OCR (see rag/ocr.py)
+
+    Returns (documents, section): the section is handed on to the next page.
+    """
+    lines = group_into_lines(words)
+    lines = reading_order(lines, find_gutter(lines, page_width))
+
+    docs, body_lines = [], []
+
+    def close_section():
+        if body_lines:
+            text = join_lines(body_lines)
+            docs.append(Document(
+                text=f"{section}\n{text}" if section else text,
+                metadata={**metadata, **({"section": section} if section else {})},
+            ))
+            body_lines.clear()
+
+    for line in lines:
+        text = " ".join(w["text"] for w in line)
+        size = max(w[size_key] for w in line)
+        if body_size and size >= body_size * heading_ratio and len(line) <= 12:
+            close_section()
+            section = text
+        else:
+            body_lines.append(text)
+    close_section()                                    # the page ends: save what we have
+    return docs, section
+
+
+# --- OCR (Phase 2.3) ---------------------------------------------------------
+MIN_TEXT_CHARS = 20   # a PDF page with fewer real characters than this, plus an image, is a scan
+OCR_DPI = 300         # render scanned pages at this resolution before OCR (measured: best of 150-400)
+
+
+OCR_HEADING_RATIO = 1.4   # heading letters >= 1.4x wider than body letters (measured: 1.6-2.1 vs <= 1.2)
+
+
+def ocr_body_size(words):
+    """Typical character width on an OCR'd page: the median (headings are few, so they don't move it)."""
+    widths = sorted(w["char_width"] for w in words)
+    return widths[len(widths) // 2] if widths else 0
+
+
+def ocr_words_to_docs(words, page_width, section, metadata):
+    """words_to_docs with the OCR settings: headings found by character width."""
+    return words_to_docs(words, page_width, ocr_body_size(words), section, metadata,
+                         size_key="char_width", heading_ratio=OCR_HEADING_RATIO)
+
+
+def ocr_metadata(confidence):
+    """Mark OCR'd Documents, so we always know the text may contain recognition mistakes."""
+    return {"ocr": True, "ocr_confidence": round(confidence, 2)}
+
+
 def load_pdf(path):
     """
     Phase 2.2: a smarter PDF loader.
@@ -1122,7 +1276,8 @@ def load_pdf(path):
         A section that continues onto the next page keeps its name.
       - A table that runs onto the next page without repeating its header
         row keeps the column names from the previous page.
-    Pages with no text layer (scanned images) are skipped: that's Phase 2.3 (OCR).
+    Phase 2.3: a page with no text layer but an image (a scan) is read with
+    OCR, then goes through the same column/heading steps.
     """
     docs = []
     with pdfplumber.open(path) as pdf:
@@ -1131,6 +1286,19 @@ def load_pdf(path):
         carried_header = None                           # column names of a table cut off by a page end
 
         for page_number, page in enumerate(pdf.pages, start=1):
+            base = {"source": str(path), "type": "pdf", "page": page_number}
+
+            # 0. A scanned page: no real text, just a picture -> OCR it.
+            if len(page.chars) < MIN_TEXT_CHARS and page.images:
+                from rag.ocr import ocr_image             # only loaded when a scan appears
+                image = page.to_image(resolution=OCR_DPI).original
+                words, confidence = ocr_image(image, scale=OCR_DPI / 72)   # back to PDF points
+                if words:
+                    page_docs, section = ocr_words_to_docs(words, page.width, section,
+                                                           {**base, **ocr_metadata(confidence)})
+                    docs.extend(page_docs)
+                carried_header = None
+                continue
             # 1. Tables: one Document per row, then hide them from the text below.
             text_page = page
             tables = page.find_tables()
@@ -1155,33 +1323,31 @@ def load_pdf(path):
             reaches_bottom = tables and tables[-1].bbox[3] > page.height * 0.75
             carried_header = header if reaches_bottom else None
 
-            # 2. Words with their positions and font size -> lines in reading order.
+            # 2-3. Words -> lines in reading order -> sections at headings.
             words = text_page.extract_words(extra_attrs=["size"])
-            lines = group_into_lines(words)
-            lines = reading_order(lines, find_gutter(lines, page.width))
+            page_docs, section = words_to_docs(words, page.width, body_size, section, base)
+            docs.extend(page_docs)
+    return docs
 
-            # 3. Split into sections at headings.
-            body_lines = []
 
-            def close_section():
-                if body_lines:
-                    location = {"section": section} if section else {}
-                    text = join_lines(body_lines)
-                    docs.append(Document(
-                        text=f"{section}\n{text}" if section else text,
-                        metadata={"source": str(path), "type": "pdf", **location, "page": page_number},
-                    ))
-                    body_lines.clear()
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp")
 
-            for line in lines:
-                text = " ".join(w["text"] for w in line)
-                size = max(w["size"] for w in line)
-                if body_size and size >= body_size * HEADING_SIZE_RATIO and len(line) <= 12:
-                    close_section()
-                    section = text
-                else:
-                    body_lines.append(text)
-            close_section()                             # a page ends: save what we have
+
+def load_image(path):
+    """
+    A photo, screenshot or scanned image: OCR it, then rebuild lines, columns
+    and headings exactly like a PDF page. Positions stay in pixels.
+    """
+    from PIL import Image
+    from rag.ocr import ocr_image
+
+    with Image.open(path) as image:
+        width = image.width
+        words, confidence = ocr_image(image)
+    if not words:
+        return []
+    metadata = {"source": str(path), "type": "image", **ocr_metadata(confidence)}
+    docs, _ = ocr_words_to_docs(words, width, None, metadata)
     return docs
 
 
@@ -1400,6 +1566,7 @@ LOADERS = {
     ".pptx": load_pptx,
     ".html": load_html,
     ".htm": load_html,
+    **{ext: load_image for ext in IMAGE_EXTENSIONS},   # Phase 2.3: OCR
 }
 
 
@@ -1426,6 +1593,90 @@ if __name__ == "__main__":
     for doc in documents:
         print(doc.metadata)
         print(doc.text[:150].replace("\n", " | "), "\n")
+```
+
+### `rag/ocr.py`
+
+```python
+"""
+PHASE 2.3: OCR (Optical Character Recognition)
+==============================================
+
+Goal: read text out of PICTURES: scanned PDF pages, photos, screenshots.
+
+A scanned page has no text inside, only pixels, so pdfplumber finds nothing
+and the page silently disappears from the index. OCR looks at the pixels and
+works out the letters, in two stages:
+
+    image --> 1. DETECT: where are the text lines? (boxes)
+          --> 2. RECOGNISE: which characters are in each box? (+ a confidence score)
+
+We use RapidOCR: pre-trained detection + recognition models that run with
+onnxruntime on the CPU. The models ship inside the pip package, and it does
+not need PyTorch (so it can't disturb our pinned CUDA torch install).
+
+Each box comes back in the same shape as pdfplumber's words
+(text, x0, x1, top, size), so the Phase 2.2 code that rebuilds lines, columns
+and headings works on OCR output unchanged.
+"""
+
+import numpy as np
+
+MIN_CONFIDENCE = 0.5   # drop boxes the model itself isn't sure about (usually specks or smudges)
+
+_engine = None
+
+
+def get_engine():
+    """Load the OCR models once, the first time they're needed (same idea as get_model in Step 3)."""
+    global _engine
+    if _engine is None:
+        from rapidocr_onnxruntime import RapidOCR    # imported here: only OCR users pay the load time
+        _engine = RapidOCR()
+    return _engine
+
+
+def ocr_image(image, scale=1.0):
+    """
+    Read the text in a PIL image.
+
+    Returns (words, confidence):
+      words       one dict per text box, like pdfplumber words:
+                  {"text": "Asteroid Belt", "x0": 66, "x1": 204, "top": 75, "size": 19, "confidence": 0.99}
+                  Positions are divided by `scale`, so a page rendered at 300 dpi
+                  (scale 300/72) comes back in PDF points, like real PDF words.
+      confidence  average confidence of the kept boxes (0-1), or None if nothing was read.
+    """
+    result, _ = get_engine()(np.array(image.convert("RGB")))
+    words = []
+    for box, text, score in result or []:
+        score = float(score)
+        if score < MIN_CONFIDENCE or not text.strip():
+            continue
+        # box = 4 corner points: top-left, top-right, bottom-right, bottom-left.
+        # On a tilted scan the box is tilted too.
+        xs = [point[0] for point in box]
+        ys = [point[1] for point in box]
+        # Text height = length of the box's LEFT EDGE (top-left -> bottom-left).
+        # Not max(y) - min(y): a long tilted line spans more vertical pixels
+        # than a short heading, even when its letters are smaller.
+        (tl_x, tl_y), (bl_x, bl_y) = box[0], box[3]
+        height = float(np.hypot(bl_x - tl_x, bl_y - tl_y))
+        width = max(xs) - min(xs)
+        words.append({
+            "text": text.strip(),
+            "x0": min(xs) / scale, "x1": max(xs) / scale,
+            "top": min(ys) / scale,
+            "size": height / scale,               # used to group boxes into lines
+            # Average width of one character: big/bold heading letters are much
+            # wider. Measured on our scans: headings 1.6-2.1x the body, body
+            # lines 0.9-1.2x. Box HEIGHT was unreliable for this (it depends
+            # on letters like "l" and "p" and on padding).
+            "char_width": width / len(text.strip()) / scale,
+            "confidence": score,
+        })
+    confidence = sum(w["confidence"] for w in words) / len(words) if words else None
+    return words, confidence
 ```
 
 ### `rag/chunking.py`
@@ -2809,6 +3060,9 @@ Create the Phase 2.1 sample files in data/ (one per new file type):
     sun.html            Web page, with menus/scripts the loader must ignore
     space_report.pdf    PDF (Phase 2.2): a title, a TWO-COLUMN page with
                         headings, and a page with a table
+    iss_factsheet.pdf   SCANNED PDF (Phase 2.3): its page is only a picture,
+                        slightly tilted, grey and noisy like a real scan
+    asteroid_belt.png   An image of a fact card (Phase 2.3)
 
 They're generated by code (not made by hand in Office) so anyone can rebuild
 them exactly. The facts are chosen NOT to repeat facts from the older sample
@@ -2817,9 +3071,13 @@ files, so every answer-key question still has one clear source.
 Run it:   python scripts/make_sample_docs.py
 """
 
+import io
 from pathlib import Path
 
+import numpy as np
+import pdfplumber
 from docx import Document as WordDocument
+from PIL import Image, ImageFilter
 from openpyxl import Workbook
 from pptx import Presentation
 from reportlab.lib import colors
@@ -3008,13 +3266,63 @@ def make_pdf():
     doc.build(story)
 
 
+def render_text_page(story, pagesize, dpi):
+    """Lay out `story` with reportlab, then turn the page into a PICTURE (no text inside)."""
+    buffer = io.BytesIO()
+    BaseDocTemplate(buffer, pagesize=pagesize, pageTemplates=[PageTemplate(frames=[
+        Frame(40, 40, pagesize[0] - 80, pagesize[1] - 80)])]).build(story)
+    with pdfplumber.open(io.BytesIO(buffer.getvalue())) as pdf:
+        return pdf.pages[0].to_image(resolution=dpi).original.convert("RGB")
+
+
+def make_it_look_scanned(image, seed):
+    """Grey paper, a small tilt, a little blur and speckle noise, like a real scanner."""
+    rng = np.random.default_rng(seed)                   # fixed seed: same file every run
+    image = image.convert("L")                          # greyscale
+    image = image.rotate(0.8, expand=True, fillcolor=255)
+    image = image.filter(ImageFilter.GaussianBlur(0.6))
+    pixels = np.asarray(image, dtype=np.float32) * 0.92 + 8   # off-white paper, softer black
+    pixels += rng.normal(0, 10, pixels.shape)                 # speckle
+    return Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8))
+
+
+def make_scans():
+    heading = ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=16, leading=22, spaceAfter=6)
+    body = ParagraphStyle("b", fontName="Times-Roman", fontSize=11, leading=15, spaceAfter=8)
+
+    # 1. A scanned PDF: the page holds ONLY an image, so pdfplumber finds no text.
+    page = render_text_page([
+        Paragraph("International Space Station", heading),
+        Paragraph("The International Space Station orbits Earth at an altitude of about 400 "
+                  "kilometres. It travels at roughly 28,000 kilometres per hour, so it circles "
+                  "the planet about every 90 minutes.", body),
+        Paragraph("Because it moves so fast, the crew sees around 16 sunrises and 16 sunsets "
+                  "every day. Astronauts have lived on board without a break since November 2000.", body),
+        Paragraph("Life on Board", heading),
+        Paragraph("Astronauts exercise for about two hours a day to keep their muscles and bones "
+                  "strong in microgravity.", body),
+    ], A4, dpi=150)
+    make_it_look_scanned(page, seed=1).save(DATA / "iss_factsheet.pdf", "PDF", resolution=150)
+
+    # 2. A picture of a small fact card (like a photo or a screenshot).
+    card = render_text_page([
+        Paragraph("Asteroid Belt", heading),
+        Paragraph("The asteroid belt lies between the orbits of Mars and Jupiter. Its largest "
+                  "object is Ceres, about 940 kilometres across, which is classified as a "
+                  "dwarf planet.", body),
+    ], (420, 190), dpi=200)
+    make_it_look_scanned(card, seed=2).save(DATA / "asteroid_belt.png")
+
+
 if __name__ == "__main__":
     make_docx()
     make_xlsx()
     make_pptx()
     make_html()
     make_pdf()
-    print("Created telescopes.docx, space_data.xlsx, mars_rovers.pptx, sun.html and space_report.pdf in data/")
+    make_scans()
+    print("Created telescopes.docx, space_data.xlsx, mars_rovers.pptx, sun.html, space_report.pdf, "
+          "iss_factsheet.pdf and asteroid_belt.png in data/")
 ```
 
 ### `eval/sample_questions.json`
@@ -3300,6 +3608,46 @@ if __name__ == "__main__":
     "answer": "It ran out of fuel and was retired in 2018.",
     "sources": ["space_report.pdf, section The Kepler Mission, page 1"],
     "match": "any"
+  },
+  {
+    "id": "q36",
+    "category": "fact",
+    "question": "At what altitude does the International Space Station orbit?",
+    "answer": "About 400 kilometres.",
+    "sources": ["iss_factsheet.pdf, section International Space Station, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q37",
+    "category": "paraphrase",
+    "question": "How many times a day do the astronauts on the ISS see the Sun come up?",
+    "answer": "Around 16 times.",
+    "sources": ["iss_factsheet.pdf, section International Space Station, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q38",
+    "category": "fact",
+    "question": "Since when have astronauts lived on the ISS without a break?",
+    "answer": "Since November 2000.",
+    "sources": ["iss_factsheet.pdf, section International Space Station, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q39",
+    "category": "fact",
+    "question": "How big is Ceres?",
+    "answer": "About 940 kilometres across.",
+    "sources": ["asteroid_belt.png, section Asteroid Belt"],
+    "match": "any"
+  },
+  {
+    "id": "q40",
+    "category": "paraphrase",
+    "question": "Where in the Solar System is the asteroid belt found?",
+    "answer": "Between the orbits of Mars and Jupiter.",
+    "sources": ["asteroid_belt.png, section Asteroid Belt"],
+    "match": "any"
   }
 ]
 ```
@@ -3321,6 +3669,7 @@ openpyxl>=3.1         # Excel .xlsx loader
 python-pptx>=1.0      # PowerPoint .pptx loader
 beautifulsoup4>=4.12  # HTML loader
 reportlab>=4.0        # only for scripts/make_sample_docs.py (creates the sample PDF)
+rapidocr-onnxruntime>=1.4  # OCR for scanned PDFs and images (Phase 2.3); runs on onnxruntime, no PyTorch
 
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.14.0
@@ -3410,4 +3759,4 @@ Jupiter,gas giant,95,778.5
 </html>
 ```
 
-`data/telescopes.docx`, `data/space_data.xlsx`, `data/mars_rovers.pptx` and `data/space_report.pdf` are binary files; their exact content is in `scripts/make_sample_docs.py` above.
+`data/telescopes.docx`, `data/space_data.xlsx`, `data/mars_rovers.pptx`, `data/space_report.pdf`, `data/iss_factsheet.pdf` and `data/asteroid_belt.png` are binary files; their exact content is in `scripts/make_sample_docs.py` above.
