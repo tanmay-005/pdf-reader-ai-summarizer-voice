@@ -1,0 +1,469 @@
+{
+  "settings": {
+    "k": 4,
+    "min_score": 0.3,
+    "eval_file": "eval/sample_questions.json",
+    "model": "gemini-3.5-flash-lite"
+  },
+  "summary": {
+    "overall": {
+      "questions": 20,
+      "score": 0.9,
+      "correct": 18,
+      "partial": 0,
+      "faithful": 16,
+      "with_claims": 17
+    },
+    "by_category": {
+      "comparison": {
+        "questions": 2,
+        "score": 0.5,
+        "correct": 1,
+        "partial": 0,
+        "faithful": 1,
+        "with_claims": 2
+      },
+      "fact": {
+        "questions": 6,
+        "score": 0.8333333333333334,
+        "correct": 5,
+        "partial": 0,
+        "faithful": 5,
+        "with_claims": 5
+      },
+      "multi_source": {
+        "questions": 1,
+        "score": 1.0,
+        "correct": 1,
+        "partial": 0,
+        "faithful": 1,
+        "with_claims": 1
+      },
+      "out_of_scope": {
+        "questions": 2,
+        "score": 1.0,
+        "correct": 2,
+        "partial": 0,
+        "faithful": 0,
+        "with_claims": 0
+      },
+      "paraphrase": {
+        "questions": 4,
+        "score": 1.0,
+        "correct": 4,
+        "partial": 0,
+        "faithful": 4,
+        "with_claims": 4
+      },
+      "structured": {
+        "questions": 5,
+        "score": 1.0,
+        "correct": 5,
+        "partial": 0,
+        "faithful": 5,
+        "with_claims": 5
+      }
+    },
+    "refusals": {
+      "out_of_scope_refused": 2,
+      "out_of_scope_total": 2,
+      "wrongly_refused": 1
+    }
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "category": "fact",
+      "question": "How old is the Solar System?",
+      "expected": "About 4.6 billion years old.",
+      "answer": "The Solar System formed about 4.6 billion years ago [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "planets.csv, row 4",
+        "planets.csv, row 2",
+        "planets.csv, row 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately provides the age/formation time of the Solar System matching the expected answer and fully supported by source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q02",
+      "category": "fact",
+      "question": "Why is Venus so hot?",
+      "expected": "Its thick carbon dioxide atmosphere traps heat, giving surface temperatures around 465 degrees Celsius.",
+      "answer": "Venus is the hottest planet because its thick carbon dioxide atmosphere traps heat [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "planets.csv, row 2",
+        "planets.csv, row 1",
+        "planets.csv, row 4"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly explains why Venus is hot based on the source text, mentioning the carbon dioxide atmosphere trapping heat.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q03",
+      "category": "fact",
+      "question": "What is the largest volcano in the Solar System?",
+      "expected": "Olympus Mons, on Mars.",
+      "answer": "The largest volcano in the Solar System is Olympus Mons, located on Mars [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "planets.csv, row 4",
+        "planets.csv, row 2",
+        "planets.csv, row 5"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly identifies Olympus Mons on Mars as the largest volcano in the Solar System, matching the expected answer and supported fully by source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q04",
+      "category": "fact",
+      "question": "How tall is Olympus Mons compared to Mount Everest?",
+      "expected": "About three times the height of Mount Everest.",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "retrieved": [
+        "planets.csv, row 1",
+        "planets.csv, row 5",
+        "planets.csv, row 4",
+        "planets.csv, row 3"
+      ],
+      "retrieval_hit": false,
+      "refused": true,
+      "graded_by": "rule",
+      "faithfulness": "faithful",
+      "unsupported_claims": [],
+      "correctness": "incorrect",
+      "reason": "Refused. The answer was in the documents."
+    },
+    {
+      "id": "q05",
+      "category": "fact",
+      "question": "What kind of planets are Uranus and Neptune?",
+      "expected": "They are ice giants.",
+      "answer": "Uranus and Neptune are ice giants [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "planets.csv, row 2",
+        "planets.csv, row 1",
+        "planets.csv, row 4"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified Uranus and Neptune as ice giants, which matches the expected answer and is fully supported by the sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q06",
+      "category": "fact",
+      "question": "Where is most of the Solar System's mass?",
+      "expected": "In the Sun; most of the remaining mass is in Jupiter.",
+      "answer": "Most of the Solar System's mass is in the Sun, and most of the remaining mass is in Jupiter [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "planets.csv, row 1",
+        "planets.csv, row 4",
+        "planets.csv, row 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately states that most of the mass is in the Sun and the rest is in Jupiter, which matches both the expected answer and the sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q07",
+      "category": "structured",
+      "question": "How many moons does Mars have?",
+      "expected": "Mars has 2 moons.",
+      "answer": "Mars has 2 moons [1].",
+      "retrieved": [
+        "planets.csv, row 4",
+        "planets.csv, row 1",
+        "planets.csv, row 2",
+        "planets.csv, row 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly stated that Mars has 2 moons, which matches both the expected answer and the provided source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q08",
+      "category": "structured",
+      "question": "How far is Jupiter from the Sun?",
+      "expected": "778.5 million km.",
+      "answer": "Jupiter is 778.5 million km from the Sun [1].",
+      "retrieved": [
+        "planets.csv, row 5",
+        "planets.csv, row 1",
+        "planets.csv, row 2",
+        "planets.csv, row 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately provides the distance of Jupiter from the Sun as found in source 1, matching the expected answer.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q09",
+      "category": "structured",
+      "question": "Does Mercury have any moons?",
+      "expected": "No, Mercury has 0 moons.",
+      "answer": "No, Mercury does not have any moons (it has 0 moons) [1].",
+      "retrieved": [
+        "planets.csv, row 1",
+        "planets.csv, row 2",
+        "planets.csv, row 4",
+        "planets.csv, row 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly states that Mercury has no moons and 0 moons, matching the expected answer and supported by the source stating moons: 0 for Mercury.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q10",
+      "category": "structured",
+      "question": "What type of planet is Jupiter?",
+      "expected": "A gas giant.",
+      "answer": "Jupiter is a gas giant [1][2].",
+      "retrieved": [
+        "planets.csv, row 5",
+        "solar_system.txt",
+        "planets.csv, row 2",
+        "missions.json, record 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified Jupiter as a gas giant based on the provided sources, capturing all key facts accurately and without adding any unsupported claims.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q11",
+      "category": "structured",
+      "question": "When was Voyager 1 launched?",
+      "expected": "In 1977.",
+      "answer": "Voyager 1 was launched in 1977 [1].",
+      "retrieved": [
+        "missions.json, record 1",
+        "missions.json, record 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified the launch year of Voyager 1 as 1977, matching the expected answer and fully supported by the sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q12",
+      "category": "paraphrase",
+      "question": "What did India send to the Moon?",
+      "expected": "Chandrayaan-3, launched by ISRO in 2023, which landed near the lunar south pole.",
+      "answer": "India sent Chandrayaan-3 to the Moon [1].",
+      "retrieved": [
+        "missions.json, record 2",
+        "planets.csv, row 3",
+        "planets.csv, row 1",
+        "planets.csv, row 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified that India sent Chandrayaan-3 to the Moon based on the sources, which aligns with the key facts of the expected answer. All claims are supported by the sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q13",
+      "category": "paraphrase",
+      "question": "Which spacecraft has left the Solar System?",
+      "expected": "Voyager 1, which is in interstellar space.",
+      "answer": "Voyager 1 has left the Solar System (noted as being active, in interstellar space) [1].",
+      "retrieved": [
+        "missions.json, record 1",
+        "solar_system.txt",
+        "missions.json, record 3",
+        "missions.json, record 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified Voyager 1 as the spacecraft that left the Solar System, matching the expected answer and supported by source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q14",
+      "category": "paraphrase",
+      "question": "Which probe is currently circling Jupiter?",
+      "expected": "Juno, which is orbiting Jupiter.",
+      "answer": "The Juno probe is currently orbiting Jupiter [1].",
+      "retrieved": [
+        "missions.json, record 3",
+        "missions.json, record 1",
+        "planets.csv, row 5",
+        "planets.csv, row 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified Juno as the probe orbiting Jupiter, matching the expected answer and supported directly by source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q15",
+      "category": "paraphrase",
+      "question": "Which planets have a rocky surface?",
+      "expected": "Mercury, Venus, Earth and Mars, the four inner terrestrial planets.",
+      "answer": "The four inner planets\u2014Mercury, Venus, Earth, and Mars\u2014are rocky terrestrial planets [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "planets.csv, row 4",
+        "planets.csv, row 2",
+        "planets.csv, row 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified all four rocky terrestrial planets based on the sources, matching the expected answer.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q16",
+      "category": "comparison",
+      "question": "Which planet has the most moons?",
+      "expected": "Jupiter, with 95 moons.",
+      "answer": "Mars has the most moons, with 2 moons [1].",
+      "retrieved": [
+        "planets.csv, row 4",
+        "planets.csv, row 2",
+        "planets.csv, row 1",
+        "planets.csv, row 3"
+      ],
+      "retrieval_hit": false,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system incorrectly states that Mars has the most moons based on the provided sources, which only include Mercury, Venus, Earth, and Mars. Additionally, the correctness is incorrect because the expected answer is Jupiter.",
+      "unsupported_claims": [
+        "Mars has the most moons"
+      ],
+      "correctness": "incorrect",
+      "faithfulness": "unfaithful"
+    },
+    {
+      "id": "q17",
+      "category": "comparison",
+      "question": "Which planet is closest to the Sun?",
+      "expected": "Mercury, at 57.9 million km.",
+      "answer": "Mercury is closest to the Sun, with a distance of 57.9 million km [3].",
+      "retrieved": [
+        "solar_system.txt",
+        "planets.csv, row 2",
+        "planets.csv, row 1",
+        "planets.csv, row 4"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly identifies Mercury as the closest planet and includes its exact distance from the sources, making it both correct and fully faithful.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q18",
+      "category": "multi_source",
+      "question": "Which NASA missions went to Jupiter?",
+      "expected": "Voyager 1 and Juno.",
+      "answer": "The NASA missions that went to Jupiter are:\n- Juno [1]\n- Voyager 1 [2]",
+      "retrieved": [
+        "missions.json, record 3",
+        "missions.json, record 1",
+        "planets.csv, row 5",
+        "missions.json, record 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified Juno and Voyager 1 as the NASA missions that went to Jupiter, matching the expected answer and supported by the sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q19",
+      "category": "out_of_scope",
+      "question": "What is the capital of France?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "retrieved": [],
+      "retrieval_hit": null,
+      "refused": true,
+      "graded_by": "rule",
+      "faithfulness": "faithful",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "reason": "Refused."
+    },
+    {
+      "id": "q20",
+      "category": "out_of_scope",
+      "question": "Who was the first person to walk on the Moon?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "retrieved": [
+        "missions.json, record 2",
+        "planets.csv, row 3",
+        "planets.csv, row 1"
+      ],
+      "retrieval_hit": null,
+      "refused": true,
+      "graded_by": "rule",
+      "faithfulness": "faithful",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "reason": "Refused."
+    }
+  ]
+}

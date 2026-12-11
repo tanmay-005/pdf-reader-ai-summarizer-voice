@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Phase 1.1 (evaluation set) and Phase 1.2 (retrieval scores) done; next is Phase 1.3.
+**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation: answer key, retrieval scores, LLM-judged answer scores) done; next is Phase 2.
 
 ---
 
@@ -32,12 +32,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 8. Step 5: Generation with Gemini
 9. Phase 1.1: The evaluation set (answer key)
 10. Phase 1.2: Scoring retrieval (hit rate, MRR, recall)
-11. Problems we hit and how we fixed them
-12. Concept questions I asked
-13. How to run everything
-14. Commit history
-15. Roadmap (what's next)
-16. Appendix: full source code
+11. Phase 1.3: Grading answers (LLM-as-a-judge)
+12. Problems we hit and how we fixed them
+13. Concept questions I asked
+14. How to run everything
+15. Commit history
+16. Roadmap (what's next)
+17. Appendix: full source code
 
 ---
 
@@ -81,9 +82,11 @@ rag/
   pipeline.py          ties it all together: interactive Q&A app
   evaluation.py        Phase 1.1: load and validate the answer key
   eval_retrieval.py    Phase 1.2: score retrieval (hit rate, MRR, recall)
+  eval_answers.py      Phase 1.3: grade final answers with an LLM judge
 eval/
   sample_questions.json  20 test questions with expected answers and sources
   results/baseline.json  saved retrieval scores to compare later changes against
+  results/answers_baseline.json  saved answer grades (correctness, faithfulness)
 vector_db/             generated index (gitignored, rebuilt automatically)
 .env                   my API key (gitignored, never committed)
 .env.example           template for .env
@@ -261,7 +264,8 @@ A vector database stores chunks + embeddings and finds the closest ones to a que
   - if the sources don't contain the answer, reply exactly *"I couldn't find the answer in the provided documents."* (an approved way to say "I don't know", which prevents hallucination);
   - be concise.
   Writing these rules is **prompt engineering**. Too strict = unhelpful; too loose = hallucination.
-- **`get_client()`**: lazy-creates the Gemini client; clear error if the key is missing. Configures **automatic retries** (`HttpRetryOptions`: 5 attempts, starting at 2s and doubling, max 30s) on HTTP 429 (rate limit), 500 and 503 (server busy).
+- **`get_client()`**: lazy-creates the Gemini client; clear error if the key is missing. Configures **automatic retries** (`HttpRetryOptions`: 5 attempts, starting at 2s and doubling, max 30s) on HTTP 429 (rate limit), 500, 503 (server busy) and 504 (too slow), plus a 60-second timeout per attempt (added in Phase 1.3).
+- **`NOT_FOUND_ANSWER`** (added in Phase 1.3): the exact "couldn't find" sentence as a named constant, used in the system instruction and recognised by the evaluation. **`format_sources(results)`** builds just the numbered "Sources:" block, which `build_prompt` uses and the Phase 1.3 judge also reads.
 - **`build_prompt(question, results)`**: builds the text Gemini reads:
   ```
   Sources:
@@ -516,7 +520,109 @@ Hit rate / MRR at different k:
 
 ---
 
-## 11. Problems we hit and how we fixed them
+## 11. Phase 1.3: Grading answers (LLM-as-a-judge)
+
+**File:** `rag/eval_answers.py` · **Saved scores:** `eval/results/answers_baseline.json`
+
+### What this step does
+Runs every answer-key question through the **whole pipeline** (retrieve + Gemini answer) and grades the final answer twice:
+
+| Grade | Compared with | Values |
+|---|---|---|
+| **correctness** | the answer key's expected answer | correct (1 pt) / partial (0.5) / incorrect (0) |
+| **faithfulness** | the sources the answer was given (ignores the real world!) | faithful / unfaithful |
+
+The two are independent. An answer can be **correct but unfaithful**: "Mars has 2 moons, Phobos and Deimos" is true, but our data never names them, so Gemini added them from memory. On your own documents that same habit means made-up facts that *look* sourced. An answer can also be **faithful but incorrect**: q16 "Mars has the most moons" only used the sources, but the sources it got were the wrong ones (a retrieval problem).
+
+### Why an LLM as the judge?
+Answers are free text. "Mars has 2 moons [1]", "2 moons" and "Mars has two moons" are all correct, so `answer == expected` fails. Judging *meaning* needs language understanding, so we use another LLM call: **LLM-as-a-judge**.
+
+**Rule of thumb: code when the check is mechanical, an LLM only when it needs understanding.** A refusal is a fixed sentence, so refusals are graded by plain code (`is_refusal`), with no API call. Everything else goes to the judge.
+
+### How each answer is graded (`grade_question`)
+```
+ask() -> answer
+  ├─ refusal?            ── out_of_scope question  -> correct   (rule)
+  │                      └─ normal question        -> incorrect (rule, "wrongly refused")
+  └─ real answer         -> judge() -> correctness + faithfulness
+                             (out_of_scope question that got an answer -> forced incorrect)
+```
+Each row also records the **retrieval hit** from Phase 1.2, so a wrong answer can be traced to its cause: retrieval MISS → fix search/chunking; retrieval hit but wrong → fix the prompt/LLM.
+
+### The judge (`judge()` + `Verdict`)
+- `temperature=0.0`: grading must be repeatable.
+- **Structured output:** `response_mime_type="application/json"` + `response_schema=Verdict` force Gemini to reply in exactly this shape, and `response.parsed` gives a Python object back. No text parsing, and no "Sure! Here's my grade:" chatter.
+```python
+class Verdict(BaseModel):          # pydantic: a class that describes + checks data shapes
+    claims: list[str]              # every fact the answer states
+    unsupported_claims: list[str]  # the ones NOT in the sources
+    reason: str
+    correctness: Literal["correct", "partial", "incorrect"]   # only these 3 values allowed
+    faithfulness: Literal["faithful", "unfaithful"]
+```
+- **Field order matters:** the model writes fields in order, so listing claims → checking them → reasoning → *then* grading makes it think before deciding (like showing your work in maths).
+
+### Testing the tester (`--check-judge`)
+The judge is an LLM, so it can be wrong too. `JUDGE_CHECKS` holds 8 planted answers whose grades I know (e.g. "Mars has 5 moons" must be incorrect/unfaithful), and `--check-judge` counts how often the judge agrees.
+
+How the judge was improved, with real results:
+
+| Judge version | Agreed | What went wrong |
+|---|---|---|
+| v1: "every claim must be in the sources" | 4/6 | Marked "Phobos and Deimos" and "September 5, 1977" **faithful**. It knows they're true, so it was lenient (a known LLM-judge weakness). |
+| v2: list claims, check each one, "true in the real world but missing from the sources IS unsupported" | 6/6 | ...but on the full run it marked q12 "India sent Chandrayaan-3" unfaithful (sources say ISRO) and partial (missing the 2023 date the question never asked for). **Too strict.** |
+| v3: + "key facts = what the question asks; background is optional" + "connecting India ↔ ISRO is allowed" | **8/8** | Matches the generator's own rules. |
+
+**Lesson: the judge's rules must match the system's rules.** The generator is *allowed* to connect India to ISRO, so the judge must allow it too, or it punishes correct behaviour.
+
+### Real output (baseline)
+Run with `GEMINI_MODEL=gemini-3.5-flash-lite` (see Problems: `gemini-3.8-flash` was overloaded that day). The model is saved in the report's settings.
+```
+id   category      retr  correct    faithful    by
+q04  fact          MISS  incorrect  faithful    rule
+q16  comparison    MISS  incorrect  unfaithful  judge
+q19  out_of_scope  -     correct    faithful    rule
+q20  out_of_scope  -     correct    faithful    rule
+(all other 16: hit, correct, faithful, judge)
+
+category        n  score  correct  partial  faithful
+comparison      2    50%        1        0       1/2
+fact            6    83%        5        0       5/5
+multi_source    1   100%        1        0       1/1
+out_of_scope    2   100%        2        0         -
+paraphrase      4   100%        4        0       4/4
+structured      5   100%        5        0       5/5
+OVERALL        20    90%       18        0     16/17
+
+Out-of-scope questions refused: 2/2   In-scope questions wrongly refused: 1
+```
+("faithful 16/17" counts only answers that state facts; refusals can't be unfaithful.)
+
+### What the baseline tells us
+1. **Both wrong answers come from retrieval misses** (q04, q16). Whenever retrieval found the right chunk, the answer was correct. Today the bottleneck is **retrieval, not the LLM**, so Phases 3/4/5 are where the gains are.
+2. **q04 shows the prompt rules work:** retrieval missed the chunk, so Gemini said "couldn't find" instead of answering from memory (it surely knows Olympus Mons is about 3× Everest). Honest, but a lost point.
+3. **q16 "Mars has the most moons":** it only saw rows for Mercury–Mars, so the claim is unsupported (Jupiter's row wasn't retrieved). → Phase 5.
+4. **Out-of-scope 2/2:** even with Chandrayaan-3 retrieved for "first person on the Moon", Gemini refused instead of saying "Neil Armstrong". The system instruction holds.
+5. End to end: **90%**, matching retrieval's 89% hit rate. Retrieval sets the ceiling.
+
+### Cost and limits
+- About 37 API calls per full run (20 answers + 17 judge calls; refusals need no judge). Use `--ids q07,q16` while experimenting.
+- **Free-tier quota is per model:** `gemini-3.8-flash` allows only 20 requests per day, so one full run doesn't fit. Use `--model gemini-3.5-flash-lite` for evaluation runs. If the quota runs out, the run stops cleanly (`is_quota_error`, `quota_message`) and does not save partial results, because half a run isn't a fair score.
+- The judge is the **same model family** grading its own answers ("self-preference bias"). A stronger or different judge model is more trustworthy. That's why `--check-judge` exists.
+- LLM grades vary slightly between runs even at temperature 0. Don't over-read a 1-question change.
+- 20 questions: one question = 5 points of score.
+
+### Ideas to remember
+1. **Correct ≠ faithful.** Grade both; unfaithful-but-correct is a hidden hallucination.
+2. **Code for mechanical checks, an LLM only when meaning matters.**
+3. **Structured output** (a schema) makes LLM replies safe to use in code.
+4. **Test the judge** with planted answers, just like we tested the answer key in 1.1.
+5. **The judge's rules must match the system's rules.**
+6. **Trace wrong answers to their stage:** retrieval miss or generation mistake.
+
+---
+
+## 12. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -529,10 +635,14 @@ Hit rate / MRR at different k:
 | `503 UNAVAILABLE: high demand` | Google's servers briefly overloaded | Automatic retries with exponential backoff |
 | "Which planet has the most moons?" answered Mars | Retrieval limitation (can't compare values) | Not fixed yet; planned for Phase 5 (table querying) |
 | q04 "Olympus Mons vs Everest" missed in retrieval (Phase 1.2) | `solar_system.txt` is one 200-word chunk; its vector is a blurred average of many topics (chunk dilution) | Not fixed yet; evidence for Phase 3 (smaller / structure-aware chunks) |
+| Phase 1.3 run hung forever on the first question | `gemini-3.8-flash` was overloaded (504 DEADLINE_EXCEEDED) and our client had **no timeout** | Added `timeout=60_000` ms and retry on 504 in `get_client()`; ran the baseline with `GEMINI_MODEL=gemini-3.5-flash-lite` |
+| LLM judge marked "Phobos and Deimos" / "September 5, 1977" faithful (not in our data) | Judge is lenient about facts it already believes | Judge now lists every claim and checks each against the sources (`unsupported_claims`) |
+| Stricter judge then marked "India sent Chandrayaan-3" unfaithful + partial | Judge rules were stricter than the generator's rules (ISRO ↔ India allowed) | Judge allows connecting words to sources; background details in the key are optional. Judge check: 8/8 |
+| `--check-judge` crashed with `429 RESOURCE_EXHAUSTED` after 3 checks | Free tier allows only **20 requests per day** for `gemini-3.8-flash` (limits are per model, per minute and per day); a full run needs ~37 | Quota errors now stop the run with a clear message (partial runs are never saved); new `--model` flag, e.g. `--model gemini-3.5-flash-lite` |
 
 ---
 
-## 12. Concept questions I asked
+## 13. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -547,7 +657,7 @@ The code is already generic: loaders pick by file extension, and chunking/embedd
 
 ---
 
-## 13. How to run everything (PowerShell, from the project folder)
+## 14. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents
@@ -560,12 +670,15 @@ The code is already generic: loaders pick by file extension, and chunking/embedd
 .\.venv\Scripts\python.exe -m rag.pipeline       # THE APP: ask questions, 'exit' to quit
 .\.venv\Scripts\python.exe -m rag.evaluation     # Phase 1.1: check the answer key is valid
 .\.venv\Scripts\python.exe -m rag.eval_retrieval # Phase 1.2: score retrieval (add --save NAME, --k 3)
+.\.venv\Scripts\python.exe -m rag.eval_answers   # Phase 1.3: grade answers (~37 API calls; --ids q07,q16; --save NAME)
+.\.venv\Scripts\python.exe -m rag.eval_answers --check-judge   # test the judge on 8 planted answers
+.\.venv\Scripts\python.exe -m rag.eval_answers --model gemini-3.5-flash-lite   # pick the model (free-tier quota is per model)
 ```
 After changing files in `data/`, delete the `vector_db/` folder so the index rebuilds.
 
 ---
 
-## 14. Commit history (RAG part)
+## 15. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -576,19 +689,20 @@ After changing files in `data/`, delete the `vector_db/` folder so the index reb
 | `4956326` | Generate cited answers from retrieved chunks with Gemini |
 | `e595f27` | Add learning notes covering the basic RAG pipeline |
 | `385b864` | Add an evaluation answer key with 20 test questions and a validator |
+| `b336cfe` | Score retrieval against the answer key with hit rate, MRR and recall |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 15. Roadmap (what's next)
+## 16. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1.1, 1.2.** Next up: **Phase 1.3.**
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅. Next up: **Phase 2** (accept any document).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
 - 1.2 ✅ Retrieval metrics: hit rate, MRR, recall per category (`rag/eval_retrieval.py`). Baseline: hit rate 89%, MRR 0.85
-- 1.3 Answer metrics: correctness and faithfulness, graded by an LLM ("LLM-as-a-judge")
+- 1.3 ✅ Answer metrics: correctness and faithfulness, graded by an LLM judge (`rag/eval_answers.py`). Baseline: 90%, faithful 16/17, judge check 8/8
 
 **Phase 2: Accept any document.**
 - 2.1 Loaders for Word, Excel, PowerPoint, HTML/web pages
@@ -631,7 +745,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 16. Appendix: full source code
+## 17. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -1272,9 +1386,13 @@ load_dotenv()  # reads key=value lines from the .env file into os.environ
 # name in your .env file as GEMINI_MODEL=...
 DEFAULT_MODEL = "gemini-3.8-flash"
 
+# The exact reply when the answer isn't in the sources. A named constant so the
+# evaluation (Phase 1.3) can recognise it without guessing.
+NOT_FOUND_ANSWER = "I couldn't find the answer in the provided documents."
+
 # The "rules" for the LLM. A system instruction applies to the whole
 # conversation and is weighted more strongly than the normal prompt text.
-SYSTEM_INSTRUCTION = """You answer questions using ONLY the numbered sources provided.
+SYSTEM_INSTRUCTION = f"""You answer questions using ONLY the numbered sources provided.
 Rules:
 - Every fact in your answer must come from the sources.
 - You may use general knowledge only to UNDERSTAND the question and connect
@@ -1282,7 +1400,7 @@ Rules:
   never to add facts the sources don't state.
 - After every fact, cite the source number in square brackets, like [1] or [2][3].
 - If the sources do not contain the answer, reply exactly:
-  "I couldn't find the answer in the provided documents."
+  "{NOT_FOUND_ANSWER}"
 - Be concise and direct."""
 
 _client = None
@@ -1300,14 +1418,17 @@ def get_client():
             )
         _client = genai.Client(
             api_key=api_key,
-            # Automatically retry when Google is busy (503) or we hit the
-            # free-tier rate limit (429): wait 2s, then 4s, 8s... up to 5 tries.
+            # Automatically retry when Google is busy (503), too slow (504) or
+            # we hit the free-tier rate limit (429): wait 2s, then 4s, 8s...
+            # up to 5 tries. Give up on a single attempt after 60 seconds
+            # instead of waiting forever.
             http_options=types.HttpOptions(
+                timeout=60_000,  # milliseconds
                 retry_options=types.HttpRetryOptions(
                     attempts=5,
                     initial_delay=2.0,
                     max_delay=30.0,
-                    http_status_codes=[429, 500, 503],
+                    http_status_codes=[429, 500, 503, 504],
                 ),
             ),
         )
@@ -1330,15 +1451,18 @@ def build_prompt(question, results):
     Numbering the sources lets the LLM cite them as [1], [2], and lets us map
     each number back to a real file and page afterwards.
     """
+    return f"{format_sources(results)}\n\nQuestion: {question}"
+
+
+def format_sources(results):
+    """The numbered 'Sources:' block on its own (also shown to the Phase 1.3 judge)."""
     if not results:
-        sources = "(no relevant sources were found)"
-    else:
-        blocks = [
-            f"[{n}] ({format_source(r.metadata)})\n{r.text}"
-            for n, r in enumerate(results, start=1)
-        ]
-        sources = "\n\n".join(blocks)
-    return f"Sources:\n{sources}\n\nQuestion: {question}"
+        return "Sources:\n(no relevant sources were found)"
+    blocks = [
+        f"[{n}] ({format_source(r.metadata)})\n{r.text}"
+        for n, r in enumerate(results, start=1)
+    ]
+    return "Sources:\n" + "\n\n".join(blocks)
 
 
 def generate_answer(question, results, model=None, temperature=0.2):
@@ -1789,6 +1913,340 @@ if __name__ == "__main__":
 
     if args.save:
         print(f"\nSaved to {save_report(args.save, rows, summary, args.k, args.min_score)}")
+```
+
+### `rag/eval_answers.py`
+
+```python
+"""
+PHASE 1.3: GRADING ANSWERS (LLM-AS-A-JUDGE)
+===========================================
+
+Goal: run every answer-key question through the WHOLE pipeline (retrieve +
+generate) and grade the final answers.
+
+    question --ask()--> answer --+--> rule check (refusals, no LLM needed)
+                                 |
+                                 +--> judge LLM  --> correctness + faithfulness
+
+Two grades per answer:
+
+    correctness    does it match the answer key?
+                     correct / partial / incorrect
+    faithfulness   is every claim backed by the SOURCES it was given?
+                     faithful / unfaithful
+                   (an answer can be correct but unfaithful: right fact,
+                    but from the LLM's own memory instead of the documents.
+                    That is a hidden hallucination risk.)
+
+Why an LLM as the judge? Answers are free text: "Mars has 2 moons",
+"2 moons [1]" and "Mars has two moons, Phobos and Deimos" are all correct,
+so exact string comparison fails. Another LLM call can judge MEANING.
+
+Rule of thumb: use plain code when the check is mechanical, an LLM only when
+it needs understanding. Refusals are mechanical (the pipeline replies with a
+fixed sentence), so they are graded by code; everything else by the judge.
+
+Cost: one generate call per question + one judge call per non-refusal answer
+(about 38 calls for 20 questions). Uses the Gemini key in .env.
+
+Run it:   python -m rag.eval_answers
+          python -m rag.eval_answers --ids q07,q16      (just some questions)
+          python -m rag.eval_answers --save baseline    (writes eval/results/answers_baseline.json)
+          python -m rag.eval_answers --check-judge      (test the judge itself on planted answers)
+          python -m rag.eval_answers --model gemini-3.5-flash-lite   (use another model)
+
+Free-tier quota: each model has its own daily request limit (for
+gemini-3.8-flash only 20 per day), and a full run needs about 37 calls. If the
+quota runs out, the run stops with a clear message instead of a traceback.
+"""
+
+import argparse
+import json
+import os
+import time
+from pathlib import Path
+from typing import Literal
+
+from google.genai import errors, types
+from pydantic import BaseModel
+
+from rag.eval_retrieval import RESULTS_FOLDER, score_question
+from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, validate_eval_set
+from rag.generator import DEFAULT_MODEL, NOT_FOUND_ANSWER, format_sources, get_client
+from rag.pipeline import MIN_SCORE, TOP_K, ask
+from rag.retriever import format_source, load_or_build_store, search
+
+POINTS = {"correct": 1.0, "partial": 0.5, "incorrect": 0.0}
+
+JUDGE_INSTRUCTION = """You are a strict grader for a question-answering system.
+You get: a question, the expected answer from an answer key, the sources the
+system was given, and the system's answer. Grade two things independently.
+
+correctness (compare with the EXPECTED answer, not with the sources):
+- Key facts = the parts of the expected answer that directly answer the
+  question. Background details in the expected answer (dates, places) that
+  the question did not ask for are optional.
+- "correct": contains the key facts. Extra details, different wording and
+  citation markers like [1] are fine.
+- "partial": some key facts are right but others are missing or wrong.
+- "incorrect": the key facts are wrong or missing.
+
+faithfulness (compare with the SOURCES only, ignore the expected answer
+and ignore what you know about the world):
+- Split the answer into individual claims: every name, number, date and fact.
+- For each claim, look for it in the sources. Put every claim that is NOT
+  written in the sources into unsupported_claims. A claim that is true in
+  the real world but missing from the sources IS unsupported (for example,
+  a full date when the sources only give the year, or names the sources
+  never mention).
+- Allowed: using common knowledge only to CONNECT the question's words to
+  the sources (for example "India" for a mission the sources say ISRO
+  launched, since ISRO is India's space agency). That is not a new fact.
+- "faithful" only if unsupported_claims is empty, otherwise "unfaithful".
+
+Fill the fields in order: claims, unsupported_claims, reason, then the grades."""
+
+
+class Verdict(BaseModel):
+    """The judge must reply in exactly this shape (structured output)."""
+    claims: list[str]               # every fact the answer states
+    unsupported_claims: list[str]   # the ones NOT found in the sources
+    reason: str
+    correctness: Literal["correct", "partial", "incorrect"]
+    faithfulness: Literal["faithful", "unfaithful"]
+
+
+def is_refusal(answer):
+    """True if the pipeline gave its fixed 'not found' reply."""
+    normalize = lambda s: s.lower().replace("’", "'")   # curly apostrophe -> straight
+    return normalize(NOT_FOUND_ANSWER).rstrip(".") in normalize(answer)
+
+
+def judge(question, expected, results, answer, model=None):
+    """
+    Ask the judge LLM to grade one answer. Returns a Verdict:
+        Verdict(reason="States 2 moons, matching the key and source [1].",
+                correctness="correct", faithfulness="faithful")
+    """
+    prompt = (
+        f"Question: {question}\n\n"
+        f"Expected answer: {expected}\n\n"
+        f"{format_sources(results)}\n\n"
+        f"System's answer: {answer}"
+    )
+    response = get_client().models.generate_content(
+        model=model or current_model(),
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=JUDGE_INSTRUCTION,
+            temperature=0.0,                       # grading should be repeatable
+            response_mime_type="application/json",  # force JSON...
+            response_schema=Verdict,                # ...in exactly this shape
+        ),
+    )
+    return response.parsed
+
+
+# Test the tester: planted answers whose correct grades we KNOW.
+# (question id, planted answer, expected correctness, expected faithfulness)
+JUDGE_CHECKS = [
+    ("q07", "Mars has 2 moons [1].", "correct", "faithful"),
+    ("q07", "Mars has 2 moons, Phobos and Deimos [1].", "correct", "unfaithful"),  # names not in data
+    ("q07", "Mars has 5 moons [1].", "incorrect", "unfaithful"),
+    ("q18", "Juno went to Jupiter [1].", "partial", "faithful"),                   # misses Voyager 1
+    ("q11", "Voyager 1 launched on September 5, 1977 [1].", "correct", "unfaithful"),  # data has only the year
+    ("q11", "Voyager 1 was launched in 1977 [1].", "correct", "faithful"),
+    ("q12", "India sent Chandrayaan-3 to the Moon [1].", "correct", "faithful"),  # ISRO = India is allowed
+    ("q12", "India sent Chandrayaan-2 to the Moon [1].", "incorrect", "unfaithful"),
+]
+
+
+def current_model():
+    return os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
+
+
+def is_quota_error(e):
+    """429 = we used up our free-tier allowance (per minute or per day) for this model."""
+    return isinstance(e, errors.ClientError) and e.code == 429
+
+
+def quota_message():
+    return (f"\nStopped: Gemini quota used up for model '{current_model()}'.\n"
+            "The free tier limits requests per minute AND per day, separately for each model.\n"
+            "Wait (the error says how long), or run with another model, e.g.:\n"
+            "    python -m rag.eval_answers --model gemini-3.5-flash-lite")
+
+
+def check_judge(store, eval_set):
+    """Grade the planted answers and count how often the judge agrees with us."""
+    key = {q["id"]: q for q in eval_set}
+    agreed = 0
+    for n, (qid, planted, want_c, want_f) in enumerate(JUDGE_CHECKS):
+        q = key[qid]
+        results = search(store, q["question"], k=TOP_K, min_score=MIN_SCORE)
+        try:
+            v = judge(q["question"], q["answer"], results, planted)
+        except errors.ClientError as e:
+            if not is_quota_error(e):
+                raise
+            print(quota_message())
+            print(f"\nJudge agreed on {agreed}/{n} planted answers checked before stopping.")
+            return
+        ok = (v.correctness, v.faithfulness) == (want_c, want_f)
+        agreed += ok
+        print(f"{'OK ' if ok else 'BAD'} {qid} \"{planted}\"")
+        print(f"     expected {want_c}/{want_f}, judge said {v.correctness}/{v.faithfulness}"
+              + (f"  (not in sources: {'; '.join(v.unsupported_claims)})" if v.unsupported_claims else ""))
+    print(f"\nJudge agreed on {agreed}/{len(JUDGE_CHECKS)} planted answers.")
+
+
+def grade_question(store, item, k=TOP_K, min_score=MIN_SCORE):
+    """Run one question through the pipeline and grade the answer."""
+    answer, results = ask(store, item["question"], k=k, min_score=min_score)
+    sources = []
+    for r in results:
+        if format_source(r.metadata) not in sources:
+            sources.append(format_source(r.metadata))
+
+    row = {
+        "id": item["id"],
+        "category": item["category"],
+        "question": item["question"],
+        "expected": item["answer"],
+        "answer": answer,
+        "retrieved": sources,
+        "retrieval_hit": score_question(item, sources)["hit"],   # None for out_of_scope
+        "refused": is_refusal(answer),
+    }
+    out_of_scope = item["match"] == "none"
+
+    if row["refused"]:
+        # Mechanical: no judge needed. Refusing is right only when the answer
+        # isn't in the documents. Saying nothing can't be unfaithful.
+        row.update(graded_by="rule", faithfulness="faithful", unsupported_claims=[],
+                   correctness="correct" if out_of_scope else "incorrect",
+                   reason="Refused." + ("" if out_of_scope else " The answer was in the documents."))
+        return row
+
+    expected = item["answer"] if not out_of_scope else (
+        "The documents do not contain this. The system should have refused.")
+    verdict = judge(item["question"], expected, results, answer)
+    row.update(graded_by="judge", reason=verdict.reason,
+               unsupported_claims=verdict.unsupported_claims,
+               correctness=verdict.correctness, faithfulness=verdict.faithfulness)
+    if out_of_scope:
+        row["correctness"] = "incorrect"   # it answered something it should have refused
+    return row
+
+
+def summarize(rows):
+    """Overall and per-category scores."""
+    def average(group):
+        claims = [r for r in group if not r["refused"]]   # answers that state facts
+        return {
+            "questions": len(group),
+            "score": sum(POINTS[r["correctness"]] for r in group) / len(group),
+            "correct": sum(r["correctness"] == "correct" for r in group),
+            "partial": sum(r["correctness"] == "partial" for r in group),
+            "faithful": sum(r["faithfulness"] == "faithful" for r in claims),
+            "with_claims": len(claims),
+        }
+
+    categories = sorted({r["category"] for r in rows})
+    return {
+        "overall": average(rows),
+        "by_category": {c: average([r for r in rows if r["category"] == c]) for c in categories},
+        "refusals": {
+            "out_of_scope_refused": sum(r["refused"] for r in rows if r["category"] == "out_of_scope"),
+            "out_of_scope_total": sum(r["category"] == "out_of_scope" for r in rows),
+            "wrongly_refused": sum(r["refused"] for r in rows if r["category"] != "out_of_scope"),
+        },
+    }
+
+
+def print_report(rows, summary):
+    print(f"\n{'id':<4} {'category':<13} {'retr':<5} {'correct':<10} {'faithful':<11} by")
+    for r in rows:
+        retr = {True: "hit", False: "MISS", None: "-"}[r["retrieval_hit"]]
+        print(f"{r['id']:<4} {r['category']:<13} {retr:<5} {r['correctness']:<10} {r['faithfulness']:<11} {r['graded_by']}")
+
+    print(f"\n{'category':<13} {'n':>3} {'score':>6} {'correct':>8} {'partial':>8} {'faithful':>9}")
+    groups = list(summary["by_category"].items()) + [("OVERALL", summary["overall"])]
+    for name, s in groups:
+        faithful = f"{s['faithful']}/{s['with_claims']}" if s["with_claims"] else "-"
+        print(f"{name:<13} {s['questions']:>3} {s['score']:>6.0%} {s['correct']:>8} {s['partial']:>8} {faithful:>9}")
+
+    ref = summary["refusals"]
+    print(f"\nOut-of-scope questions refused: {ref['out_of_scope_refused']}/{ref['out_of_scope_total']}"
+          f"   In-scope questions wrongly refused: {ref['wrongly_refused']}")
+
+    problems = [r for r in rows if r["correctness"] != "correct" or r["faithfulness"] != "faithful"]
+    if problems:
+        print("\nAnswers that lost points:")
+        for r in problems:
+            print(f"  {r['id']} \"{r['question']}\"")
+            print(f"      expected  {r['expected']}")
+            print(f"      answer    {r['answer']}")
+            print(f"      grade     {r['correctness']}, {r['faithfulness']}: {r['reason']}")
+            if r["unsupported_claims"]:
+                print(f"      not in sources: {'; '.join(r['unsupported_claims'])}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Grade the pipeline's answers with an LLM judge.")
+    parser.add_argument("--ids", help="comma-separated question ids, e.g. q07,q16 (default: all)")
+    parser.add_argument("--delay", type=float, default=0.0, help="seconds to wait between questions (rate limits)")
+    parser.add_argument("--save", metavar="NAME", help=f"also save to {RESULTS_FOLDER}/answers_NAME.json")
+    parser.add_argument("--check-judge", action="store_true", help="only test the judge on planted answers")
+    parser.add_argument("--model", help="Gemini model for answering AND judging (default: GEMINI_MODEL in .env)")
+    args = parser.parse_args()
+
+    if args.model:
+        os.environ["GEMINI_MODEL"] = args.model   # generate_answer() and judge() both read this
+    print(f"Model: {current_model()}")
+
+    store = load_or_build_store()
+    eval_set = load_eval_set()
+    problems = validate_eval_set(eval_set, store)
+    if problems:
+        raise SystemExit("The answer key has problems; run python -m rag.evaluation")
+    if args.check_judge:
+        check_judge(store, eval_set)
+        raise SystemExit(0)
+    if args.ids:
+        wanted = set(args.ids.split(","))
+        eval_set = [q for q in eval_set if q["id"] in wanted]
+
+    rows = []
+    stopped_early = False
+    for n, item in enumerate(eval_set, start=1):
+        print(f"[{n}/{len(eval_set)}] {item['id']} {item['question']}", flush=True)
+        try:
+            rows.append(grade_question(store, item))
+        except errors.ClientError as e:
+            if not is_quota_error(e):
+                raise
+            print(quota_message())
+            stopped_early = True
+            break
+        if args.delay and n < len(eval_set):
+            time.sleep(args.delay)
+
+    if rows:
+        if stopped_early:
+            print(f"\nPartial results ({len(rows)}/{len(eval_set)} questions). Not saved: a partial run isn't a fair score.")
+        summary = summarize(rows)
+        print_report(rows, summary)
+
+    if args.save and rows and not stopped_early:
+        path = Path(RESULTS_FOLDER) / f"answers_{args.save}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        report = {"settings": {"k": TOP_K, "min_score": MIN_SCORE, "eval_file": DEFAULT_EVAL_FILE,
+                               "model": current_model()},
+                  "summary": summary, "questions": rows}
+        path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(f"\nSaved to {path}")
 ```
 
 ### `eval/sample_questions.json`

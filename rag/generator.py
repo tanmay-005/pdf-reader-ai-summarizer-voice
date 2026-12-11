@@ -35,9 +35,13 @@ load_dotenv()  # reads key=value lines from the .env file into os.environ
 # name in your .env file as GEMINI_MODEL=...
 DEFAULT_MODEL = "gemini-3.8-flash"
 
+# The exact reply when the answer isn't in the sources. A named constant so the
+# evaluation (Phase 1.3) can recognise it without guessing.
+NOT_FOUND_ANSWER = "I couldn't find the answer in the provided documents."
+
 # The "rules" for the LLM. A system instruction applies to the whole
 # conversation and is weighted more strongly than the normal prompt text.
-SYSTEM_INSTRUCTION = """You answer questions using ONLY the numbered sources provided.
+SYSTEM_INSTRUCTION = f"""You answer questions using ONLY the numbered sources provided.
 Rules:
 - Every fact in your answer must come from the sources.
 - You may use general knowledge only to UNDERSTAND the question and connect
@@ -45,7 +49,7 @@ Rules:
   never to add facts the sources don't state.
 - After every fact, cite the source number in square brackets, like [1] or [2][3].
 - If the sources do not contain the answer, reply exactly:
-  "I couldn't find the answer in the provided documents."
+  "{NOT_FOUND_ANSWER}"
 - Be concise and direct."""
 
 _client = None
@@ -63,14 +67,17 @@ def get_client():
             )
         _client = genai.Client(
             api_key=api_key,
-            # Automatically retry when Google is busy (503) or we hit the
-            # free-tier rate limit (429): wait 2s, then 4s, 8s... up to 5 tries.
+            # Automatically retry when Google is busy (503), too slow (504) or
+            # we hit the free-tier rate limit (429): wait 2s, then 4s, 8s...
+            # up to 5 tries. Give up on a single attempt after 60 seconds
+            # instead of waiting forever.
             http_options=types.HttpOptions(
+                timeout=60_000,  # milliseconds
                 retry_options=types.HttpRetryOptions(
                     attempts=5,
                     initial_delay=2.0,
                     max_delay=30.0,
-                    http_status_codes=[429, 500, 503],
+                    http_status_codes=[429, 500, 503, 504],
                 ),
             ),
         )
@@ -93,15 +100,18 @@ def build_prompt(question, results):
     Numbering the sources lets the LLM cite them as [1], [2], and lets us map
     each number back to a real file and page afterwards.
     """
+    return f"{format_sources(results)}\n\nQuestion: {question}"
+
+
+def format_sources(results):
+    """The numbered 'Sources:' block on its own (also shown to the Phase 1.3 judge)."""
     if not results:
-        sources = "(no relevant sources were found)"
-    else:
-        blocks = [
-            f"[{n}] ({format_source(r.metadata)})\n{r.text}"
-            for n, r in enumerate(results, start=1)
-        ]
-        sources = "\n\n".join(blocks)
-    return f"Sources:\n{sources}\n\nQuestion: {question}"
+        return "Sources:\n(no relevant sources were found)"
+    blocks = [
+        f"[{n}] ({format_source(r.metadata)})\n{r.text}"
+        for n, r in enumerate(results, start=1)
+    ]
+    return "Sources:\n" + "\n\n".join(blocks)
 
 
 def generate_answer(question, results, model=None, temperature=0.2):
