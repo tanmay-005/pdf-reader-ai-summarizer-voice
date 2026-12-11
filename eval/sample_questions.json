@@ -238,5 +238,45 @@
     "answer": "Around 15 million degrees Celsius.",
     "sources": ["sun.html"],
     "match": "any"
+  },
+  {
+    "id": "q31",
+    "category": "fact",
+    "question": "How many Earth-sized planets does TRAPPIST-1 have?",
+    "answer": "Seven.",
+    "sources": ["space_report.pdf, section Exoplanets, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q32",
+    "category": "fact",
+    "question": "How many exoplanets did the Kepler telescope discover?",
+    "answer": "More than 2,600 confirmed exoplanets.",
+    "sources": ["space_report.pdf, section The Kepler Mission, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q33",
+    "category": "structured",
+    "question": "How tall is the Saturn V rocket?",
+    "answer": "110.6 metres.",
+    "sources": ["space_report.pdf, page 2, table 1, row 1"],
+    "match": "any"
+  },
+  {
+    "id": "q34",
+    "category": "structured",
+    "question": "When did the PSLV rocket first fly?",
+    "answer": "In 1993.",
+    "sources": ["space_report.pdf, page 2, table 1, row 3"],
+    "match": "any"
+  },
+  {
+    "id": "q35",
+    "category": "paraphrase",
+    "question": "Why did the Kepler telescope stop working?",
+    "answer": "It ran out of fuel and was retired in 2018.",
+    "sources": ["space_report.pdf, section The Kepler Mission, page 1"],
+    "match": "any"
   }
 ]

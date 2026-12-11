@@ -19,6 +19,7 @@ A Document has two parts:
 
 import csv
 import json
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -41,17 +42,185 @@ class Document:
 # We just need to pull the raw text out.
 # ---------------------------------------------------------------------------
 
+# --- PDF (improved in Phase 2.2) -------------------------------------------
+# A PDF doesn't store paragraphs, columns or tables. It stores WORDS placed at
+# x/y positions on the page, plus lines that are drawn. Plain extract_text()
+# reads straight across the page, so it:
+#   - interleaves two columns line by line,
+#   - flattens tables into "PSLV ISRO 44 1993" (which number is the height?),
+#   - forgets which lines were headings.
+# The functions below rebuild that structure from the word positions.
+
+HEADING_SIZE_RATIO = 1.2   # a line this much bigger than body text is a heading
+LINE_TOLERANCE = 3         # words whose tops differ by <= 3pt are on the same line
+GUTTER_HALF_WIDTH = 6      # a column gap must be >= 12pt wide (a word space is ~3pt)
+
+
+def crosses(line, x):
+    """True if any word of the line comes within GUTTER_HALF_WIDTH of position x."""
+    return any(w["x0"] - GUTTER_HALF_WIDTH <= x <= w["x1"] + GUTTER_HALF_WIDTH for w in line)
+
+
+def body_font_size(pdf):
+    """The most common font size in the whole PDF = the size of normal body text."""
+    sizes = Counter(round(char["size"], 1) for page in pdf.pages for char in page.chars)
+    return sizes.most_common(1)[0][0] if sizes else 0
+
+
+def group_into_lines(words):
+    """
+    Words (each with x0, x1, top, size, text) -> lines, top to bottom.
+    A "line" here spans the WHOLE page width, so on a two-column page one
+    line holds words from both columns. find_gutter() separates them.
+    """
+    lines = []
+    for word in sorted(words, key=lambda w: (w["top"], w["x0"])):
+        if lines and abs(word["top"] - lines[-1][0]["top"]) <= LINE_TOLERANCE:
+            lines[-1].append(word)
+        else:
+            lines.append([word])
+    return [sorted(line, key=lambda w: w["x0"]) for line in lines]
+
+
+def find_gutter(lines, page_width):
+    """
+    Look for the empty vertical strip between two columns (the "gutter").
+    Try every x position in the middle 40% of the page; the best one is where
+    the MOST lines have words on both sides and nothing crossing it.
+    Returns that x, or None for a one-column page.
+    """
+    best_x, best_count = None, 0
+    for x in range(int(page_width * 0.3), int(page_width * 0.7)):
+        count = 0
+        for line in lines:
+            left = any(w["x1"] < x for w in line)
+            right = any(w["x0"] > x for w in line)
+            if left and right and not crosses(line, x):
+                count += 1
+        if count > best_count:
+            best_x, best_count = x, count
+    return best_x if best_count >= 3 else None   # 3+ lines: a real column layout, not chance
+
+
+def reading_order(lines, gutter):
+    """
+    Put lines in the order a person reads them.
+    One column: unchanged. Two columns: lines that cross the gutter (a title
+    or an intro running across the page) stay where they are; each run of
+    lines between them is read LEFT column first, then RIGHT column.
+    """
+    if gutter is None:
+        return lines
+    ordered, left, right = [], [], []
+
+    def flush():
+        ordered.extend(left)
+        ordered.extend(right)
+        left.clear()
+        right.clear()
+
+    for line in lines:
+        if crosses(line, gutter):                     # spans the page (title, intro)
+            flush()
+            ordered.append(line)
+        else:
+            left_part = [w for w in line if w["x1"] < gutter]
+            right_part = [w for w in line if w["x0"] > gutter]
+            if left_part:
+                left.append(left_part)
+            if right_part:
+                right.append(right_part)
+    flush()
+    return ordered
+
+
+def looks_like_data(row):
+    """A header row is all labels; a data row usually has a number in it."""
+    return any(any(ch.isdigit() for ch in cell) for cell in row if cell)
+
+
+def join_lines(lines):
+    """Join wrapped lines back into running text ("...the habit-" + "able zone")."""
+    text = ""
+    for line in lines:
+        if text.endswith("-"):
+            text += line                 # a word broken across lines: no space
+        else:
+            text += (" " if text else "") + line
+    return text
+
+
 def load_pdf(path):
-    """One Document PER PAGE, so we remember the page number for citations."""
+    """
+    Phase 2.2: a smarter PDF loader.
+      - Tables (found from their ruled lines) -> one Document per row, like
+        CSV:  "space_report.pdf, page 2, table 1, row 3"
+      - Two-column pages are read left column first, then right.
+      - Big-font lines are headings; text is split into sections, so a
+        citation can say "space_report.pdf, section Exoplanets, page 1".
+        A section that continues onto the next page keeps its name.
+      - A table that runs onto the next page without repeating its header
+        row keeps the column names from the previous page.
+    Pages with no text layer (scanned images) are skipped: that's Phase 2.3 (OCR).
+    """
     docs = []
     with pdfplumber.open(path) as pdf:
+        body_size = body_font_size(pdf)
+        section = None                                  # carries over to the next page
+        carried_header = None                           # column names of a table cut off by a page end
+
         for page_number, page in enumerate(pdf.pages, start=1):
-            text = page.extract_text()
-            if text and text.strip():  # skip blank / image-only pages
-                docs.append(Document(
-                    text=text,
-                    metadata={"source": str(path), "type": "pdf", "page": page_number},
-                ))
+            # 1. Tables: one Document per row, then hide them from the text below.
+            text_page = page
+            tables = page.find_tables()
+            header = None
+            for table_number, table in enumerate(tables, start=1):
+                rows = [[cell or "" for cell in row] for row in table.extract()]
+                if not rows:
+                    continue
+                is_continuation = (
+                    table_number == 1 and carried_header is not None
+                    and table.bbox[1] < page.height * 0.25          # starts near the top
+                    and len(rows[0]) == len(carried_header)         # same number of columns
+                    and looks_like_data(rows[0])                    # first row is data, not a header
+                )
+                if is_continuation:
+                    rows = [carried_header] + rows
+                header = rows[0]
+                docs.extend(table_rows_to_docs(enumerate(rows, start=0), path, "pdf",
+                                               {"page": page_number, "table": table_number}))
+                text_page = text_page.outside_bbox(table.bbox)
+            # If the last table reaches the bottom of the page, it may continue on the next one.
+            reaches_bottom = tables and tables[-1].bbox[3] > page.height * 0.75
+            carried_header = header if reaches_bottom else None
+
+            # 2. Words with their positions and font size -> lines in reading order.
+            words = text_page.extract_words(extra_attrs=["size"])
+            lines = group_into_lines(words)
+            lines = reading_order(lines, find_gutter(lines, page.width))
+
+            # 3. Split into sections at headings.
+            body_lines = []
+
+            def close_section():
+                if body_lines:
+                    location = {"section": section} if section else {}
+                    text = join_lines(body_lines)
+                    docs.append(Document(
+                        text=f"{section}\n{text}" if section else text,
+                        metadata={"source": str(path), "type": "pdf", **location, "page": page_number},
+                    ))
+                    body_lines.clear()
+
+            for line in lines:
+                text = " ".join(w["text"] for w in line)
+                size = max(w["size"] for w in line)
+                if body_size and size >= body_size * HEADING_SIZE_RATIO and len(line) <= 12:
+                    close_section()
+                    section = text
+                else:
+                    body_lines.append(text)
+            close_section()                             # a page ends: save what we have
     return docs
 
 

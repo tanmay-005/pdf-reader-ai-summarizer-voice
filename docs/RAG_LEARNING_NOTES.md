@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2.1 (Word, Excel, PowerPoint, HTML loaders) done; next is Phase 2.2 (better PDF reading).
+**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2.1 (Word, Excel, PowerPoint, HTML loaders) and 2.2 (better PDF reading) done; next is Phase 2.3 (OCR for scanned documents).
 
 ---
 
@@ -34,12 +34,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 10. Phase 1.2: Scoring retrieval (hit rate, MRR, recall)
 11. Phase 1.3: Grading answers (LLM-as-a-judge)
 12. Phase 2.1: Word, Excel, PowerPoint and HTML loaders
-13. Problems we hit and how we fixed them
-14. Concept questions I asked
-15. How to run everything
-16. Commit history
-17. Roadmap (what's next)
-18. Appendix: full source code
+13. Phase 2.2: Better PDF reading (columns, tables, headings)
+14. Problems we hit and how we fixed them
+15. Concept questions I asked
+16. How to run everything
+17. Commit history
+18. Roadmap (what's next)
+19. Appendix: full source code
 
 ---
 
@@ -60,7 +61,8 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | OS | Windows 11, PowerShell |
 | Python | 3.11.5 in `.venv` (the system Python is 3.14, but the project uses the venv) |
 | GPU | CUDA, PyTorch `2.14.0+cu126` |
-| PDF reading | `pdfplumber` |
+| PDF reading | `pdfplumber` (Phase 2.2: word positions, font sizes, `find_tables`) |
+| Sample PDF creation | `reportlab` (only used by `scripts/make_sample_docs.py`) |
 | Word / Excel / PowerPoint / HTML | `python-docx`, `openpyxl`, `python-pptx`, `beautifulsoup4` (Phase 2.1) |
 | Embedding model | `sentence-transformers/all-MiniLM-L6-v2` via `sentence-transformers` **3.4.1** |
 | `transformers` | pinned at **4.44.2** (the old summarizer relies on it) |
@@ -78,8 +80,9 @@ data/                  sample documents (test data)
   space_data.xlsx      Excel: sheets "Moons" and "Agencies"
   mars_rovers.pptx     PowerPoint: 3 slides + speaker notes
   sun.html             web page with menu/script/footer noise
+  space_report.pdf     PDF: title, two-column page with headings, ruled table (Phase 2.2)
 scripts/
-  make_sample_docs.py  creates the 4 Phase 2.1 sample files
+  make_sample_docs.py  creates the Phase 2.1/2.2 sample files (.docx .xlsx .pptx .html .pdf)
 rag/
   loaders.py           Step 1: files -> Documents
   chunking.py          Step 2: Documents -> chunks
@@ -92,10 +95,11 @@ rag/
   eval_retrieval.py    Phase 1.2: score retrieval (hit rate, MRR, recall)
   eval_answers.py      Phase 1.3: grade final answers with an LLM judge
 eval/
-  sample_questions.json  30 test questions with expected answers and sources (q21-q30 added in Phase 2.1)
+  sample_questions.json  35 test questions with expected answers and sources (q21-q30 Phase 2.1, q31-q35 Phase 2.2)
   results/baseline.json  saved retrieval scores to compare later changes against
   results/answers_baseline.json  saved answer grades (correctness, faithfulness)
   results/phase2_1.json  retrieval scores on all 30 questions after Phase 2.1
+  results/phase2_2.json  retrieval scores on all 35 questions after Phase 2.2
 vector_db/             generated index (gitignored, rebuilt automatically)
 .env                   my API key (gitignored, never committed)
 .env.example           template for .env
@@ -156,6 +160,8 @@ LOADERS = {".pdf": load_pdf, ".txt": load_text, ".md": load_text, ".csv": load_c
 **Result on sample data:** 9 Documents (3 JSON records + 5 CSV rows + 1 text file).
 
 **Phase 2.1 added** `.docx`, `.xlsx`, `.pptx` and `.html`/`.htm` loaders (see section 12). With them the sample data gives 26 Documents.
+
+**Phase 2.2 rewrote `load_pdf`** (see section 13): tables → one Document per row, two-column pages in reading order, sections from big-font headings.
 
 **Ideas to remember:** one common format; metadata is for citations; structured data gets turned into sentences.
 
@@ -735,7 +741,75 @@ All 10 new questions found their source at **rank 1**: Word sections, a Word tab
 
 ---
 
-## 13. Problems we hit and how we fixed them
+## 13. Phase 2.2: Better PDF reading (columns, tables, headings)
+
+**Files:** `rag/loaders.py` (`load_pdf` rewritten + helpers), `data/space_report.pdf` (made by `scripts/make_sample_docs.py` with `reportlab`), 5 new questions (q31–q35).
+
+### Why PDFs are hard
+A PDF doesn't store paragraphs, columns or tables. It stores **words placed at x/y positions** on a page, plus drawn lines. It's built for *printing*, not reading. The Step 1 loader used `page.extract_text()`, which reads **straight across the page**. On `space_report.pdf` (a title, a two-column page, a ruled table) that gave:
+```
+An exoplanet is a planet that orbits a star other The Kepler space telescope was launched by
+than the Sun. Thousands have been confirmed NASA in 2009 to find planets by watching stars
+...
+rocket agency height_m first_flight
+PSLV ISRO 44 1993
+```
+1. **Columns interleaved**: two unrelated stories mixed line by line.
+2. **Tables flattened**: `PSLV ISRO 44 1993` doesn't say which number is the height.
+3. **Headings lost**: citations can only say "page 1".
+
+### The new `load_pdf`, step by step (per page)
+1. **Tables first:** `page.find_tables()` finds tables from their ruled lines; each row → one Document via `table_rows_to_docs` (the Phase 2.1 helper): `space_report.pdf, page 2, table 1, row 3` → `rocket: PSLV / agency: ISRO / height_m: 44 / first_flight: 1993`. Then `page.outside_bbox(table.bbox)` hides the table so its words aren't read twice.
+2. **Words with positions:** `extract_words(extra_attrs=["size"])` → each word with `x0, x1, top` and font `size`.
+3. **`group_into_lines`:** words whose `top` is within 3pt are on the same line (a line spans the whole page width, so on a two-column page it holds words from both columns).
+4. **`find_gutter`:** tries every x in the middle 40% of the page and counts lines that have words on **both sides** with **nothing within 6pt** of x (a column gap is ≥12pt; a word space is ~3pt). The x with the most such lines (at least 3) is the **gutter**; otherwise the page is one column.
+5. **`reading_order`:** lines that cross the gutter (title, intro running across the page) stay in place; each run of lines between them is read **left column first, then right**.
+6. **Headings:** `body_font_size` = the most common font size in the whole PDF (= normal text, 10pt here). A line ≥ **1.2×** that size with ≤ 12 words is a heading (15pt and 22pt here). Each heading starts a new **section**: `space_report.pdf, section Exoplanets, page 1`. A section continuing onto the next page keeps its name.
+7. **`join_lines`:** wrapped lines are joined back into running text; a line ending in "-" is joined without a space.
+8. **Tables continuing onto the next page:** if a page's first table starts near the top, has the same number of columns as the table that ran off the bottom of the previous page, and its first row **looks like data** (`looks_like_data`: contains a digit), it's a continuation, so the previous page's column names are reused.
+
+Result on the sample: 8 Documents, 3 sections + 4 table rows + the text under "Rocket Comparison", all in correct reading order.
+
+### Testing
+**Edge cases** (temporary PDFs): justified one-column text over 2 pages (must **not** be mistaken for columns, and the section must carry over to page 2), a blank page (skipped, page numbers stay right), a PDF with no headings (just `page 1`), a table **without** ruled lines (not detected as a table, read as text: a known limit), a 40-row table across 2 pages, with and without its header repeated.
+
+**Two bugs found and fixed:**
+- The gutter check first allowed only 2pt of space. In justified one-column text, wide word gaps that line up could look like a column gap. Raised to 12pt (`GUTTER_HALF_WIDTH = 6`).
+- A 40-row table continuing onto page 2 without a header: the first data row (`Probe-38 ...`) was taken as **column names**, so rows 39–40 got the headings "Probe-38", "Gamma Space"... Fixed with step 8 above; now all 40 rows have `probe / operator / mass_kg / launch_year`.
+
+### Evaluation (35 questions, saved as `eval/results/phase2_2.json`)
+- All 5 PDF questions retrieved at **rank 1** (left column, right column, two table rows, a paraphrase). Overall hit rate **94%**, MRR **0.90**.
+- **Regression check** vs Phase 2.1: only one change. q28 "first aircraft to fly on another planet" fell from rank 1 to **rank 2**, behind the Saturn V table row, because that row has a column named `first_flight` ("first ... to fly"). **Column names are embedded too** and can attract unrelated questions. The answer was still correct (Ingenuity is at #2).
+- Answers (q28, q31–q35, flash-lite): **6/6 correct, 6/6 faithful.**
+
+### An honest before/after ⭐
+**Small sample PDF:** I graded answers with the *old* loader vs the *new* one (index built in memory). Both got all 5 questions right. Each page (~100 words) fits in **one chunk**, so the LLM received the whole jumbled page and untangled it. LLMs are good at reading messy text. (One question was graded "partial" for one loader and "correct" for the other with the *identical* answer: the answer key said "Seven, and three of them are in the habitable zone" but the question only asked how many. Judge noise + an over-detailed answer key → key fixed to "Seven.")
+
+**A 40-row table (made-up probe data):** "What is the mass of Probe-33?"
+- **Old loader:** 2 chunks. Page 1 = header + rows 1–37 in **one 189-word chunk**; page 2's chunk is `Probe-38 Gamma Space 566 2013 | Probe-39 ...` with **no column names**.
+- **New loader:** 40 row-chunks, each like `probe: Probe-34 / operator: Beta Labs / mass_kg: 538 / launch_year: 2009`.
+- But: the new loader's top 4 were **Probe-34, 29, 32, 35. Probe-33 itself was not retrieved.** Embeddings are bad at exact IDs and numbers ("33" ≈ "34"). The old loader's big chunk happened to include Probe-33 and the header, so on *this* table it would probably still work.
+
+**The trade-off (granularity):** small, precise chunks give clean citations and keep column names on every row, but retrieval must hit the *exact* row. Big chunks give the LLM lots of context "for free", but they break as soon as a table is longer than a chunk (page 2 lost its column names) and the vectors get blurry. The fix isn't to go back; it's better retrieval: **Phase 4.2 hybrid search** (keyword matching finds "Probe-33" exactly) and **Phase 5** (query the table directly).
+
+### Limits
+- Tables **without ruled lines** aren't detected as tables (pdfplumber's default finds tables from lines). Their text comes through in reading order instead.
+- Only **two** columns; three-column layouts and text wrapping around images aren't handled.
+- Headings are detected by **font size only**. Bold headings the same size as body text are missed. In a very short PDF where heading text outweighs body text, the "most common size" guess fails.
+- Headers/footers and page numbers repeated on every page are kept (they add a little noise).
+- Scanned PDFs (images, no text layer) → **Phase 2.3 (OCR)**, next.
+
+### Ideas to remember
+1. **A PDF is positioned words, not paragraphs.** Structure (columns, tables, headings) has to be rebuilt from positions and font sizes.
+2. **Rules of thumb, tuned by tests:** gutter ≥ 12pt, heading ≥ 1.2× body size, a data row has digits. Each needs edge-case tests.
+3. **Measure before believing an improvement.** On a small PDF the old loader scored the same; the benefit only shows on bigger documents.
+4. **Chunk granularity is a trade-off** between precise citations and enough context.
+5. **Embeddings are weak at exact IDs and numbers** → keyword search (Phase 4.2).
+6. **Answer keys should contain only what the question asks**, or the judge marks complete answers "partial".
+
+---
+
+## 14. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -754,10 +828,14 @@ All 10 new questions found their source at **rank 1**: Word sections, a Word tab
 | `--check-judge` crashed with `429 RESOURCE_EXHAUSTED` after 3 checks | Free tier allows only **20 requests per day** for `gemini-3.8-flash` (limits are per model, per minute and per day); a full run needs ~37 | Quota errors now stop the run with a clear message (partial runs are never saved); new `--model` flag, e.g. `--model gemini-3.5-flash-lite` |
 | Excel row labelled "row 6" when it was row 4 on screen (table starting at row 3) | openpyxl read-only mode reads from row 1 anyway, and the code also added the sheet's first used row: the offset was counted twice | Read from row 1 explicitly and count from 1. Caught by an edge-case test, not by the sample files |
 | A Word chunk containing only "Comparison" | That section was a heading followed only by a table | Skip sections that are only their heading |
+| Plain `extract_text()` interleaved two PDF columns and flattened tables | It reads straight across the page; a PDF only stores word positions | Phase 2.2 rebuilds columns (gutter), tables (`find_tables`) and headings (font size) |
+| Gutter check could mistake justified one-column text for two columns | Allowed only 2pt of space; wide word gaps can line up | A gutter must be ≥ 12pt wide (`GUTTER_HALF_WIDTH = 6`) |
+| PDF table continuing onto page 2: first data row used as column names | No header row on page 2 | Reuse the previous page's header when the table starts at the top, has the same columns and its first row contains digits |
+| Identical answer graded "correct" once and "partial" once (q31) | Answer key held more than the question asked + judge noise | Key changed to just "Seven." Answer keys should contain only what's asked |
 
 ---
 
-## 14. Concept questions I asked
+## 15. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -783,7 +861,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 15. How to run everything (PowerShell, from the project folder)
+## 16. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -805,7 +883,7 @@ After changing files in `data/`, delete the `vector_db/` folder so the index reb
 
 ---
 
-## 16. Commit history (RAG part)
+## 17. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -818,14 +896,15 @@ After changing files in `data/`, delete the `vector_db/` folder so the index reb
 | `385b864` | Add an evaluation answer key with 20 test questions and a validator |
 | `b336cfe` | Score retrieval against the answer key with hit rate, MRR and recall |
 | `5a2ccc6` | Grade final answers for correctness and faithfulness with an LLM judge |
+| `2a38680` | Load Word, Excel, PowerPoint and HTML documents |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 17. Roadmap (what's next)
+## 18. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **2.1** ✅. Next up: **Phase 2.2** (better PDF reading).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **2.1** ✅, **2.2** ✅. Next up: **Phase 2.3** (OCR for scanned documents).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -834,7 +913,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 
 **Phase 2: Accept any document.**
 - 2.1 ✅ Loaders for Word, Excel, PowerPoint, HTML pages. 10 new questions all retrieved at rank 1; 30-question hit rate 93%, MRR 0.90
-- 2.2 Better PDF reading: tables, headings, multi-column layouts
+- 2.2 ✅ Better PDF reading: tables (incl. across pages), headings → sections, two-column layouts. 35-question hit rate 94%, MRR 0.90
 - 2.3 OCR for scanned PDFs and images
 - 2.4 Incremental indexing: only embed new or changed files (file hashing)
 
@@ -873,7 +952,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 18. Appendix: full source code
+## 19. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -901,6 +980,7 @@ A Document has two parts:
 
 import csv
 import json
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -923,17 +1003,185 @@ class Document:
 # We just need to pull the raw text out.
 # ---------------------------------------------------------------------------
 
+# --- PDF (improved in Phase 2.2) -------------------------------------------
+# A PDF doesn't store paragraphs, columns or tables. It stores WORDS placed at
+# x/y positions on the page, plus lines that are drawn. Plain extract_text()
+# reads straight across the page, so it:
+#   - interleaves two columns line by line,
+#   - flattens tables into "PSLV ISRO 44 1993" (which number is the height?),
+#   - forgets which lines were headings.
+# The functions below rebuild that structure from the word positions.
+
+HEADING_SIZE_RATIO = 1.2   # a line this much bigger than body text is a heading
+LINE_TOLERANCE = 3         # words whose tops differ by <= 3pt are on the same line
+GUTTER_HALF_WIDTH = 6      # a column gap must be >= 12pt wide (a word space is ~3pt)
+
+
+def crosses(line, x):
+    """True if any word of the line comes within GUTTER_HALF_WIDTH of position x."""
+    return any(w["x0"] - GUTTER_HALF_WIDTH <= x <= w["x1"] + GUTTER_HALF_WIDTH for w in line)
+
+
+def body_font_size(pdf):
+    """The most common font size in the whole PDF = the size of normal body text."""
+    sizes = Counter(round(char["size"], 1) for page in pdf.pages for char in page.chars)
+    return sizes.most_common(1)[0][0] if sizes else 0
+
+
+def group_into_lines(words):
+    """
+    Words (each with x0, x1, top, size, text) -> lines, top to bottom.
+    A "line" here spans the WHOLE page width, so on a two-column page one
+    line holds words from both columns. find_gutter() separates them.
+    """
+    lines = []
+    for word in sorted(words, key=lambda w: (w["top"], w["x0"])):
+        if lines and abs(word["top"] - lines[-1][0]["top"]) <= LINE_TOLERANCE:
+            lines[-1].append(word)
+        else:
+            lines.append([word])
+    return [sorted(line, key=lambda w: w["x0"]) for line in lines]
+
+
+def find_gutter(lines, page_width):
+    """
+    Look for the empty vertical strip between two columns (the "gutter").
+    Try every x position in the middle 40% of the page; the best one is where
+    the MOST lines have words on both sides and nothing crossing it.
+    Returns that x, or None for a one-column page.
+    """
+    best_x, best_count = None, 0
+    for x in range(int(page_width * 0.3), int(page_width * 0.7)):
+        count = 0
+        for line in lines:
+            left = any(w["x1"] < x for w in line)
+            right = any(w["x0"] > x for w in line)
+            if left and right and not crosses(line, x):
+                count += 1
+        if count > best_count:
+            best_x, best_count = x, count
+    return best_x if best_count >= 3 else None   # 3+ lines: a real column layout, not chance
+
+
+def reading_order(lines, gutter):
+    """
+    Put lines in the order a person reads them.
+    One column: unchanged. Two columns: lines that cross the gutter (a title
+    or an intro running across the page) stay where they are; each run of
+    lines between them is read LEFT column first, then RIGHT column.
+    """
+    if gutter is None:
+        return lines
+    ordered, left, right = [], [], []
+
+    def flush():
+        ordered.extend(left)
+        ordered.extend(right)
+        left.clear()
+        right.clear()
+
+    for line in lines:
+        if crosses(line, gutter):                     # spans the page (title, intro)
+            flush()
+            ordered.append(line)
+        else:
+            left_part = [w for w in line if w["x1"] < gutter]
+            right_part = [w for w in line if w["x0"] > gutter]
+            if left_part:
+                left.append(left_part)
+            if right_part:
+                right.append(right_part)
+    flush()
+    return ordered
+
+
+def looks_like_data(row):
+    """A header row is all labels; a data row usually has a number in it."""
+    return any(any(ch.isdigit() for ch in cell) for cell in row if cell)
+
+
+def join_lines(lines):
+    """Join wrapped lines back into running text ("...the habit-" + "able zone")."""
+    text = ""
+    for line in lines:
+        if text.endswith("-"):
+            text += line                 # a word broken across lines: no space
+        else:
+            text += (" " if text else "") + line
+    return text
+
+
 def load_pdf(path):
-    """One Document PER PAGE, so we remember the page number for citations."""
+    """
+    Phase 2.2: a smarter PDF loader.
+      - Tables (found from their ruled lines) -> one Document per row, like
+        CSV:  "space_report.pdf, page 2, table 1, row 3"
+      - Two-column pages are read left column first, then right.
+      - Big-font lines are headings; text is split into sections, so a
+        citation can say "space_report.pdf, section Exoplanets, page 1".
+        A section that continues onto the next page keeps its name.
+      - A table that runs onto the next page without repeating its header
+        row keeps the column names from the previous page.
+    Pages with no text layer (scanned images) are skipped: that's Phase 2.3 (OCR).
+    """
     docs = []
     with pdfplumber.open(path) as pdf:
+        body_size = body_font_size(pdf)
+        section = None                                  # carries over to the next page
+        carried_header = None                           # column names of a table cut off by a page end
+
         for page_number, page in enumerate(pdf.pages, start=1):
-            text = page.extract_text()
-            if text and text.strip():  # skip blank / image-only pages
-                docs.append(Document(
-                    text=text,
-                    metadata={"source": str(path), "type": "pdf", "page": page_number},
-                ))
+            # 1. Tables: one Document per row, then hide them from the text below.
+            text_page = page
+            tables = page.find_tables()
+            header = None
+            for table_number, table in enumerate(tables, start=1):
+                rows = [[cell or "" for cell in row] for row in table.extract()]
+                if not rows:
+                    continue
+                is_continuation = (
+                    table_number == 1 and carried_header is not None
+                    and table.bbox[1] < page.height * 0.25          # starts near the top
+                    and len(rows[0]) == len(carried_header)         # same number of columns
+                    and looks_like_data(rows[0])                    # first row is data, not a header
+                )
+                if is_continuation:
+                    rows = [carried_header] + rows
+                header = rows[0]
+                docs.extend(table_rows_to_docs(enumerate(rows, start=0), path, "pdf",
+                                               {"page": page_number, "table": table_number}))
+                text_page = text_page.outside_bbox(table.bbox)
+            # If the last table reaches the bottom of the page, it may continue on the next one.
+            reaches_bottom = tables and tables[-1].bbox[3] > page.height * 0.75
+            carried_header = header if reaches_bottom else None
+
+            # 2. Words with their positions and font size -> lines in reading order.
+            words = text_page.extract_words(extra_attrs=["size"])
+            lines = group_into_lines(words)
+            lines = reading_order(lines, find_gutter(lines, page.width))
+
+            # 3. Split into sections at headings.
+            body_lines = []
+
+            def close_section():
+                if body_lines:
+                    location = {"section": section} if section else {}
+                    text = join_lines(body_lines)
+                    docs.append(Document(
+                        text=f"{section}\n{text}" if section else text,
+                        metadata={"source": str(path), "type": "pdf", **location, "page": page_number},
+                    ))
+                    body_lines.clear()
+
+            for line in lines:
+                text = " ".join(w["text"] for w in line)
+                size = max(w["size"] for w in line)
+                if body_size and size >= body_size * HEADING_SIZE_RATIO and len(line) <= 12:
+                    close_section()
+                    section = text
+                else:
+                    body_lines.append(text)
+            close_section()                             # a page ends: save what we have
     return docs
 
 
@@ -2559,6 +2807,8 @@ Create the Phase 2.1 sample files in data/ (one per new file type):
     space_data.xlsx     Excel: two sheets ("Moons", "Agencies")
     mars_rovers.pptx    PowerPoint: slides, bullet points and speaker notes
     sun.html            Web page, with menus/scripts the loader must ignore
+    space_report.pdf    PDF (Phase 2.2): a title, a TWO-COLUMN page with
+                        headings, and a page with a table
 
 They're generated by code (not made by hand in Office) so anyone can rebuild
 them exactly. The facts are chosen NOT to repeat facts from the older sample
@@ -2572,6 +2822,11 @@ from pathlib import Path
 from docx import Document as WordDocument
 from openpyxl import Workbook
 from pptx import Presentation
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.platypus import (BaseDocTemplate, Frame, FrameBreak, NextPageTemplate, PageBreak,
+                                PageTemplate, Paragraph, Spacer, Table, TableStyle)
 
 DATA = Path("data")
 
@@ -2686,12 +2941,80 @@ def make_html():
     (DATA / "sun.html").write_text(HTML, encoding="utf-8")
 
 
+def make_pdf():
+    """
+    Page 1: a full-width title area, then TWO COLUMNS side by side (like a
+    magazine or research paper). Page 2: one column with a ruled table.
+    Body text is 10pt, headings 15pt, the title 22pt.
+    """
+    width, height = A4
+    margin, gap, top_height = 50, 24, 120
+    column_width = (width - 2 * margin - gap) / 2
+    column_height = height - 2 * margin - top_height
+
+    two_columns = PageTemplate(id="TwoColumns", frames=[
+        Frame(margin, height - margin - top_height, width - 2 * margin, top_height, id="top"),
+        Frame(margin, margin, column_width, column_height, id="left"),
+        Frame(margin + column_width + gap, margin, column_width, column_height, id="right"),
+    ])
+    one_column = PageTemplate(id="OneColumn", frames=[
+        Frame(margin, margin, width - 2 * margin, height - 2 * margin, id="full"),
+    ])
+    doc = BaseDocTemplate(str(DATA / "space_report.pdf"), pagesize=A4,
+                          pageTemplates=[two_columns, one_column], title="Space Exploration Report")
+
+    title = ParagraphStyle("title", fontName="Helvetica-Bold", fontSize=22, leading=28)
+    heading = ParagraphStyle("heading", fontName="Helvetica-Bold", fontSize=15, leading=20, spaceAfter=6)
+    body = ParagraphStyle("body", fontName="Helvetica", fontSize=10, leading=14, spaceAfter=8)
+
+    story = [
+        Paragraph("Space Exploration Report", title),
+        Paragraph("A short report on planets around other stars and the rockets that "
+                  "carry our missions into space.", body),
+        FrameBreak(),                                   # -> left column
+        Paragraph("Exoplanets", heading),
+        Paragraph("An exoplanet is a planet that orbits a star other than the Sun. Thousands "
+                  "have been confirmed since the first discoveries in the 1990s.", body),
+        Paragraph("TRAPPIST-1 is a cool red dwarf star about 40 light-years from Earth. In 2017 "
+                  "astronomers announced that it has seven Earth-sized planets, and three of them "
+                  "orbit in the habitable zone where liquid water could exist on the surface.", body),
+        FrameBreak(),                                   # -> right column
+        Paragraph("The Kepler Mission", heading),
+        Paragraph("The Kepler space telescope was launched by NASA in 2009 to find planets by "
+                  "watching stars dim when a planet passes in front of them. It watched about "
+                  "150,000 stars at the same time.", body),
+        Paragraph("Kepler discovered more than 2,600 confirmed exoplanets before it ran out of "
+                  "fuel and was retired in 2018.", body),
+        NextPageTemplate("OneColumn"),
+        PageBreak(),                                    # -> page 2
+        Paragraph("Rocket Comparison", heading),
+        Paragraph("The table lists some of the rockets that launched famous missions.", body),
+        Spacer(1, 6),
+    ]
+    table = Table([
+        ["rocket", "agency", "height_m", "first_flight"],
+        ["Saturn V", "NASA", "110.6", "1967"],
+        ["Falcon 9", "SpaceX", "70", "2010"],
+        ["PSLV", "ISRO", "44", "1993"],
+        ["Long March 5", "CNSA", "57", "2016"],
+    ], colWidths=[120, 90, 80, 90])
+    table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.black),           # ruled lines around every cell
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 10),
+    ]))
+    story += [table, Spacer(1, 12),
+              Paragraph("Saturn V carried the Apollo astronauts on their way to the Moon.", body)]
+    doc.build(story)
+
+
 if __name__ == "__main__":
     make_docx()
     make_xlsx()
     make_pptx()
     make_html()
-    print("Created telescopes.docx, space_data.xlsx, mars_rovers.pptx and sun.html in data/")
+    make_pdf()
+    print("Created telescopes.docx, space_data.xlsx, mars_rovers.pptx, sun.html and space_report.pdf in data/")
 ```
 
 ### `eval/sample_questions.json`
@@ -2937,6 +3260,46 @@ if __name__ == "__main__":
     "answer": "Around 15 million degrees Celsius.",
     "sources": ["sun.html"],
     "match": "any"
+  },
+  {
+    "id": "q31",
+    "category": "fact",
+    "question": "How many Earth-sized planets does TRAPPIST-1 have?",
+    "answer": "Seven.",
+    "sources": ["space_report.pdf, section Exoplanets, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q32",
+    "category": "fact",
+    "question": "How many exoplanets did the Kepler telescope discover?",
+    "answer": "More than 2,600 confirmed exoplanets.",
+    "sources": ["space_report.pdf, section The Kepler Mission, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q33",
+    "category": "structured",
+    "question": "How tall is the Saturn V rocket?",
+    "answer": "110.6 metres.",
+    "sources": ["space_report.pdf, page 2, table 1, row 1"],
+    "match": "any"
+  },
+  {
+    "id": "q34",
+    "category": "structured",
+    "question": "When did the PSLV rocket first fly?",
+    "answer": "In 1993.",
+    "sources": ["space_report.pdf, page 2, table 1, row 3"],
+    "match": "any"
+  },
+  {
+    "id": "q35",
+    "category": "paraphrase",
+    "question": "Why did the Kepler telescope stop working?",
+    "answer": "It ran out of fuel and was retired in 2018.",
+    "sources": ["space_report.pdf, section The Kepler Mission, page 1"],
+    "match": "any"
   }
 ]
 ```
@@ -2957,6 +3320,7 @@ python-docx>=1.2      # Word .docx loader (Phase 2.1)
 openpyxl>=3.1         # Excel .xlsx loader
 python-pptx>=1.0      # PowerPoint .pptx loader
 beautifulsoup4>=4.12  # HTML loader
+reportlab>=4.0        # only for scripts/make_sample_docs.py (creates the sample PDF)
 
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.14.0
@@ -3046,4 +3410,4 @@ Jupiter,gas giant,95,778.5
 </html>
 ```
 
-`data/telescopes.docx`, `data/space_data.xlsx` and `data/mars_rovers.pptx` are binary files; their exact content is in `scripts/make_sample_docs.py` above.
+`data/telescopes.docx`, `data/space_data.xlsx`, `data/mars_rovers.pptx` and `data/space_report.pdf` are binary files; their exact content is in `scripts/make_sample_docs.py` above.
