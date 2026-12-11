@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading) and 2.3 (OCR) done; next is Phase 2.4 (incremental indexing).
+**Last updated:** 2026-12-12. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Next is Phase 4.1 (a real vector database).
 
 ---
 
@@ -36,12 +36,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 12. Phase 2.1: Word, Excel, PowerPoint and HTML loaders
 13. Phase 2.2: Better PDF reading (columns, tables, headings)
 14. Phase 2.3: OCR for scanned PDFs and images
-15. Problems we hit and how we fixed them
-16. Concept questions I asked
-17. How to run everything
-18. Commit history
-19. Roadmap (what's next)
-20. Appendix: full source code
+15. Phase 2.4: Incremental indexing
+16. Problems we hit and how we fixed them
+17. Concept questions I asked
+18. How to run everything
+19. Commit history
+20. Roadmap (what's next)
+21. Appendix: full source code
 
 ---
 
@@ -91,7 +92,7 @@ rag/
   loaders.py           Step 1: files -> Documents
   chunking.py          Step 2: Documents -> chunks
   embeddings.py        Step 3a: text -> vectors
-  vector_store.py      Step 3b: store vectors + texts + metadata, save/load
+  vector_store.py      Step 3b: store vectors + texts + metadata, save/load; Phase 2.4 incremental sync
   retriever.py         Step 4: question -> top-k chunks
   generator.py         Step 5: chunks + question -> answer (Gemini)
   pipeline.py          ties it all together: interactive Q&A app
@@ -106,7 +107,9 @@ eval/
   results/phase2_1.json  retrieval scores on all 30 questions after Phase 2.1
   results/phase2_2.json  retrieval scores on all 35 questions after Phase 2.2
   results/phase2_3.json  retrieval scores on all 40 questions after Phase 2.3
-vector_db/             generated index (gitignored, rebuilt automatically)
+  results/phase2_4.json  retrieval scores after Phase 2.4 (unchanged: same chunks)
+vector_db/             generated index (gitignored, kept in sync automatically)
+  manifest.json        Phase 2.4: hash + chunk count of every indexed file, and the settings
 .env                   my API key (gitignored, never committed)
 .env.example           template for .env
 ```
@@ -259,7 +262,7 @@ A vector database stores chunks + embeddings and finds the closest ones to a que
   2. `scores = store.vectors @ q_vec`. `@` is **matrix multiplication**: (N × 384) @ (384,) → N scores, i.e. one dot product per chunk, all at once in fast C code. Each score is a cosine similarity.
   3. `top_indices = np.argsort(scores)[::-1][:k]`. `argsort` returns the **positions** that would sort low→high, `[::-1]` reverses to high→low, `[:k]` keeps k. Positions (not values) are needed to look up text and metadata. Example: scores `[0.21,0.08,0.55,0.12,0.70]` → argsort `[1,3,0,2,4]` → reversed `[4,2,0,3,1]` → top 3 `[4,2,0]`.
   4. Build results from the lined-up lists, stopping (`break`) at the first score below `min_score` (sorted best-first, so the rest are lower too).
-- **`load_or_build_store()`**: load `vector_db/` if it exists, else build it. **Note:** after adding or changing files in `data/`, delete `vector_db/` so it rebuilds.
+- **`load_or_build_store()`**: load `vector_db/` if it exists, else build it. **Note:** before Phase 2.4 you had to delete `vector_db/` after changing `data/`; now it **syncs** automatically (section 15).
 - **`format_source(metadata)`**: `{"source": "data\\planets.csv", "row": 4}` → `"planets.csv, row 4"` (uses `page`, `row` or `record`, whichever exists).
 
 ### Real results (k=3)
@@ -887,7 +890,68 @@ image → 1. DETECT: where are the text lines? (boxes)
 
 ---
 
-## 15. Problems we hit and how we fixed them
+## 15. Phase 2.4: Incremental indexing (only re-process what changed)
+
+**Files:** `rag/vector_store.py` (`file_hash`, `find_files`, `index_settings`, `SyncReport`, `load_previous_index`, `sync_index`, `VectorStore.keep_only_sources`, safer `save`), `rag/retriever.py` (`load_or_build_store` now syncs), new file `vector_db/manifest.json`.
+
+### The problem
+Before, the index was all-or-nothing: `load_or_build_store()` loaded `vector_db/` if it existed, **even if `data/` had changed**, so new files were invisible until you deleted `vector_db/` by hand. Then everything was rebuilt: every file re-read, every scanned page re-OCR'd (~5 s each), every chunk re-embedded. Fine for 11 small files, hopeless for hundreds of documents.
+
+### The idea: a fingerprint per file
+`vector_db/manifest.json` remembers what was indexed:
+```json
+{"settings": {"index_version": 1, "embedding_model": "...MiniLM-L6-v2", "chunk_size": 200, "overlap": 40},
+ "files": {"data\\planets.csv": {"hash": "9f2c...", "chunks": 5}, ...}}
+```
+Every start compares the files on disk with it:
+
+| File is... | How we know | What happens |
+|---|---|---|
+| new | on disk, not in the manifest | load → chunk → embed |
+| changed | hash differs | drop its old chunks, re-embed |
+| deleted | in the manifest, not on disk | drop its chunks |
+| unchanged | same hash | **nothing** (just reading the bytes to hash them) |
+
+A **rename** = the old name deleted + a new name added.
+
+### Why a content hash, not the "last modified" time?
+`file_hash()` = **SHA-256** of the file's bytes: a 64-character fingerprint; change one byte and it's completely different. Modified times are unreliable: copying, OneDrive syncing or re-saving changes the time **without** changing the content (wasted work), and some tools change content while keeping the time (a missed update). The content never lies. Hashing all of `data/` takes milliseconds. (Real tools often check size + time first and hash only if those differ; not needed at our size.)
+
+### Safety rules built in
+1. **Settings are part of the manifest.** Changing `chunk_size`, `overlap` or the embedding model changes *every* chunk/vector, but no file hash, so any settings change → **full rebuild**. Code changes to loaders are invisible to hashes too → bump `INDEX_VERSION` by hand.
+2. **Keep only chunks of unchanged files** (`keep_only_sources`), then add the rest. A file can never be in the index twice, even after a crash halfway.
+3. **One broken file doesn't stop the sync.** It's reported as an ERROR, left out of the manifest, and retried next time.
+4. **Save chunks first, manifest last.** A crash in between → the old manifest says "redo it" (safe); never "already done" when it isn't.
+5. **Atomic writes:** write `*.tmp` then `os.replace` (all-or-nothing), so a crash never leaves a half-written file.
+6. **Same three lists, same mask:** deleting rows applies one True/False list to vectors, texts and metadata so position *i* still means the same chunk in all three.
+
+### Tests (throwaway folder), all passing
+1. first build: 4 new files; 2. nothing changed: 0.0 s, **embedding provably never called**; 3. re-saved with same content (new time): still unchanged; 4. add + edit: only those two processed, the edit **replaces** (no duplicate); 5. delete + rename; 6. broken PDF: error shown, others synced, retried next run, gone once removed; 7. **simulated power cut** while saving the manifest: next run recovers with no duplicate chunks; 8. chunk size changed: full rebuild with the reason "chunk_size 200 -> 120"; 9. **incremental result == fresh full rebuild** (same texts, metadata, vectors).
+
+### Real numbers (our `data/`, 11 files, 38 chunks)
+- Full build: **16.8 s** (mostly OCR).
+- Start with nothing changed: **0.0 s** for the sync.
+- One small text file added: ~0.1 s plus loading the embedding model once.
+- Retrieval evaluation (`eval/results/phase2_4.json`): 95% hit rate, MRR 0.90; **no question changed rank** vs Phase 2.3.
+
+### How to use it
+Nothing to remember: `python -m rag.pipeline` (and every eval script) syncs at start and prints what changed. By hand: `python -m rag.vector_store` (sync) or `python -m rag.vector_store --rebuild` (from scratch).
+
+### Limits
+- Adding chunks re-creates the numpy array (`vstack`) and saving rewrites the whole `vectors.npy`. Fine for thousands of chunks; real vector databases (Chroma, Qdrant...) update in place. That's Phase 4.1, next.
+- Two programs syncing the same `vector_db/` at the same moment isn't protected (no file lock).
+- The manifest stores paths as written (`data\planets.csv`); moving the whole project is fine, but changing how you pass the folder name (`data` vs `./data`) looks like "all deleted + all new" → one rebuild.
+
+### Ideas to remember
+1. **Fingerprint content, not timestamps.**
+2. **New / changed / deleted / unchanged**: a diff between disk and a manifest.
+3. **Things hashes can't see (settings, code) must be recorded too**, or the index silently goes stale.
+4. **Order writes so a crash means "redo", never "skip".**
+5. **Test the incremental result against a full rebuild**: they must match.
+
+---
+
+## 16. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -914,10 +978,12 @@ image → 1. DETECT: where are the text lines? (boxes)
 | OCR word accuracy only 53% | Rendered at 200 dpi, which happened to be the worst setting | Measured 150/200/300/400 dpi against the true text; `OCR_DPI = 300` (81%) |
 | Scanned headings not detected (heading boxes shorter than body boxes) | Height measured top-to-bottom of a tilted box; also depends on letters and padding | Height along the box edge, and headings found by character width (`OCR_HEADING_RATIO = 1.4`) |
 | OCR drops some spaces ("abreaksinceNovember2000") | Weakness of the bundled recognition model on small, noisy text | Not fixed: measured cost 0.84 → 0.66 similarity; the LLM still answers correctly |
+| New files in `data/` invisible until `vector_db/` was deleted by hand; then everything (incl. OCR) redone | The index was all-or-nothing | Phase 2.4: per-file SHA-256 manifest; only new/changed/deleted files processed |
+| Settings changes (chunk size, model) can't be seen by file hashes | Hashes only cover file content | Settings + `INDEX_VERSION` stored in the manifest; any difference → full rebuild |
 
 ---
 
-## 16. Concept questions I asked
+## 17. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -943,7 +1009,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 17. How to run everything (PowerShell, from the project folder)
+## 18. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -961,11 +1027,15 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 .\.venv\Scripts\python.exe -m rag.eval_answers --check-judge   # test the judge on 8 planted answers
 .\.venv\Scripts\python.exe -m rag.eval_answers --model gemini-3.5-flash-lite   # pick the model (free-tier quota is per model)
 ```
-After changing files in `data/`, delete the `vector_db/` folder so the index rebuilds.
+The index syncs with `data/` automatically on every start (Phase 2.4). By hand:
+```powershell
+.\.venv\Scripts\python.exe -m rag.vector_store            # sync: only new/changed/deleted files
+.\.venv\Scripts\python.exe -m rag.vector_store --rebuild  # everything from scratch
+```
 
 ---
 
-## 18. Commit history (RAG part)
+## 19. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -981,14 +1051,15 @@ After changing files in `data/`, delete the `vector_db/` folder so the index reb
 | `2a38680` | Load Word, Excel, PowerPoint and HTML documents |
 | `c48e74e` | Read PDF columns, tables and headings in their real structure |
 | `0e0d8a3` | Mark document files as binary in Git |
+| `be05af2` | Read scanned PDFs and images with OCR |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 19. Roadmap (what's next)
+## 20. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **2.1** ✅, **2.2** ✅, **2.3** ✅. Next up: **Phase 2.4** (incremental indexing).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). Next up: **Phase 4.1** (a real vector database).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -999,7 +1070,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 - 2.1 ✅ Loaders for Word, Excel, PowerPoint, HTML pages. 10 new questions all retrieved at rank 1; 30-question hit rate 93%, MRR 0.90
 - 2.2 ✅ Better PDF reading: tables (incl. across pages), headings → sections, two-column layouts. 35-question hit rate 94%, MRR 0.90
 - 2.3 ✅ OCR for scanned PDFs and images (RapidOCR, 300 dpi, headings by character width). 40-question hit rate 95%, MRR 0.90
-- 2.4 Incremental indexing: only embed new or changed files (file hashing)
+- 2.4 ✅ Incremental indexing: SHA-256 manifest; only new/changed/deleted files processed; settings change → rebuild. No-change start 0.0 s vs 16.8 s full build
 
 **Phase 3: Smarter chunking.**
 - 3.1 Token-based chunking (count what the model counts)
@@ -1036,7 +1107,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 20. Appendix: full source code
+## 21. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -1943,19 +2014,26 @@ The three lists are kept "in line": position i in each one belongs to the
 same chunk. That alignment is the whole trick: find the best row in
 `vectors`, and the same index gives you its text and its source.
 
+Phase 2.4 (bottom of this file) keeps it up to date INCREMENTALLY: only new or
+changed files are processed, and chunks of deleted files are removed.
+
 We build this from scratch with numpy so you can see what a vector database
 really does. Later we'll swap in a real one (Chroma / FAISS / Qdrant), which
 does the same job faster and with more features.
 """
 
+import hashlib
 import json
+import os
+import time
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 
 from rag.chunking import chunk_documents
-from rag.embeddings import embed_texts
-from rag.loaders import load_directory
+from rag.embeddings import MODEL_NAME, embed_texts
+from rag.loaders import LOADERS, load_file
 
 
 class VectorStore:
@@ -1978,6 +2056,19 @@ class VectorStore:
         self.texts.extend(texts)
         self.metadata.extend(doc.metadata for doc in documents)
 
+    def keep_only_sources(self, sources):
+        """
+        Delete every chunk whose source file is NOT in `sources` (Phase 2.4).
+        The same True/False mask is applied to all three lists, so they stay in line.
+        Returns how many chunks were removed.
+        """
+        keep = [m["source"] in sources for m in self.metadata]
+        removed = keep.count(False)
+        self.vectors = self.vectors[np.array(keep, dtype=bool)].reshape(-1, self.vectors.shape[1])
+        self.texts = [t for t, k in zip(self.texts, keep) if k]
+        self.metadata = [m for m, k in zip(self.metadata, keep) if k]
+        return removed
+
     # ---- saving & loading -------------------------------------------------
     # vectors   -> vectors.npy   (numpy's fast binary format)
     # texts+meta -> chunks.json  (human-readable, open it and look!)
@@ -1985,9 +2076,14 @@ class VectorStore:
     def save(self, folder="vector_db"):
         folder = Path(folder)
         folder.mkdir(exist_ok=True)
-        np.save(folder / "vectors.npy", self.vectors)
         records = [{"text": t, "metadata": m} for t, m in zip(self.texts, self.metadata)]
-        (folder / "chunks.json").write_text(json.dumps(records, indent=2), encoding="utf-8")
+        # Write to a temporary file, then swap it in: a crash mid-write can
+        # never leave a half-written file behind (os.replace is all-or-nothing).
+        with open(folder / "vectors.tmp.npy", "wb") as f:
+            np.save(f, self.vectors)
+        (folder / "chunks.tmp.json").write_text(json.dumps(records, indent=2), encoding="utf-8")
+        os.replace(folder / "vectors.tmp.npy", folder / "vectors.npy")
+        os.replace(folder / "chunks.tmp.json", folder / "chunks.json")
 
     @classmethod
     def load(cls, folder="vector_db"):
@@ -2000,19 +2096,176 @@ class VectorStore:
         return store
 
 
+# =============================================================================
+# PHASE 2.4: INCREMENTAL INDEXING
+# Only (re)process files that are new or changed; drop chunks of deleted files.
+#
+#   vector_db/manifest.json remembers, for every indexed file, a FINGERPRINT
+#   of its content (a SHA-256 hash) and how many chunks it produced:
+#     {"settings": {...}, "files": {"data\\planets.csv": {"hash": "9f2c...", "chunks": 5}}}
+#
+#   Each sync compares the files on disk with the manifest:
+#     new        on disk, not in the manifest      -> load, chunk, embed
+#     changed    hash differs                       -> drop old chunks, re-embed
+#     deleted    in the manifest, not on disk       -> drop its chunks
+#     unchanged  same hash                          -> keep, no work at all
+# =============================================================================
+
+# Bump this when loaders or chunking change the TEXT they produce: file hashes
+# can't see code changes, so the version is part of the settings (any settings
+# change = rebuild everything).
+INDEX_VERSION = 1
+
+
+def file_hash(path):
+    """
+    SHA-256 fingerprint of a file's bytes, read in 1 MB pieces (big files never
+    fill memory). Any change to the content -> a completely different hash.
+    Why not the "last modified" time? Copying, syncing (OneDrive!) or just
+    re-saving changes the time without changing the content, and the time can
+    stay the same when content does change. The content itself never lies.
+    """
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def find_files(data_folder):
+    """Every supported file in the folder and sub-folders, as path strings."""
+    return [str(p) for p in sorted(Path(data_folder).rglob("*"))
+            if p.is_file() and p.suffix.lower() in LOADERS]
+
+
+def index_settings(chunk_size, overlap):
+    """Everything that changes the chunks or vectors. If any of it changes, rebuild all."""
+    return {"index_version": INDEX_VERSION, "embedding_model": MODEL_NAME,
+            "chunk_size": chunk_size, "overlap": overlap}
+
+
+@dataclass
+class SyncReport:
+    new: list = field(default_factory=list)
+    changed: list = field(default_factory=list)
+    deleted: list = field(default_factory=list)
+    unchanged: int = 0
+    chunks_added: int = 0
+    chunks_removed: int = 0
+    errors: dict = field(default_factory=dict)    # file -> error message (retried next sync)
+    rebuild_reason: str = ""
+    seconds: float = 0.0
+    total_chunks: int = 0
+
+    @property
+    def nothing_changed(self):
+        return not (self.new or self.changed or self.deleted or self.errors or self.rebuild_reason)
+
+    def __str__(self):
+        if self.nothing_changed:
+            return f"Index up to date: {self.unchanged} files, {self.total_chunks} chunks ({self.seconds:.1f}s)."
+        lines = [f"Index synced in {self.seconds:.1f}s: {len(self.new)} new, {len(self.changed)} changed, "
+                 f"{len(self.deleted)} deleted, {self.unchanged} unchanged files; "
+                 f"+{self.chunks_added} / -{self.chunks_removed} chunks -> {self.total_chunks} total."]
+        if self.rebuild_reason:
+            lines.append(f"  Full rebuild: {self.rebuild_reason}")
+        for label, files in (("new", self.new), ("changed", self.changed), ("deleted", self.deleted)):
+            lines += [f"  {label:<8} {Path(f).name}" for f in files]
+        lines += [f"  ERROR    {Path(f).name}: {msg}" for f, msg in self.errors.items()]
+        return "\n".join(lines)
+
+
+def load_previous_index(db_folder, settings):
+    """
+    The saved store + manifest, if they exist and were built with the same
+    settings. Otherwise an empty store and the reason we start from scratch.
+    """
+    db = Path(db_folder)
+    manifest_path = db / "manifest.json"
+    if not (db / "vectors.npy").exists():
+        return VectorStore(), {}, "no index yet"
+    if not manifest_path.exists():
+        return VectorStore(), {}, "index has no manifest (built before Phase 2.4)"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    old = manifest.get("settings", {})
+    if old != settings:
+        diff = ", ".join(f"{k} {old.get(k)} -> {v}" for k, v in settings.items() if old.get(k) != v)
+        return VectorStore(), {}, f"settings changed ({diff})"
+    store = VectorStore.load(db)
+    if len(store.vectors) != len(store.texts):
+        return VectorStore(), {}, "index files out of step (interrupted save?)"
+    return store, manifest["files"], ""
+
+
+def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40, rebuild=False):
+    """
+    Bring the index in line with the files in `data_folder`, doing as little
+    work as possible. Returns (store, SyncReport).
+    """
+    start = time.time()
+    settings = index_settings(chunk_size, overlap)
+    report = SyncReport()
+
+    if rebuild:
+        store, known, report.rebuild_reason = VectorStore(), {}, "requested (--rebuild)"
+    else:
+        store, known, report.rebuild_reason = load_previous_index(db_folder, settings)
+    if report.rebuild_reason == "no index yet":
+        report.rebuild_reason = ""                 # a first build isn't a "rebuild"
+
+    # 1. Fingerprint every file on disk and compare with the manifest.
+    on_disk = {path: file_hash(path) for path in find_files(data_folder)}
+    unchanged = {p for p, h in on_disk.items() if p in known and known[p]["hash"] == h}
+    report.new = sorted(p for p in on_disk if p not in known)
+    report.changed = sorted(p for p in on_disk if p in known and p not in unchanged)
+    report.deleted = sorted(p for p in known if p not in on_disk)
+    report.unchanged = len(unchanged)
+
+    # 2. Keep ONLY chunks from unchanged files. This drops changed and deleted
+    #    files' chunks, and also any leftovers from an interrupted earlier run,
+    #    so a file can never end up in the index twice.
+    report.chunks_removed = store.keep_only_sources(unchanged)
+
+    # 3. Load -> chunk -> embed each new or changed file. One broken file is
+    #    reported and skipped (not written to the manifest, so it's retried
+    #    next time) instead of stopping the whole sync.
+    files = {p: known[p] for p in unchanged}
+    for path in report.new + report.changed:
+        try:
+            chunks = chunk_documents(load_file(path), chunk_size, overlap)
+            store.add_documents(chunks)
+        except Exception as e:
+            report.errors[path] = f"{type(e).__name__}: {e}"
+            continue
+        files[path] = {"hash": on_disk[path], "chunks": len(chunks)}
+        report.chunks_added += len(chunks)
+
+    # 4. Save the store first, the manifest last: if we crash in between, the
+    #    old manifest makes the next sync redo this work (safe), never skip it.
+    if not report.nothing_changed or not (Path(db_folder) / "manifest.json").exists():
+        store.save(db_folder)
+        manifest = {"settings": settings, "files": files}
+        tmp = Path(db_folder) / "manifest.tmp.json"
+        tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        os.replace(tmp, Path(db_folder) / "manifest.json")
+
+    report.total_chunks = len(store)
+    report.seconds = time.time() - start
+    return store, report
+
+
 def build_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40):
-    """The full indexing pipeline: Step 1 -> Step 2 -> Step 3, saved to disk."""
-    documents = load_directory(data_folder)                    # Step 1: load
-    chunks = chunk_documents(documents, chunk_size, overlap)   # Step 2: chunk
-    store = VectorStore()
-    store.add_documents(chunks)                                # Step 3: embed + store
-    store.save(db_folder)
+    """Rebuild the whole index from scratch (Steps 1-3), saved to disk."""
+    store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True)
     return store
 
 
 if __name__ == "__main__":
-    # Try it:  python -m rag.vector_store
-    store = build_index()
+    # Try it:  python -m rag.vector_store            (sync: only new/changed files)
+    #          python -m rag.vector_store --rebuild  (everything from scratch)
+    import sys
+    store, report = sync_index(rebuild="--rebuild" in sys.argv)
+    print(report, "\n")
     print(f"Indexed {len(store)} chunks -> vector_db/")
     print(f"vectors array shape: {store.vectors.shape}   (rows = chunks, columns = numbers per embedding)\n")
 
@@ -2054,7 +2307,7 @@ from pathlib import Path
 import numpy as np
 
 from rag.embeddings import embed_query
-from rag.vector_store import VectorStore, build_index
+from rag.vector_store import sync_index
 
 
 @dataclass
@@ -2100,11 +2353,16 @@ def search(store, question, k=3, min_score=0.0):
     return results
 
 
-def load_or_build_store(data_folder="data", db_folder="vector_db"):
-    """Load the saved index if it exists; otherwise build it (Steps 1-3) first."""
-    if (Path(db_folder) / "vectors.npy").exists():
-        return VectorStore.load(db_folder)
-    return build_index(data_folder, db_folder)
+def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True):
+    """
+    Load the index, first syncing it with the files in data/ (Phase 2.4):
+    new and changed files are indexed, deleted ones removed, unchanged ones
+    cost only a quick fingerprint check. No more deleting vector_db/ by hand.
+    """
+    store, report = sync_index(data_folder, db_folder)
+    if verbose and not report.nothing_changed:
+        print(report)
+    return store
 
 
 # Where inside a file a chunk came from, from biggest to smallest unit.
@@ -2321,8 +2579,8 @@ Ties every step together:
 
 Run it:   python -m rag.pipeline
 Then type questions about the files in data/. Type 'exit' to quit.
-After adding or changing files in data/, delete the vector_db/ folder so the
-index is rebuilt.
+Each start syncs the index with data/ (Phase 2.4): new and changed files are
+indexed, deleted files removed, unchanged files skipped. Nothing to delete by hand.
 """
 
 from rag.generator import generate_answer

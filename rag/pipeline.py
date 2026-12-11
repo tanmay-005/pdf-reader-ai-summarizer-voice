@@ -12,8 +12,8 @@ Ties every step together:
 
 Run it:   python -m rag.pipeline
 Then type questions about the files in data/. Type 'exit' to quit.
-After adding or changing files in data/, delete the vector_db/ folder so the
-index is rebuilt.
+Each start syncs the index with data/ (Phase 2.4): new and changed files are
+indexed, deleted files removed, unchanged files skipped. Nothing to delete by hand.
 """
 
 from rag.generator import generate_answer
