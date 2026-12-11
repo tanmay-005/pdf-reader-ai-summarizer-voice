@@ -1,9 +1,23 @@
 # RAG Project: Learning Notes (context for Claude chat)
 
-> **For Claude (chat):** I'm Tanmay, learning Generative AI by building a RAG (Retrieval-Augmented Generation) app step by step, with Claude Code writing the code alongside me. This document is my full project context: what we built, why, how each part works, what went wrong and what I learned. The complete current source code is in the **Appendix** at the end. Please use this to answer my questions, explain concepts simply with concrete examples, and quiz me if I ask. Assume I'm a beginner-to-intermediate Python learner.
+> **For Claude (chat):** I'm Tanmay, learning Generative AI by building a RAG (Retrieval-Augmented Generation) app step by step. This document is my full project context: what we built, why, how each part works, what went wrong and what I learned. The complete current source code is in the **Appendix** at the end. Please use this to answer my questions, explain concepts simply with concrete examples, and quiz me if I ask. Assume I'm a beginner-to-intermediate Python learner.
 
-**Repo:** https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
-**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Paused before Phase 1.1.
+### How I work (two Claudes, two roles)
+
+| | **Claude Code** (in my editor) | **You, Claude chat** |
+|---|---|---|
+| Role | Builds each step **and explains it** (big picture, every function with examples, real output). Also fixes bugs, updates this file, commits and pushes to GitHub | My place for **extra questions and discussion**: go deeper on anything here, clear up my doubts, quiz me, review the code, suggest improvements |
+| Reads | my local project folder | this GitHub repo, especially this file |
+
+The loop: I ask you → you explain and suggest → I take a suggestion to Claude Code → it builds it, updates this file and pushes → you can re-read the repo to see the change.
+
+**When you suggest a change,** please make it concrete enough that I can pass it straight to Claude Code: which file and function, what should change, and why. Don't write full replacement code unless I ask; Claude Code does the implementation.
+
+**This file is always kept up to date** after every step. If something here seems out of date, re-read it from GitHub:
+- Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
+- This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
+
+**Last updated:** 2026-12-11. Basic RAG pipeline complete (Steps 1–5). Phase 1.1 (evaluation set) done; next is Phase 1.2.
 
 ---
 
@@ -16,12 +30,13 @@
 6. Step 3: Embeddings and the vector store
 7. Step 4: Retrieval
 8. Step 5: Generation with Gemini
-9. Problems we hit and how we fixed them
-10. Concept questions I asked
-11. How to run everything
-12. Commit history
-13. Roadmap (what's next)
-14. Appendix: full source code
+9. Phase 1.1: The evaluation set (answer key)
+10. Problems we hit and how we fixed them
+11. Concept questions I asked
+12. How to run everything
+13. Commit history
+14. Roadmap (what's next)
+15. Appendix: full source code
 
 ---
 
@@ -63,6 +78,9 @@ rag/
   retriever.py         Step 4: question -> top-k chunks
   generator.py         Step 5: chunks + question -> answer (Gemini)
   pipeline.py          ties it all together: interactive Q&A app
+  evaluation.py        Phase 1.1: load and validate the answer key
+eval/
+  sample_questions.json  20 test questions with expected answers and sources
 vector_db/             generated index (gitignored, rebuilt automatically)
 .env                   my API key (gitignored, never committed)
 .env.example           template for .env
@@ -286,7 +304,118 @@ Sources: Mars 0.57, Venus 0.57, Mercury 0.57, Earth 0.55   <- near-tie; Jupiter 
 
 ---
 
-## 9. Problems we hit and how we fixed them
+## 9. Phase 1.1: The evaluation set (answer key)
+
+**Files:** `eval/sample_questions.json` (the questions) and `rag/evaluation.py` (loads and checks them).
+
+### Why measure at all?
+Until now we judged the pipeline **by eye**: ask a few questions, read the answers, decide "looks good". That breaks down fast:
+- We only ever try a handful of questions, and usually the ones we expect to work.
+- A change that fixes one question can silently break another one we didn't re-check.
+- "Looks better" is a feeling, not a number.
+
+**Analogy: a teacher's answer key.** Before marking any exam, the teacher writes down the correct answer to every question. Then marking is fast, fair and repeatable, and you can compare this year's class with last year's. Our evaluation set is the answer key for the RAG pipeline. Every later phase (better retrieval, chunking, prompts) gets judged by running all of these questions and comparing scores before and after.
+
+Phase 1 has three parts:
+- **1.1 (this step):** write the answer key and make sure it's correct.
+- **1.2:** score **retrieval**: did the right chunks come back?
+- **1.3:** score **answers**: is Gemini's answer correct and supported by the sources?
+
+### What one test question looks like
+```json
+{
+  "id": "q07",
+  "category": "structured",
+  "question": "How many moons does Mars have?",
+  "answer": "Mars has 2 moons.",
+  "sources": ["planets.csv, row 4"],
+  "match": "any"
+}
+```
+| Field | Meaning | Used in |
+|---|---|---|
+| `id` | a short unique name, so results can be compared question by question | all |
+| `category` | the type of question (see below) | scores split by type |
+| `question` | exactly what we ask the pipeline | all |
+| `answer` | the correct answer, written by hand | 1.3 (grading Gemini) |
+| `sources` | which chunk(s) contain the answer, written the same way `format_source()` prints them | 1.2 (grading retrieval) |
+| `match` | what counts as "found the right sources" | 1.2 |
+
+`sources` reuses the citation format from Step 4 (`"planets.csv, row 4"`, `"solar_system.txt"`, `"missions.json, record 2"`). That's the same text the app prints under each answer, so it's easy to read and easy to compare.
+
+### The `match` rule
+- **`any`**: at least one listed source must be retrieved. Example q10 "What type of planet is Jupiter?": both `planets.csv, row 5` ("type: gas giant") and `solar_system.txt` ("Jupiter and Saturn are gas giants") contain the answer, so either one is enough.
+- **`all`**: every listed source must be retrieved. Example q18 "Which NASA missions went to Jupiter?": the answer needs **both** Voyager 1 (record 1) and Juno (record 3). Finding only one gives half an answer.
+- **`none`**: the answer isn't in the documents at all. The correct behaviour is to find nothing relevant and say "I couldn't find the answer". `sources` is empty and `answer` is `null`.
+
+### The six categories (20 questions)
+Each category tests a different skill, so in 1.2 and 1.3 we can see **where** the pipeline is weak, not just one overall number. A change might help paraphrase questions but hurt structured ones; a single total would hide that.
+
+| Category | Count | Tests | Example |
+|---|---|---|---|
+| `fact` | 6 | answer stated directly in the text | "How old is the Solar System?" → 4.6 billion years |
+| `structured` | 5 | answer is one CSV row / JSON record | "How far is Jupiter from the Sun?" → 778.5 million km |
+| `paraphrase` | 4 | question uses **different words** from the document | "Which spacecraft has left the Solar System?" (the data says "interstellar space") |
+| `comparison` | 2 | comparing values across rows | "Which planet has the most moons?" → Jupiter (the known failure from Step 4) |
+| `multi_source` | 1 | needs several chunks together | "Which NASA missions went to Jupiter?" → Voyager 1 and Juno |
+| `out_of_scope` | 2 | answer is **not** in the documents | "Who was the first person to walk on the Moon?" |
+
+Notes on picking questions:
+- **Include questions we expect to fail** (`comparison`). An answer key with only easy questions gives a flattering score that hides real problems. These two will show whether Phase 5 (table querying) actually fixes them.
+- **Out-of-scope questions are tricky on purpose.** "Who walked on the Moon first?" is about the Moon, and our data mentions the Moon (Chandrayaan-3), so retrieval will find a Moon-related chunk. A good system must still say "not found" rather than answer from general knowledge.
+- **Answers are written by a human** (here, from the sample files). The pipeline is never used to write its own answer key, or it would be grading itself.
+
+### `rag/evaluation.py`
+- **Constants:** `CATEGORIES`, `MATCH_RULES` and `REQUIRED_FIELDS` list what's allowed. Python **sets** (`{...}`) are used for the allowed values because checking `x in some_set` is instant and they can't hold duplicates.
+- **`load_eval_set(path)`**: reads the JSON file into a list of dicts (one per question). Same `Path(...).read_text(encoding="utf-8")` + `json.loads` pattern as `load_json` in Step 1.
+- **`validate_eval_set(eval_set, store)`**: checks the **answer key itself** before we trust any score from it. Returns a list of problems (empty = valid). For each question it checks:
+  1. all required fields are present (if not, it reports and `continue`s to the next question, since the other checks would crash);
+  2. the `id` isn't a duplicate (tracked in a `seen_ids` set);
+  3. `category` and `match` are allowed values;
+  4. `match: "none"` questions have no sources and `answer: null`; every other question has at least one source and an answer;
+  5. **every source exists in the index.** `known_sources = {format_source(m) for m in store.metadata}` builds the set of every citation string the index can produce, e.g. `{"planets.csv, row 1", ..., "solar_system.txt"}`, and each listed source is checked against it.
+
+  **Why check #5 matters most:** if the answer key says `"planets.csv, row 6"` (a typo; there are only 5 rows), that question can **never** pass. The pipeline would get blamed for a mistake in the test. Checking the test before using it is a habit worth keeping.
+- **The `__main__` block** prints how many questions there are, the count per category (`Counter` counts how often each category appears), every source the index knows about (handy when writing new questions), and either "valid" or the list of problems.
+
+### Real output
+```
+Loaded 20 test questions from eval/sample_questions.json
+
+Questions per category:
+  comparison    2
+  fact          6
+  multi_source  1
+  out_of_scope  2
+  paraphrase    4
+  structured    5
+
+Sources the index knows about (what 'sources' may contain):
+  missions.json, record 1
+  ...
+  solar_system.txt
+
+Answer key is valid: every question is well-formed and every source exists.
+```
+To prove the checks work, three mistakes were planted in a copy (a wrong row, an out-of-scope question given an answer, a duplicated question). The validator caught all three:
+```
+ - q07: source 'planets.csv, row 6' is not in the index
+ - q19: match 'none' must have no sources and answer null
+ - q01: duplicate id
+```
+
+### Limits of this answer key
+- It's built on the **tiny sample data** (9 chunks). With so few chunks, retrieval is easier than it would be on real documents, so scores will look better than they would on, say, a 50-page PDF.
+- It's tied to **these** files. When you use your own documents, you write a new answer key for them (same format, a new JSON file). That's normal: every real RAG project keeps an evaluation set for its own data.
+- `solar_system.txt` is a **single chunk** at `chunk_size=200`, so its 7 questions all point to the same chunk. If chunking changes (Phase 3), sources like `"solar_system.txt"` still match because they don't include a chunk number.
+
+### Ideas to remember
+1. **Measure before improving:** an answer key turns "looks better" into a number you can compare.
+2. **Categories show where it's weak,** not just how weak overall.
+3. **Include hard and impossible questions,** or the score flatters the system.
+4. **Validate the test itself:** a wrong answer key blames the pipeline for the test's mistakes.
+
+## 10. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -301,7 +430,7 @@ Sources: Mars 0.57, Venus 0.57, Mercury 0.57, Earth 0.55   <- near-tie; Jupiter 
 
 ---
 
-## 10. Concept questions I asked
+## 11. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -316,7 +445,7 @@ The code is already generic: loaders pick by file extension, and chunking/embedd
 
 ---
 
-## 11. How to run everything (PowerShell, from the project folder)
+## 12. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents
@@ -327,12 +456,13 @@ The code is already generic: loaders pick by file extension, and chunking/embedd
 .\.venv\Scripts\python.exe -m rag.generator      # Step 5: print the prompt (no API call)
 .\.venv\Scripts\python.exe -m rag.generator --list-models   # models my key can use
 .\.venv\Scripts\python.exe -m rag.pipeline       # THE APP: ask questions, 'exit' to quit
+.\.venv\Scripts\python.exe -m rag.evaluation     # Phase 1.1: check the answer key is valid
 ```
 After changing files in `data/`, delete the `vector_db/` folder so the index rebuilds.
 
 ---
 
-## 12. Commit history (RAG part)
+## 13. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -341,17 +471,18 @@ After changing files in `data/`, delete the `vector_db/` folder so the index reb
 | `3ffff70` | Embed chunks and store them in a local vector database |
 | `c09cf32` | Retrieve the most relevant chunks for a question |
 | `4956326` | Generate cited answers from retrieved chunks with Gemini |
+| `e595f27` | Add learning notes covering the basic RAG pipeline |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 13. Roadmap (what's next)
+## 14. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Next up: **Phase 1.1.**
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1.1.** Next up: **Phase 1.2.**
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
-- 1.1 Evaluation set: 15–20 questions with expected answers and sources
+- 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
 - 1.2 Retrieval metrics: hit rate, MRR (did the right chunk make the top k?)
 - 1.3 Answer metrics: correctness and faithfulness, graded by an LLM ("LLM-as-a-judge")
 
@@ -396,7 +527,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 14. Appendix: full source code
+## 15. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -1209,6 +1340,304 @@ def main():
 
 if __name__ == "__main__":
     main()
+```
+
+### `rag/evaluation.py`
+
+```python
+"""
+PHASE 1.1: THE EVALUATION SET
+=============================
+
+Goal: a fixed list of test questions where we already KNOW the right answer
+and which document it comes from. It's our "answer key".
+
+    eval/sample_questions.json
+        question  ->  what we ask the pipeline
+        answer    ->  the correct answer (used in Phase 1.3 to grade the LLM)
+        sources   ->  which chunk(s) hold the answer (used in Phase 1.2 to
+                      grade retrieval)
+
+Why: until now we judged changes by eye ("that answer looks right"). With an
+answer key we can run ALL questions after every change and get a score, so we
+KNOW whether a change helped or hurt.
+
+This file only loads and checks the answer key. Phase 1.2 adds retrieval
+scores, Phase 1.3 adds answer scores.
+
+Each question has a `category`, so scores can be split by question type
+(a change might help "paraphrase" questions but hurt "structured" ones):
+
+    fact          answer is stated directly in the text file
+    structured    answer is one CSV row / JSON record
+    paraphrase    question uses different words from the document
+    comparison    needs comparing values across rows ("the most", "closest")
+    multi_source  needs several chunks together
+    out_of_scope  answer is NOT in the documents; correct reply is "not found"
+
+`match` says what counts as finding the right sources:
+    any   at least one of `sources` must be retrieved
+    all   every one of `sources` must be retrieved
+    none  nothing relevant exists (out_of_scope questions)
+"""
+
+import json
+from collections import Counter
+from pathlib import Path
+
+from rag.retriever import format_source, load_or_build_store
+
+CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope"}
+MATCH_RULES = {"any", "all", "none"}
+REQUIRED_FIELDS = ("id", "category", "question", "answer", "sources", "match")
+
+DEFAULT_EVAL_FILE = "eval/sample_questions.json"
+
+
+def load_eval_set(path=DEFAULT_EVAL_FILE):
+    """Read the answer key: a list of dicts, one per test question."""
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def validate_eval_set(eval_set, store):
+    """
+    Check the answer key itself is correct BEFORE trusting any score it gives.
+    Returns a list of problems (empty list = all good).
+
+    The most important check: every source named in the answer key must
+    actually exist in the index. A typo like "planets.csv, row 6" would make
+    a question impossible to pass, and the score would blame the pipeline
+    for a mistake in the test.
+    """
+    problems = []
+    known_sources = {format_source(m) for m in store.metadata}  # e.g. "planets.csv, row 4"
+    seen_ids = set()
+
+    for item in eval_set:
+        qid = item.get("id", "<missing id>")
+
+        missing = [f for f in REQUIRED_FIELDS if f not in item]
+        if missing:
+            problems.append(f"{qid}: missing fields {missing}")
+            continue
+
+        if qid in seen_ids:
+            problems.append(f"{qid}: duplicate id")
+        seen_ids.add(qid)
+
+        if item["category"] not in CATEGORIES:
+            problems.append(f"{qid}: unknown category '{item['category']}'")
+        if item["match"] not in MATCH_RULES:
+            problems.append(f"{qid}: unknown match rule '{item['match']}'")
+
+        # out_of_scope questions must have no sources and no answer;
+        # every other question must have both.
+        if item["match"] == "none":
+            if item["sources"] or item["answer"] is not None:
+                problems.append(f"{qid}: match 'none' must have no sources and answer null")
+        else:
+            if not item["sources"]:
+                problems.append(f"{qid}: needs at least one source")
+            if not item["answer"]:
+                problems.append(f"{qid}: needs an expected answer")
+
+        for source in item["sources"]:
+            if source not in known_sources:
+                problems.append(f"{qid}: source '{source}' is not in the index")
+
+    return problems
+
+
+if __name__ == "__main__":
+    # Try it:  python -m rag.evaluation
+    store = load_or_build_store()
+    eval_set = load_eval_set()
+
+    print(f"Loaded {len(eval_set)} test questions from {DEFAULT_EVAL_FILE}\n")
+
+    print("Questions per category:")
+    for category, count in sorted(Counter(q["category"] for q in eval_set).items()):
+        print(f"  {category:<13} {count}")
+
+    print("\nSources the index knows about (what 'sources' may contain):")
+    for source in sorted({format_source(m) for m in store.metadata}):
+        print(f"  {source}")
+
+    problems = validate_eval_set(eval_set, store)
+    print()
+    if problems:
+        print(f"{len(problems)} problem(s) found:")
+        for p in problems:
+            print("  -", p)
+    else:
+        print("Answer key is valid: every question is well-formed and every source exists.")
+```
+
+### `eval/sample_questions.json`
+
+```json
+[
+  {
+    "id": "q01",
+    "category": "fact",
+    "question": "How old is the Solar System?",
+    "answer": "About 4.6 billion years old.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q02",
+    "category": "fact",
+    "question": "Why is Venus so hot?",
+    "answer": "Its thick carbon dioxide atmosphere traps heat, giving surface temperatures around 465 degrees Celsius.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q03",
+    "category": "fact",
+    "question": "What is the largest volcano in the Solar System?",
+    "answer": "Olympus Mons, on Mars.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q04",
+    "category": "fact",
+    "question": "How tall is Olympus Mons compared to Mount Everest?",
+    "answer": "About three times the height of Mount Everest.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q05",
+    "category": "fact",
+    "question": "What kind of planets are Uranus and Neptune?",
+    "answer": "They are ice giants.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q06",
+    "category": "fact",
+    "question": "Where is most of the Solar System's mass?",
+    "answer": "In the Sun; most of the remaining mass is in Jupiter.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q07",
+    "category": "structured",
+    "question": "How many moons does Mars have?",
+    "answer": "Mars has 2 moons.",
+    "sources": ["planets.csv, row 4"],
+    "match": "any"
+  },
+  {
+    "id": "q08",
+    "category": "structured",
+    "question": "How far is Jupiter from the Sun?",
+    "answer": "778.5 million km.",
+    "sources": ["planets.csv, row 5"],
+    "match": "any"
+  },
+  {
+    "id": "q09",
+    "category": "structured",
+    "question": "Does Mercury have any moons?",
+    "answer": "No, Mercury has 0 moons.",
+    "sources": ["planets.csv, row 1"],
+    "match": "any"
+  },
+  {
+    "id": "q10",
+    "category": "structured",
+    "question": "What type of planet is Jupiter?",
+    "answer": "A gas giant.",
+    "sources": ["planets.csv, row 5", "solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q11",
+    "category": "structured",
+    "question": "When was Voyager 1 launched?",
+    "answer": "In 1977.",
+    "sources": ["missions.json, record 1"],
+    "match": "any"
+  },
+  {
+    "id": "q12",
+    "category": "paraphrase",
+    "question": "What did India send to the Moon?",
+    "answer": "Chandrayaan-3, launched by ISRO in 2023, which landed near the lunar south pole.",
+    "sources": ["missions.json, record 2"],
+    "match": "any"
+  },
+  {
+    "id": "q13",
+    "category": "paraphrase",
+    "question": "Which spacecraft has left the Solar System?",
+    "answer": "Voyager 1, which is in interstellar space.",
+    "sources": ["missions.json, record 1"],
+    "match": "any"
+  },
+  {
+    "id": "q14",
+    "category": "paraphrase",
+    "question": "Which probe is currently circling Jupiter?",
+    "answer": "Juno, which is orbiting Jupiter.",
+    "sources": ["missions.json, record 3"],
+    "match": "any"
+  },
+  {
+    "id": "q15",
+    "category": "paraphrase",
+    "question": "Which planets have a rocky surface?",
+    "answer": "Mercury, Venus, Earth and Mars, the four inner terrestrial planets.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q16",
+    "category": "comparison",
+    "question": "Which planet has the most moons?",
+    "answer": "Jupiter, with 95 moons.",
+    "sources": ["planets.csv, row 5"],
+    "match": "any"
+  },
+  {
+    "id": "q17",
+    "category": "comparison",
+    "question": "Which planet is closest to the Sun?",
+    "answer": "Mercury, at 57.9 million km.",
+    "sources": ["planets.csv, row 1"],
+    "match": "any"
+  },
+  {
+    "id": "q18",
+    "category": "multi_source",
+    "question": "Which NASA missions went to Jupiter?",
+    "answer": "Voyager 1 and Juno.",
+    "sources": ["missions.json, record 1", "missions.json, record 3"],
+    "match": "all"
+  },
+  {
+    "id": "q19",
+    "category": "out_of_scope",
+    "question": "What is the capital of France?",
+    "answer": null,
+    "sources": [],
+    "match": "none"
+  },
+  {
+    "id": "q20",
+    "category": "out_of_scope",
+    "question": "Who was the first person to walk on the Moon?",
+    "answer": null,
+    "sources": [],
+    "match": "none"
+  }
+]
 ```
 
 ### `requirements.txt`

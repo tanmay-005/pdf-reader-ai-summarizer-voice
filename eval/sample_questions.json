@@ -1,0 +1,162 @@
+[
+  {
+    "id": "q01",
+    "category": "fact",
+    "question": "How old is the Solar System?",
+    "answer": "About 4.6 billion years old.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q02",
+    "category": "fact",
+    "question": "Why is Venus so hot?",
+    "answer": "Its thick carbon dioxide atmosphere traps heat, giving surface temperatures around 465 degrees Celsius.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q03",
+    "category": "fact",
+    "question": "What is the largest volcano in the Solar System?",
+    "answer": "Olympus Mons, on Mars.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q04",
+    "category": "fact",
+    "question": "How tall is Olympus Mons compared to Mount Everest?",
+    "answer": "About three times the height of Mount Everest.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q05",
+    "category": "fact",
+    "question": "What kind of planets are Uranus and Neptune?",
+    "answer": "They are ice giants.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q06",
+    "category": "fact",
+    "question": "Where is most of the Solar System's mass?",
+    "answer": "In the Sun; most of the remaining mass is in Jupiter.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q07",
+    "category": "structured",
+    "question": "How many moons does Mars have?",
+    "answer": "Mars has 2 moons.",
+    "sources": ["planets.csv, row 4"],
+    "match": "any"
+  },
+  {
+    "id": "q08",
+    "category": "structured",
+    "question": "How far is Jupiter from the Sun?",
+    "answer": "778.5 million km.",
+    "sources": ["planets.csv, row 5"],
+    "match": "any"
+  },
+  {
+    "id": "q09",
+    "category": "structured",
+    "question": "Does Mercury have any moons?",
+    "answer": "No, Mercury has 0 moons.",
+    "sources": ["planets.csv, row 1"],
+    "match": "any"
+  },
+  {
+    "id": "q10",
+    "category": "structured",
+    "question": "What type of planet is Jupiter?",
+    "answer": "A gas giant.",
+    "sources": ["planets.csv, row 5", "solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q11",
+    "category": "structured",
+    "question": "When was Voyager 1 launched?",
+    "answer": "In 1977.",
+    "sources": ["missions.json, record 1"],
+    "match": "any"
+  },
+  {
+    "id": "q12",
+    "category": "paraphrase",
+    "question": "What did India send to the Moon?",
+    "answer": "Chandrayaan-3, launched by ISRO in 2023, which landed near the lunar south pole.",
+    "sources": ["missions.json, record 2"],
+    "match": "any"
+  },
+  {
+    "id": "q13",
+    "category": "paraphrase",
+    "question": "Which spacecraft has left the Solar System?",
+    "answer": "Voyager 1, which is in interstellar space.",
+    "sources": ["missions.json, record 1"],
+    "match": "any"
+  },
+  {
+    "id": "q14",
+    "category": "paraphrase",
+    "question": "Which probe is currently circling Jupiter?",
+    "answer": "Juno, which is orbiting Jupiter.",
+    "sources": ["missions.json, record 3"],
+    "match": "any"
+  },
+  {
+    "id": "q15",
+    "category": "paraphrase",
+    "question": "Which planets have a rocky surface?",
+    "answer": "Mercury, Venus, Earth and Mars, the four inner terrestrial planets.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q16",
+    "category": "comparison",
+    "question": "Which planet has the most moons?",
+    "answer": "Jupiter, with 95 moons.",
+    "sources": ["planets.csv, row 5"],
+    "match": "any"
+  },
+  {
+    "id": "q17",
+    "category": "comparison",
+    "question": "Which planet is closest to the Sun?",
+    "answer": "Mercury, at 57.9 million km.",
+    "sources": ["planets.csv, row 1"],
+    "match": "any"
+  },
+  {
+    "id": "q18",
+    "category": "multi_source",
+    "question": "Which NASA missions went to Jupiter?",
+    "answer": "Voyager 1 and Juno.",
+    "sources": ["missions.json, record 1", "missions.json, record 3"],
+    "match": "all"
+  },
+  {
+    "id": "q19",
+    "category": "out_of_scope",
+    "question": "What is the capital of France?",
+    "answer": null,
+    "sources": [],
+    "match": "none"
+  },
+  {
+    "id": "q20",
+    "category": "out_of_scope",
+    "question": "Who was the first person to walk on the Moon?",
+    "answer": null,
+    "sources": [],
+    "match": "none"
+  }
+]
