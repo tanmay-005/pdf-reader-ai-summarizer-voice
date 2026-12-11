@@ -1,0 +1,10 @@
+# Document and data files are binary: Git must never change their bytes
+# (for example, line-ending conversion would break a PDF's internal offsets).
+*.pdf   binary
+*.docx  binary
+*.xlsx  binary
+*.pptx  binary
+*.npy   binary
+*.mp3   binary
+*.png   binary
+*.jpg   binary
