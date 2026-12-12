@@ -14,10 +14,13 @@ Run it:   python -m rag.pipeline
 Then type questions about the files in data/. Type 'exit' to quit.
 Each start syncs the index with data/ (Phase 2.4): new and changed files are
 indexed, deleted files removed, unchanged files skipped. Nothing to delete by hand.
+The index lives in ChromaDB (Phase 4.1a); for the hand-built numpy store run
+  $env:RAG_VECTOR_DB="numpy"   first (PowerShell).
 """
 
 from rag.generator import generate_answer
 from rag.retriever import format_source, load_or_build_store, search
+from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
 MIN_SCORE = 0.3   # ignore chunks less similar than this (see Step 4)
@@ -33,7 +36,7 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE):
 def main():
     print("Loading index...")
     store = load_or_build_store()
-    print(f"Ready: {len(store)} chunks indexed. Ask a question (or 'exit').\n")
+    print(f"Ready: {len(store)} chunks indexed in {backend_name()}. Ask a question (or 'exit').\n")
 
     while True:
         question = input("You: ").strip()

@@ -39,9 +39,9 @@ import argparse
 import json
 from pathlib import Path
 
-from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, validate_eval_set
+from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, load_eval_store, validate_eval_set
 from rag.pipeline import MIN_SCORE, TOP_K
-from rag.retriever import format_source, load_or_build_store, search
+from rag.retriever import format_source, search
 
 RESULTS_FOLDER = "eval/results"
 
@@ -185,7 +185,7 @@ if __name__ == "__main__":
     parser.add_argument("--save", metavar="NAME", help=f"also save results to {RESULTS_FOLDER}/NAME.json")
     args = parser.parse_args()
 
-    store = load_or_build_store()
+    store = load_eval_store()   # fixed documents only (eval/documents.txt)
     eval_set = load_eval_set()
 
     problems = validate_eval_set(eval_set, store)

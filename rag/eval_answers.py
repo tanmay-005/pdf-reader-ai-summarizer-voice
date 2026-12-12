@@ -52,10 +52,10 @@ from google.genai import errors, types
 from pydantic import BaseModel
 
 from rag.eval_retrieval import RESULTS_FOLDER, score_question
-from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, validate_eval_set
+from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, load_eval_store, validate_eval_set
 from rag.generator import DEFAULT_MODEL, NOT_FOUND_ANSWER, format_sources, get_client
 from rag.pipeline import MIN_SCORE, TOP_K, ask
-from rag.retriever import format_source, load_or_build_store, search
+from rag.retriever import format_source, search
 
 POINTS = {"correct": 1.0, "partial": 0.5, "incorrect": 0.0}
 
@@ -286,7 +286,7 @@ if __name__ == "__main__":
         os.environ["GEMINI_MODEL"] = args.model   # generate_answer() and judge() both read this
     print(f"Model: {current_model()}")
 
-    store = load_or_build_store()
+    store = load_eval_store()   # fixed documents only (eval/documents.txt)
     eval_set = load_eval_set()
     problems = validate_eval_set(eval_set, store)
     if problems:

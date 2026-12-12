@@ -38,13 +38,46 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from rag.retriever import format_source, load_or_build_store
+from rag.retriever import format_source
+from rag.vector_store import sync_index
 
 CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope"}
 MATCH_RULES = {"any", "all", "none"}
 REQUIRED_FIELDS = ("id", "category", "question", "answer", "sources", "match")
 
 DEFAULT_EVAL_FILE = "eval/sample_questions.json"
+
+# The evaluation's FIXED documents and its own index. If the evaluation used
+# everything in data/, every file you add would change the scores (Phase 4.1a:
+# a new file repeating facts dropped the hit rate 95% -> 92%, which looked like
+# a regression but wasn't). A test must always run on the same inputs.
+EVAL_DOCUMENTS_FILE = "eval/documents.txt"
+EVAL_DB_FOLDER = "vector_db/eval"
+
+
+def load_eval_documents(path=EVAL_DOCUMENTS_FILE):
+    """The file names listed in eval/documents.txt (blank lines and # comments skipped)."""
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    return {line.strip() for line in lines if line.strip() and not line.startswith("#")}
+
+
+def load_eval_store(data_folder="data", backend=None, verbose=True):
+    """
+    The index the evaluation runs on: ONLY the files in eval/documents.txt,
+    kept in vector_db/eval/<backend>/ (separate from the app's index, and
+    synced incrementally like it). Stops with a clear message if one of the
+    documents is missing, because then the scores would mean nothing.
+    """
+    documents = load_eval_documents()
+    found = {Path(p).name for p in Path(data_folder).rglob("*") if p.is_file()}
+    missing = sorted(documents - found)
+    if missing:
+        raise SystemExit(f"Evaluation documents missing from {data_folder}/: {', '.join(missing)}\n"
+                         f"Restore them (git checkout {data_folder}) or re-run scripts/make_sample_docs.py.")
+    store, report = sync_index(data_folder, EVAL_DB_FOLDER, backend=backend, only=documents)
+    if verbose and not report.nothing_changed:
+        print(f"[evaluation index] {report}")
+    return store
 
 
 def load_eval_set(path=DEFAULT_EVAL_FILE):
@@ -63,7 +96,7 @@ def validate_eval_set(eval_set, store):
     for a mistake in the test.
     """
     problems = []
-    known_sources = {format_source(m) for m in store.metadata}  # e.g. "planets.csv, row 4"
+    known_sources = {format_source(m) for m in store.all_metadata()}  # e.g. "planets.csv, row 4"
     seen_ids = set()
 
     for item in eval_set:
@@ -103,17 +136,18 @@ def validate_eval_set(eval_set, store):
 
 if __name__ == "__main__":
     # Try it:  python -m rag.evaluation
-    store = load_or_build_store()
+    store = load_eval_store()
     eval_set = load_eval_set()
 
-    print(f"Loaded {len(eval_set)} test questions from {DEFAULT_EVAL_FILE}\n")
+    print(f"Loaded {len(eval_set)} test questions from {DEFAULT_EVAL_FILE}")
+    print(f"Evaluated on {len(load_eval_documents())} fixed documents from {EVAL_DOCUMENTS_FILE}\n")
 
     print("Questions per category:")
     for category, count in sorted(Counter(q["category"] for q in eval_set).items()):
         print(f"  {category:<13} {count}")
 
     print("\nSources the index knows about (what 'sources' may contain):")
-    for source in sorted({format_source(m) for m in store.metadata}):
+    for source in sorted({format_source(m) for m in store.all_metadata()}):
         print(f"  {source}")
 
     problems = validate_eval_set(eval_set, store)

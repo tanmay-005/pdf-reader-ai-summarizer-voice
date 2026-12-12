@@ -21,8 +21,6 @@ This is the "R" in RAG: Retrieval.
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
-
 from rag.embeddings import embed_query
 from rag.vector_store import sync_index
 
@@ -46,37 +44,28 @@ def search(store, question, k=3, min_score=0.0):
     # 1. Turn the question into a vector with the SAME model used for the chunks.
     q_vec = embed_query(question)                    # shape (384,)
 
-    # 2. Score every chunk at once with one matrix multiplication.
-    #    (N x 384) @ (384,)  ->  (N,)   i.e. one dot product per row.
-    #    Vectors are normalized, so each dot product IS the cosine similarity.
-    scores = store.vectors @ q_vec
+    # 2. Ask the store for the k nearest chunks, best first. HOW it finds them
+    #    depends on the backend: numpy scores every chunk with one matrix
+    #    multiplication; ChromaDB walks its HNSW index (Phase 4.1).
+    hits = store.search_vector(q_vec, min(k, len(store)))
 
-    # 3. Indices of the k highest scores, best first.
-    #    argsort sorts low -> high, [::-1] flips it to high -> low.
-    k = min(k, len(store))
-    top_indices = np.argsort(scores)[::-1][:k]
-
-    # 4. Use each index to look up the text and metadata (the "aligned lists"
-    #    trick from Step 3) and drop weak matches.
+    # 3. Drop weak matches.
     results = []
-    for i in top_indices:
-        if scores[i] < min_score:
+    for text, metadata, score in hits:
+        if score < min_score:
             break  # sorted best-first, so everything after this is lower too
-        results.append(SearchResult(
-            text=store.texts[i],
-            metadata=store.metadata[i],
-            score=float(scores[i]),
-        ))
+        results.append(SearchResult(text=text, metadata=metadata, score=score))
     return results
 
 
-def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True):
+def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True, backend=None):
     """
     Load the index, first syncing it with the files in data/ (Phase 2.4):
     new and changed files are indexed, deleted ones removed, unchanged ones
     cost only a quick fingerprint check. No more deleting vector_db/ by hand.
+    backend: "chroma" or "numpy" (default: RAG_VECTOR_DB, else chroma).
     """
-    store, report = sync_index(data_folder, db_folder)
+    store, report = sync_index(data_folder, db_folder, backend=backend)
     if verbose and not report.nothing_changed:
         print(report)
     return store

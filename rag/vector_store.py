@@ -18,9 +18,22 @@ same chunk. That alignment is the whole trick: find the best row in
 Phase 2.4 (bottom of this file) keeps it up to date INCREMENTALLY: only new or
 changed files are processed, and chunks of deleted files are removed.
 
-We build this from scratch with numpy so you can see what a vector database
-really does. Later we'll swap in a real one (Chroma / FAISS / Qdrant), which
-does the same job faster and with more features.
+We built this from scratch with numpy so you can see what a vector database
+really does. Phase 4.1 adds REAL vector databases (rag/chroma_store.py, later
+Qdrant) behind the same interface, so the rest of the pipeline doesn't care
+which one is used:
+
+    THE STORE INTERFACE (every backend has these)
+      len(store)                    how many chunks
+      store.add_documents(chunks)   embed + add
+      store.keep_only_sources(set)  delete chunks of all other files -> how many removed
+      store.search_vector(q, k)     k best (text, metadata, score), best first
+      store.all_metadata()          metadata of every chunk
+      store.clear()                 delete everything
+      store.save()                  make sure it's on disk
+
+Pick one with the RAG_VECTOR_DB environment variable: "chroma" (default) or
+"numpy". Each keeps its own folder: vector_db/chroma/, vector_db/numpy/.
 """
 
 import hashlib
@@ -38,13 +51,41 @@ from rag.loaders import LOADERS, load_file
 
 
 class VectorStore:
-    def __init__(self, dim=384):
-        self.vectors = np.zeros((0, dim), dtype=np.float32)  # 0 rows to start
+    """The hand-built numpy store (backend "numpy")."""
+
+    def __init__(self, folder=None, dim=384):
+        self.folder = Path(folder) if folder else None
+        self.dim = dim
+        self.clear()
+        if self.folder and (self.folder / "vectors.npy").exists():
+            self.vectors = np.load(self.folder / "vectors.npy")
+            records = json.loads((self.folder / "chunks.json").read_text(encoding="utf-8"))
+            self.texts = [r["text"] for r in records]
+            self.metadata = [r["metadata"] for r in records]
+
+    def clear(self):
+        self.vectors = np.zeros((0, self.dim), dtype=np.float32)  # 0 rows to start
         self.texts = []
         self.metadata = []
 
     def __len__(self):
         return len(self.texts)
+
+    def all_metadata(self):
+        return list(self.metadata)
+
+    def search_vector(self, q_vec, k):
+        """
+        Score EVERY chunk at once with one matrix multiplication:
+        (N x 384) @ (384,) -> (N,), one dot product per row. Vectors are
+        normalized, so each dot product IS the cosine similarity.
+        This is "exact" (brute-force) search: it looks at all N chunks.
+        """
+        if len(self) == 0:
+            return []
+        scores = self.vectors @ q_vec
+        top = np.argsort(scores)[::-1][:k]       # indices of the k highest, best first
+        return [(self.texts[i], self.metadata[i], float(scores[i])) for i in top]
 
     def add_documents(self, documents):
         """Embed a list of Documents (chunks) and append them to the store."""
@@ -74,9 +115,9 @@ class VectorStore:
     # vectors   -> vectors.npy   (numpy's fast binary format)
     # texts+meta -> chunks.json  (human-readable, open it and look!)
 
-    def save(self, folder="vector_db"):
-        folder = Path(folder)
-        folder.mkdir(exist_ok=True)
+    def save(self):
+        folder = self.folder
+        folder.mkdir(parents=True, exist_ok=True)
         records = [{"text": t, "metadata": m} for t, m in zip(self.texts, self.metadata)]
         # Write to a temporary file, then swap it in: a crash mid-write can
         # never leave a half-written file behind (os.replace is all-or-nothing).
@@ -86,15 +127,29 @@ class VectorStore:
         os.replace(folder / "vectors.tmp.npy", folder / "vectors.npy")
         os.replace(folder / "chunks.tmp.json", folder / "chunks.json")
 
-    @classmethod
-    def load(cls, folder="vector_db"):
-        folder = Path(folder)
-        store = cls()
-        store.vectors = np.load(folder / "vectors.npy")
-        records = json.loads((folder / "chunks.json").read_text(encoding="utf-8"))
-        store.texts = [r["text"] for r in records]
-        store.metadata = [r["metadata"] for r in records]
-        return store
+    def is_consistent(self):
+        return len(self.vectors) == len(self.texts) == len(self.metadata)
+
+
+# ---- choosing a backend (Phase 4.1) -----------------------------------------
+BACKENDS = ("chroma", "numpy")
+DEFAULT_BACKEND = "chroma"
+
+
+def backend_name(backend=None):
+    """The backend to use: the argument, else RAG_VECTOR_DB, else the default."""
+    name = (backend or os.environ.get("RAG_VECTOR_DB") or DEFAULT_BACKEND).lower()
+    if name not in BACKENDS:
+        raise ValueError(f"Unknown vector database {name!r}; choose one of {BACKENDS}")
+    return name
+
+
+def open_store(backend, folder):
+    """Open (or create) the store of the chosen backend in `folder`."""
+    if backend == "chroma":
+        from rag.chroma_store import ChromaStore   # imported only when used
+        return ChromaStore(folder)
+    return VectorStore(folder)
 
 
 # =============================================================================
@@ -133,10 +188,14 @@ def file_hash(path):
     return digest.hexdigest()
 
 
-def find_files(data_folder):
-    """Every supported file in the folder and sub-folders, as path strings."""
+def find_files(data_folder, only=None):
+    """
+    Every supported file in the folder and sub-folders, as path strings.
+    only: a set of file names to keep (e.g. the evaluation's fixed documents);
+    None = all files.
+    """
     return [str(p) for p in sorted(Path(data_folder).rglob("*"))
-            if p.is_file() and p.suffix.lower() in LOADERS]
+            if p.is_file() and p.suffix.lower() in LOADERS and (only is None or p.name in only)]
 
 
 def index_settings(chunk_size, overlap):
@@ -176,46 +235,53 @@ class SyncReport:
         return "\n".join(lines)
 
 
-def load_previous_index(db_folder, settings):
+def previous_files(store, folder, settings):
     """
-    The saved store + manifest, if they exist and were built with the same
-    settings. Otherwise an empty store and the reason we start from scratch.
+    What the manifest says is already indexed, if it can be trusted.
+    Returns (files, reason): reason is "" when we can sync incrementally,
+    otherwise why we must start from scratch.
     """
-    db = Path(db_folder)
-    manifest_path = db / "manifest.json"
-    if not (db / "vectors.npy").exists():
-        return VectorStore(), {}, "no index yet"
+    manifest_path = Path(folder) / "manifest.json"
     if not manifest_path.exists():
-        return VectorStore(), {}, "index has no manifest (built before Phase 2.4)"
+        return {}, ("index has no manifest" if len(store) else "")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     old = manifest.get("settings", {})
     if old != settings:
         diff = ", ".join(f"{k} {old.get(k)} -> {v}" for k, v in settings.items() if old.get(k) != v)
-        return VectorStore(), {}, f"settings changed ({diff})"
-    store = VectorStore.load(db)
-    if len(store.vectors) != len(store.texts):
-        return VectorStore(), {}, "index files out of step (interrupted save?)"
-    return store, manifest["files"], ""
+        return {}, f"settings changed ({diff})"
+    if hasattr(store, "is_consistent") and not store.is_consistent():
+        return {}, "index files out of step (interrupted save?)"
+    # A crash can leave EXTRA chunks (cleaned up by keep_only_sources), but
+    # never fewer than the manifest promises. Fewer = the store was damaged.
+    expected = sum(f["chunks"] for f in manifest["files"].values())
+    if len(store) < expected:
+        return {}, f"store has {len(store)} chunks but the manifest expects {expected}"
+    return manifest["files"], ""
 
 
-def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40, rebuild=False):
+def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40,
+               rebuild=False, backend=None, only=None):
     """
     Bring the index in line with the files in `data_folder`, doing as little
     work as possible. Returns (store, SyncReport).
+    The index lives in db_folder/<backend>/, e.g. vector_db/chroma/.
+    only: index just these file names (see find_files); others count as absent.
     """
     start = time.time()
     settings = index_settings(chunk_size, overlap)
     report = SyncReport()
+    folder = Path(db_folder) / backend_name(backend)
+    store = open_store(backend_name(backend), folder)
 
     if rebuild:
-        store, known, report.rebuild_reason = VectorStore(), {}, "requested (--rebuild)"
+        known, report.rebuild_reason = {}, "requested (--rebuild)"
     else:
-        store, known, report.rebuild_reason = load_previous_index(db_folder, settings)
-    if report.rebuild_reason == "no index yet":
-        report.rebuild_reason = ""                 # a first build isn't a "rebuild"
+        known, report.rebuild_reason = previous_files(store, folder, settings)
+    if report.rebuild_reason:
+        store.clear()
 
     # 1. Fingerprint every file on disk and compare with the manifest.
-    on_disk = {path: file_hash(path) for path in find_files(data_folder)}
+    on_disk = {path: file_hash(path) for path in find_files(data_folder, only)}
     unchanged = {p for p, h in on_disk.items() if p in known and known[p]["hash"] == h}
     report.new = sorted(p for p in on_disk if p not in known)
     report.changed = sorted(p for p in on_disk if p in known and p not in unchanged)
@@ -243,37 +309,33 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
 
     # 4. Save the store first, the manifest last: if we crash in between, the
     #    old manifest makes the next sync redo this work (safe), never skip it.
-    if not report.nothing_changed or not (Path(db_folder) / "manifest.json").exists():
-        store.save(db_folder)
+    if not report.nothing_changed or not (folder / "manifest.json").exists():
+        store.save()
         manifest = {"settings": settings, "files": files}
-        tmp = Path(db_folder) / "manifest.tmp.json"
+        tmp = folder / "manifest.tmp.json"
         tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        os.replace(tmp, Path(db_folder) / "manifest.json")
+        os.replace(tmp, folder / "manifest.json")
 
     report.total_chunks = len(store)
     report.seconds = time.time() - start
     return store, report
 
 
-def build_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40):
+def build_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40, backend=None):
     """Rebuild the whole index from scratch (Steps 1-3), saved to disk."""
-    store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True)
+    store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True, backend=backend)
     return store
 
 
 if __name__ == "__main__":
-    # Try it:  python -m rag.vector_store            (sync: only new/changed files)
-    #          python -m rag.vector_store --rebuild  (everything from scratch)
-    import sys
-    store, report = sync_index(rebuild="--rebuild" in sys.argv)
+    # Try it:  python -m rag.vector_store                    (sync: only new/changed files)
+    #          python -m rag.vector_store --rebuild          (everything from scratch)
+    #          python -m rag.vector_store --db numpy         (pick the backend)
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--rebuild", action="store_true")
+    parser.add_argument("--db", choices=BACKENDS, help="vector database (default: RAG_VECTOR_DB or chroma)")
+    args = parser.parse_args()
+    store, report = sync_index(rebuild=args.rebuild, backend=args.db)
     print(report, "\n")
-    print(f"Indexed {len(store)} chunks -> vector_db/")
-    print(f"vectors array shape: {store.vectors.shape}   (rows = chunks, columns = numbers per embedding)\n")
-
-    # Prove that saving + loading gives back exactly the same data.
-    loaded = VectorStore.load()
-    print("Reloaded from disk:", len(loaded), "chunks,",
-          "vectors identical:", np.array_equal(store.vectors, loaded.vectors))
-    print("\nChunk 0 metadata:", loaded.metadata[0])
-    print("Chunk 0 text:    ", loaded.texts[0].replace("\n", " | "))
-    print("Chunk 0 vector:  ", np.round(loaded.vectors[0][:5], 3), "... (384 numbers)")
+    print(f"Backend: {backend_name(args.db)} | {len(store)} chunks in vector_db/{backend_name(args.db)}/")

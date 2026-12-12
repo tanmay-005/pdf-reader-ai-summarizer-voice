@@ -1,0 +1,14 @@
+# The FIXED set of documents the evaluation runs on (files in data/).
+# The evaluation indexes ONLY these, in its own index (vector_db/eval/),
+# so adding your own files to data/ never changes the scores.
+# Add a file here only together with questions about it in sample_questions.json.
+asteroid_belt.png
+iss_factsheet.pdf
+mars_rovers.pptx
+missions.json
+planets.csv
+solar_system.txt
+space_data.xlsx
+space_report.pdf
+sun.html
+telescopes.docx

@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-12. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Next is Phase 4.1 (a real vector database).
+**Last updated:** 2026-12-12. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1a (ChromaDB vector database) done; next is Phase 4.1b (Qdrant).
 
 ---
 
@@ -37,12 +37,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 13. Phase 2.2: Better PDF reading (columns, tables, headings)
 14. Phase 2.3: OCR for scanned PDFs and images
 15. Phase 2.4: Incremental indexing
-16. Problems we hit and how we fixed them
-17. Concept questions I asked
-18. How to run everything
-19. Commit history
-20. Roadmap (what's next)
-21. Appendix: full source code
+16. Phase 4.1a: A real vector database (ChromaDB)
+17. Problems we hit and how we fixed them
+18. Concept questions I asked
+19. How to run everything
+20. Commit history
+21. Roadmap (what's next)
+22. Appendix: full source code
 
 ---
 
@@ -69,7 +70,7 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | Word / Excel / PowerPoint / HTML | `python-docx`, `openpyxl`, `python-pptx`, `beautifulsoup4` (Phase 2.1) |
 | Embedding model | `sentence-transformers/all-MiniLM-L6-v2` via `sentence-transformers` **3.4.1** |
 | `transformers` | pinned at **4.44.2** (the old summarizer relies on it) |
-| Vector store | our own, built with **numpy** (saved to `vector_db/`) |
+| Vector store | **ChromaDB** 1.5.9 (default, Phase 4.1a) or our own **numpy** store; pick with `RAG_VECTOR_DB` |
 | LLM | **Google Gemini** via the `google-genai` SDK (3.9.0), default model `gemini-3.8-flash`, free tier |
 | API key | stored in `.env` (gitignored), read with `python-dotenv`. `.env.example` is the committed template. |
 
@@ -92,7 +93,8 @@ rag/
   loaders.py           Step 1: files -> Documents
   chunking.py          Step 2: Documents -> chunks
   embeddings.py        Step 3a: text -> vectors
-  vector_store.py      Step 3b: store vectors + texts + metadata, save/load; Phase 2.4 incremental sync
+  vector_store.py      Step 3b: numpy store, the shared store interface, Phase 2.4 incremental sync
+  chroma_store.py      Phase 4.1a: the same interface on ChromaDB
   retriever.py         Step 4: question -> top-k chunks
   generator.py         Step 5: chunks + question -> answer (Gemini)
   pipeline.py          ties it all together: interactive Q&A app
@@ -108,8 +110,13 @@ eval/
   results/phase2_2.json  retrieval scores on all 35 questions after Phase 2.2
   results/phase2_3.json  retrieval scores on all 40 questions after Phase 2.3
   results/phase2_4.json  retrieval scores after Phase 2.4 (unchanged: same chunks)
+  results/phase4_1_numpy.json / phase4_1_chroma.json  same questions on both backends (identical)
+  documents.txt        the FIXED sample documents the evaluation runs on
 vector_db/             generated index (gitignored, kept in sync automatically)
-  manifest.json        Phase 2.4: hash + chunk count of every indexed file, and the settings
+  chroma/              ChromaDB: chroma.sqlite3 + HNSW index folder + manifest.json
+  numpy/               numpy store: vectors.npy + chunks.json + manifest.json
+  eval/chroma/, eval/numpy/   the evaluation's own index (only eval/documents.txt files)
+                       (manifest.json = Phase 2.4: hash + chunk count per file, and the settings)
 .env                   my API key (gitignored, never committed)
 .env.example           template for .env
 ```
@@ -951,7 +958,84 @@ Nothing to remember: `python -m rag.pipeline` (and every eval script) syncs at s
 
 ---
 
-## 16. Problems we hit and how we fixed them
+## 16. Phase 4.1a: A real vector database (ChromaDB)
+
+**Files:** `rag/chroma_store.py` (new), `rag/vector_store.py` (one shared store interface, `backend_name`, `open_store`; each backend gets its own folder), `rag/retriever.py` (`search` asks the store), `rag/evaluation.py`, `rag/pipeline.py`, `requirements.txt` (`chromadb>=1.5`).
+
+### Why a real vector database?
+Our numpy store is a great teacher, but it **scores every chunk on every question** (exact, "brute force") and **rewrites its whole file on every save**. Real vector databases keep an **index** so a search only looks at a small part of the data, update single rows in place, and add filters, server mode, etc.
+
+### The plan we chose (and why, for interviews)
+**ChromaDB first** (simplest, the usual choice for prototypes), then **Qdrant in 4.1b** (production-style; built-in hybrid search for 4.2; same code on a folder, a Docker server or the cloud). Both behind **one interface**, compared with the same evaluation. We switch to Qdrant *right after* 4.1a, not at the end: a late switch would mean redoing hybrid search and risking breakage just before finishing.
+
+### One interface, several backends
+Every store has the same methods, so the rest of the pipeline doesn't care which one is underneath:
+```
+len(store)   add_documents(chunks)   keep_only_sources(set)   search_vector(q, k)
+all_metadata()   clear()   save()
+```
+Choose with an environment variable (default `chroma`):
+```powershell
+$env:RAG_VECTOR_DB="numpy"     # the hand-built store
+Remove-Item Env:RAG_VECTOR_DB  # back to the default (chroma)
+```
+Each backend has its own folder **and its own manifest**: `vector_db/chroma/`, `vector_db/numpy/`. The Phase 2.4 incremental sync works unchanged on both.
+
+### `rag/chroma_store.py`
+- `chromadb.PersistentClient(path=...)`: Chroma runs **inside our program** and saves to a folder (`chroma.sqlite3` + an HNSW index folder). No server. Telemetry switched off.
+- A **collection** (like a table) with `embedding_function=None` (we give it **our own** vectors, same model, so the comparison is fair) and `space: cosine` (its **distance = 1 − cosine similarity**, so `score = 1 − distance`).
+- `add_documents`: each row = **unique id** (random uuid) + vector + text + metadata, sent in batches.
+- `keep_only_sources`: `where={"source": {"$nin": [...]}}` = "source is NOT in this list" → delete those ids.
+- `search_vector`: `collection.query(query_embeddings=[q], n_results=k)`.
+- `save()` does nothing: Chroma writes every add/delete to disk straight away.
+
+**What the API probe found:** metadata values must be str/int/float/bool. **`None` is rejected** (an HTML page without `<title>` would crash) → `clean_metadata` leaves those keys out. **`$nin` with an empty list is rejected** → "keep nothing" takes all ids instead.
+
+### HNSW: how a vector database searches fast
+**Hierarchical Navigable Small World**: every vector is linked to a few near neighbours, in layers like a road map (motorways on top, local streets at the bottom). A search starts at the top, keeps stepping to whichever neighbour is closer to the question, and drops a layer when it can't get closer. It checks a few hundred vectors instead of all of them. The price: it's **approximate** (ANN = approximate nearest neighbours) and can occasionally miss the true best match.
+
+### Results
+**Same answers as numpy:** on all 40 questions, the top-5 chunks were **identical, in the same order**, largest score difference **0.000000**. Retrieval evaluation on the fixed documents: **95% hit rate, MRR 0.90 on both backends, no question changed rank vs Phase 2.3** (`eval/results/phase4_1_numpy.json`, `phase4_1_chroma.json`).
+
+The overall hit rate went **95% → 92%**, but **not because of Chroma** (numpy dropped exactly the same). My own new file `space_and_planets.txt` repeats facts from `solar_system.txt` and now ranks first, pushing the expected source down (q17 out of the top 4). Retrieval is right; the answer key just doesn't know the new file. Lesson: **keep the evaluation's documents fixed**, or every new file changes the score.
+
+### Fix: the evaluation runs on fixed documents
+- `eval/documents.txt` lists the 10 sample files the answer key is about (one name per line).
+- `load_eval_store()` (in `rag/evaluation.py`) builds a **separate index** from only those files: `vector_db/eval/<backend>/`, synced incrementally like the app's (`sync_index(..., only=documents)` → `find_files` skips everything else).
+- All three evaluation scripts use it. Your own files in `data/` stay in the **app's** index (`vector_db/chroma/`), but never reach the evaluation.
+- If a listed document is missing, the evaluation **stops with a clear message** instead of giving meaningless scores.
+- Result: back to **95% / MRR 0.90**, identical to Phase 2.3, on both backends.
+- Rule: add a file to `eval/documents.txt` only together with questions about it.
+
+**Speed: when does a vector database win?** (random "clustered" vectors, 200 searches each)
+
+| Chunks | numpy (exact) | Chroma (HNSW) | Chroma found the true top 4 |
+|---|---|---|---|
+| 43 (ours) | 0.005 ms | 1.1 ms | 100% |
+| 1,000 | 0.05 ms | 1.3 ms | 99.9% |
+| 10,000 | 0.46 ms | 1.3 ms | 100% |
+| 100,000 | **9.8 ms** | **1.4 ms** | 99.9% |
+
+- numpy time grows **with the number of chunks** (it looks at all of them); Chroma's stays about the same.
+- At our size Chroma is *slower* (fixed overhead per call). It wins somewhere past ~30,000 chunks (≈ a few hundred long documents).
+- Adding 100,000 vectors to Chroma took 30 s (building the graph); a search found the true best 4 in 99.9% of cases.
+
+### Limits / problems found
+- **Startup**: opening Chroma costs ~0.7 s, even when nothing changed (numpy: 0.0 s).
+- During benchmarking, **the computer's disk filled up** (my test databases + an almost-full disk), and one Chroma insert failed with `Error in compaction: Failed to apply logs to the hnsw segment writer`. 8 repeat runs after that, at two batch sizes, never failed again, so low disk space is the likely cause (not proven). Lesson: databases fail in confusing ways when the disk is full.
+- ChromaDB is a big install (48 packages: a web server, telemetry, Kubernetes client...). Checked with a dry run first; `pip check` clean, numpy and CUDA torch untouched.
+
+### Ideas to remember
+1. **A vector database = storage + an index (HNSW) + filters + updates in place.**
+2. **Exact vs approximate:** numpy checks everything; HNSW checks a few hundred and is right ~99.9% of the time.
+3. **Measure where the tool starts paying off:** Chroma is slower at 43 chunks and 7× faster at 100,000.
+4. **One interface, many backends:** swap the database without touching the pipeline, and compare them fairly.
+5. **Give the database your own embeddings** so changing the database never changes the vectors.
+6. **Keep evaluation data fixed** (`eval/documents.txt`), or a new file changes the score and looks like a regression. A test must always run on the same inputs.
+
+---
+
+## 17. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -980,10 +1064,14 @@ Nothing to remember: `python -m rag.pipeline` (and every eval script) syncs at s
 | OCR drops some spaces ("abreaksinceNovember2000") | Weakness of the bundled recognition model on small, noisy text | Not fixed: measured cost 0.84 → 0.66 similarity; the LLM still answers correctly |
 | New files in `data/` invisible until `vector_db/` was deleted by hand; then everything (incl. OCR) redone | The index was all-or-nothing | Phase 2.4: per-file SHA-256 manifest; only new/changed/deleted files processed |
 | Settings changes (chunk size, model) can't be seen by file hashes | Hashes only cover file content | Settings + `INDEX_VERSION` stored in the manifest; any difference → full rebuild |
+| Chroma rejects metadata `None` (HTML page without a title) and `$nin` with an empty list | Its rules for metadata and filters | `clean_metadata` drops `None` keys; "keep nothing" takes all ids |
+| Chroma is slower than numpy on our data (1.1 ms vs 0.005 ms) | Fixed overhead per call; HNSW only pays off on big collections | Measured: Chroma 7× faster at 100,000 chunks; numpy kept as an option |
+| Hit rate 95% → 92% after adding my own file | `space_and_planets.txt` repeats facts and outranks the expected source (both backends) | `eval/documents.txt` + a separate evaluation index: scores back to 95% / 0.90 |
+| Disk full during benchmarks; one Chroma insert failed ("Error in compaction") | Test databases + an almost-full disk | Deleted test data; 8 re-runs never failed again |
 
 ---
 
-## 17. Concept questions I asked
+## 18. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1009,7 +1097,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 18. How to run everything (PowerShell, from the project folder)
+## 19. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1031,11 +1119,14 @@ The index syncs with `data/` automatically on every start (Phase 2.4). By hand:
 ```powershell
 .\.venv\Scripts\python.exe -m rag.vector_store            # sync: only new/changed/deleted files
 .\.venv\Scripts\python.exe -m rag.vector_store --rebuild  # everything from scratch
+.\.venv\Scripts\python.exe -m rag.vector_store --db numpy # pick the backend for this command
+$env:RAG_VECTOR_DB="numpy"     # use the numpy store for everything in this PowerShell window
+Remove-Item Env:RAG_VECTOR_DB  # back to the default (chroma)
 ```
 
 ---
 
-## 19. Commit history (RAG part)
+## 20. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1052,14 +1143,15 @@ The index syncs with `data/` automatically on every start (Phase 2.4). By hand:
 | `c48e74e` | Read PDF columns, tables and headings in their real structure |
 | `0e0d8a3` | Mark document files as binary in Git |
 | `be05af2` | Read scanned PDFs and images with OCR |
+| `359490b` | Index only new, changed and deleted files |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 20. Roadmap (what's next)
+## 21. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). Next up: **Phase 4.1** (a real vector database).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1a** ✅ (ChromaDB). Next up: **Phase 4.1b** (Qdrant).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -1078,7 +1170,11 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 - 3.3 Compare chunk sizes using the evaluation
 
 **Phase 4: Better retrieval** (usually the biggest quality gains).
-- 4.1 Real vector database (ChromaDB or Qdrant): indexes, approximate nearest-neighbour search
+- 4.1 Real vector databases, two of them behind one shared interface (switch with a setting), compared with the evaluation:
+  - 4.1a ✅ **ChromaDB** first: the simpler, most common one for learning and prototypes. Same top-5 as numpy on all 40 questions; 7× faster than numpy at 100,000 chunks, slower at ours
+  - 4.1b **Qdrant** second: the production-style one (local folder → server/Docker → cloud with the same code; built-in hybrid search and rich filters, used in 4.2 and 4.5)
+  - Switch right after 4.1a (not at the end): Phase 4.2 onward runs on Qdrant, ChromaDB stays as a switchable option. A late switch would mean redoing hybrid search and risking breakage just before finishing
+  - Why both: to compare them on our own data and explain the trade-off ("Chroma to start, Qdrant when we needed hybrid search and production features")
 - 4.2 Hybrid search: BM25 keywords + embeddings (exact names, codes, IDs)
 - 4.3 Reranking: a cross-encoder re-sorts the top 20 down to the best 4
 - 4.4 Query rewriting: the LLM rephrases vague questions before searching
@@ -1107,7 +1203,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 21. Appendix: full source code
+## 22. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -2017,9 +2113,22 @@ same chunk. That alignment is the whole trick: find the best row in
 Phase 2.4 (bottom of this file) keeps it up to date INCREMENTALLY: only new or
 changed files are processed, and chunks of deleted files are removed.
 
-We build this from scratch with numpy so you can see what a vector database
-really does. Later we'll swap in a real one (Chroma / FAISS / Qdrant), which
-does the same job faster and with more features.
+We built this from scratch with numpy so you can see what a vector database
+really does. Phase 4.1 adds REAL vector databases (rag/chroma_store.py, later
+Qdrant) behind the same interface, so the rest of the pipeline doesn't care
+which one is used:
+
+    THE STORE INTERFACE (every backend has these)
+      len(store)                    how many chunks
+      store.add_documents(chunks)   embed + add
+      store.keep_only_sources(set)  delete chunks of all other files -> how many removed
+      store.search_vector(q, k)     k best (text, metadata, score), best first
+      store.all_metadata()          metadata of every chunk
+      store.clear()                 delete everything
+      store.save()                  make sure it's on disk
+
+Pick one with the RAG_VECTOR_DB environment variable: "chroma" (default) or
+"numpy". Each keeps its own folder: vector_db/chroma/, vector_db/numpy/.
 """
 
 import hashlib
@@ -2037,13 +2146,41 @@ from rag.loaders import LOADERS, load_file
 
 
 class VectorStore:
-    def __init__(self, dim=384):
-        self.vectors = np.zeros((0, dim), dtype=np.float32)  # 0 rows to start
+    """The hand-built numpy store (backend "numpy")."""
+
+    def __init__(self, folder=None, dim=384):
+        self.folder = Path(folder) if folder else None
+        self.dim = dim
+        self.clear()
+        if self.folder and (self.folder / "vectors.npy").exists():
+            self.vectors = np.load(self.folder / "vectors.npy")
+            records = json.loads((self.folder / "chunks.json").read_text(encoding="utf-8"))
+            self.texts = [r["text"] for r in records]
+            self.metadata = [r["metadata"] for r in records]
+
+    def clear(self):
+        self.vectors = np.zeros((0, self.dim), dtype=np.float32)  # 0 rows to start
         self.texts = []
         self.metadata = []
 
     def __len__(self):
         return len(self.texts)
+
+    def all_metadata(self):
+        return list(self.metadata)
+
+    def search_vector(self, q_vec, k):
+        """
+        Score EVERY chunk at once with one matrix multiplication:
+        (N x 384) @ (384,) -> (N,), one dot product per row. Vectors are
+        normalized, so each dot product IS the cosine similarity.
+        This is "exact" (brute-force) search: it looks at all N chunks.
+        """
+        if len(self) == 0:
+            return []
+        scores = self.vectors @ q_vec
+        top = np.argsort(scores)[::-1][:k]       # indices of the k highest, best first
+        return [(self.texts[i], self.metadata[i], float(scores[i])) for i in top]
 
     def add_documents(self, documents):
         """Embed a list of Documents (chunks) and append them to the store."""
@@ -2073,9 +2210,9 @@ class VectorStore:
     # vectors   -> vectors.npy   (numpy's fast binary format)
     # texts+meta -> chunks.json  (human-readable, open it and look!)
 
-    def save(self, folder="vector_db"):
-        folder = Path(folder)
-        folder.mkdir(exist_ok=True)
+    def save(self):
+        folder = self.folder
+        folder.mkdir(parents=True, exist_ok=True)
         records = [{"text": t, "metadata": m} for t, m in zip(self.texts, self.metadata)]
         # Write to a temporary file, then swap it in: a crash mid-write can
         # never leave a half-written file behind (os.replace is all-or-nothing).
@@ -2085,15 +2222,29 @@ class VectorStore:
         os.replace(folder / "vectors.tmp.npy", folder / "vectors.npy")
         os.replace(folder / "chunks.tmp.json", folder / "chunks.json")
 
-    @classmethod
-    def load(cls, folder="vector_db"):
-        folder = Path(folder)
-        store = cls()
-        store.vectors = np.load(folder / "vectors.npy")
-        records = json.loads((folder / "chunks.json").read_text(encoding="utf-8"))
-        store.texts = [r["text"] for r in records]
-        store.metadata = [r["metadata"] for r in records]
-        return store
+    def is_consistent(self):
+        return len(self.vectors) == len(self.texts) == len(self.metadata)
+
+
+# ---- choosing a backend (Phase 4.1) -----------------------------------------
+BACKENDS = ("chroma", "numpy")
+DEFAULT_BACKEND = "chroma"
+
+
+def backend_name(backend=None):
+    """The backend to use: the argument, else RAG_VECTOR_DB, else the default."""
+    name = (backend or os.environ.get("RAG_VECTOR_DB") or DEFAULT_BACKEND).lower()
+    if name not in BACKENDS:
+        raise ValueError(f"Unknown vector database {name!r}; choose one of {BACKENDS}")
+    return name
+
+
+def open_store(backend, folder):
+    """Open (or create) the store of the chosen backend in `folder`."""
+    if backend == "chroma":
+        from rag.chroma_store import ChromaStore   # imported only when used
+        return ChromaStore(folder)
+    return VectorStore(folder)
 
 
 # =============================================================================
@@ -2132,10 +2283,14 @@ def file_hash(path):
     return digest.hexdigest()
 
 
-def find_files(data_folder):
-    """Every supported file in the folder and sub-folders, as path strings."""
+def find_files(data_folder, only=None):
+    """
+    Every supported file in the folder and sub-folders, as path strings.
+    only: a set of file names to keep (e.g. the evaluation's fixed documents);
+    None = all files.
+    """
     return [str(p) for p in sorted(Path(data_folder).rglob("*"))
-            if p.is_file() and p.suffix.lower() in LOADERS]
+            if p.is_file() and p.suffix.lower() in LOADERS and (only is None or p.name in only)]
 
 
 def index_settings(chunk_size, overlap):
@@ -2175,46 +2330,53 @@ class SyncReport:
         return "\n".join(lines)
 
 
-def load_previous_index(db_folder, settings):
+def previous_files(store, folder, settings):
     """
-    The saved store + manifest, if they exist and were built with the same
-    settings. Otherwise an empty store and the reason we start from scratch.
+    What the manifest says is already indexed, if it can be trusted.
+    Returns (files, reason): reason is "" when we can sync incrementally,
+    otherwise why we must start from scratch.
     """
-    db = Path(db_folder)
-    manifest_path = db / "manifest.json"
-    if not (db / "vectors.npy").exists():
-        return VectorStore(), {}, "no index yet"
+    manifest_path = Path(folder) / "manifest.json"
     if not manifest_path.exists():
-        return VectorStore(), {}, "index has no manifest (built before Phase 2.4)"
+        return {}, ("index has no manifest" if len(store) else "")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     old = manifest.get("settings", {})
     if old != settings:
         diff = ", ".join(f"{k} {old.get(k)} -> {v}" for k, v in settings.items() if old.get(k) != v)
-        return VectorStore(), {}, f"settings changed ({diff})"
-    store = VectorStore.load(db)
-    if len(store.vectors) != len(store.texts):
-        return VectorStore(), {}, "index files out of step (interrupted save?)"
-    return store, manifest["files"], ""
+        return {}, f"settings changed ({diff})"
+    if hasattr(store, "is_consistent") and not store.is_consistent():
+        return {}, "index files out of step (interrupted save?)"
+    # A crash can leave EXTRA chunks (cleaned up by keep_only_sources), but
+    # never fewer than the manifest promises. Fewer = the store was damaged.
+    expected = sum(f["chunks"] for f in manifest["files"].values())
+    if len(store) < expected:
+        return {}, f"store has {len(store)} chunks but the manifest expects {expected}"
+    return manifest["files"], ""
 
 
-def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40, rebuild=False):
+def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40,
+               rebuild=False, backend=None, only=None):
     """
     Bring the index in line with the files in `data_folder`, doing as little
     work as possible. Returns (store, SyncReport).
+    The index lives in db_folder/<backend>/, e.g. vector_db/chroma/.
+    only: index just these file names (see find_files); others count as absent.
     """
     start = time.time()
     settings = index_settings(chunk_size, overlap)
     report = SyncReport()
+    folder = Path(db_folder) / backend_name(backend)
+    store = open_store(backend_name(backend), folder)
 
     if rebuild:
-        store, known, report.rebuild_reason = VectorStore(), {}, "requested (--rebuild)"
+        known, report.rebuild_reason = {}, "requested (--rebuild)"
     else:
-        store, known, report.rebuild_reason = load_previous_index(db_folder, settings)
-    if report.rebuild_reason == "no index yet":
-        report.rebuild_reason = ""                 # a first build isn't a "rebuild"
+        known, report.rebuild_reason = previous_files(store, folder, settings)
+    if report.rebuild_reason:
+        store.clear()
 
     # 1. Fingerprint every file on disk and compare with the manifest.
-    on_disk = {path: file_hash(path) for path in find_files(data_folder)}
+    on_disk = {path: file_hash(path) for path in find_files(data_folder, only)}
     unchanged = {p for p, h in on_disk.items() if p in known and known[p]["hash"] == h}
     report.new = sorted(p for p in on_disk if p not in known)
     report.changed = sorted(p for p in on_disk if p in known and p not in unchanged)
@@ -2242,40 +2404,156 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
 
     # 4. Save the store first, the manifest last: if we crash in between, the
     #    old manifest makes the next sync redo this work (safe), never skip it.
-    if not report.nothing_changed or not (Path(db_folder) / "manifest.json").exists():
-        store.save(db_folder)
+    if not report.nothing_changed or not (folder / "manifest.json").exists():
+        store.save()
         manifest = {"settings": settings, "files": files}
-        tmp = Path(db_folder) / "manifest.tmp.json"
+        tmp = folder / "manifest.tmp.json"
         tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        os.replace(tmp, Path(db_folder) / "manifest.json")
+        os.replace(tmp, folder / "manifest.json")
 
     report.total_chunks = len(store)
     report.seconds = time.time() - start
     return store, report
 
 
-def build_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40):
+def build_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40, backend=None):
     """Rebuild the whole index from scratch (Steps 1-3), saved to disk."""
-    store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True)
+    store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True, backend=backend)
     return store
 
 
 if __name__ == "__main__":
-    # Try it:  python -m rag.vector_store            (sync: only new/changed files)
-    #          python -m rag.vector_store --rebuild  (everything from scratch)
-    import sys
-    store, report = sync_index(rebuild="--rebuild" in sys.argv)
+    # Try it:  python -m rag.vector_store                    (sync: only new/changed files)
+    #          python -m rag.vector_store --rebuild          (everything from scratch)
+    #          python -m rag.vector_store --db numpy         (pick the backend)
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--rebuild", action="store_true")
+    parser.add_argument("--db", choices=BACKENDS, help="vector database (default: RAG_VECTOR_DB or chroma)")
+    args = parser.parse_args()
+    store, report = sync_index(rebuild=args.rebuild, backend=args.db)
     print(report, "\n")
-    print(f"Indexed {len(store)} chunks -> vector_db/")
-    print(f"vectors array shape: {store.vectors.shape}   (rows = chunks, columns = numbers per embedding)\n")
+    print(f"Backend: {backend_name(args.db)} | {len(store)} chunks in vector_db/{backend_name(args.db)}/")
+```
 
-    # Prove that saving + loading gives back exactly the same data.
-    loaded = VectorStore.load()
-    print("Reloaded from disk:", len(loaded), "chunks,",
-          "vectors identical:", np.array_equal(store.vectors, loaded.vectors))
-    print("\nChunk 0 metadata:", loaded.metadata[0])
-    print("Chunk 0 text:    ", loaded.texts[0].replace("\n", " | "))
-    print("Chunk 0 vector:  ", np.round(loaded.vectors[0][:5], 3), "... (384 numbers)")
+### `rag/chroma_store.py`
+
+```python
+"""
+PHASE 4.1a: A REAL VECTOR DATABASE, ChromaDB
+============================================
+
+Same job as our numpy VectorStore (rag/vector_store.py), same interface, but
+a real database does the storing and searching:
+
+    numpy VectorStore                     ChromaDB
+    -----------------                     --------
+    vectors.npy + chunks.json             chroma.sqlite3 + an HNSW index folder
+    rewrites EVERY file on each save      adds / deletes single rows in place
+    search: score ALL N chunks            search: walk an HNSW graph, visiting a
+      (exact, slows down as N grows)        small part of it (approximate, stays
+                                            fast with millions of chunks)
+    delete: rebuild 3 lists with a mask   delete: "where source is not in [...]"
+
+HNSW (Hierarchical Navigable Small World) in one picture: every vector is
+linked to a few of its nearest neighbours, in layers like a road map
+(motorways on top, local streets at the bottom). A search starts at the top,
+keeps stepping to whichever neighbour is closer to the question, and drops a
+layer when it can't get closer. It checks a few hundred vectors instead of
+all of them. The price: it is APPROXIMATE, it can (rarely) miss the true best
+match. For our 40 chunks it finds exactly the same results as numpy.
+
+We still make the embeddings ourselves (same model as always) and give them
+to Chroma, so both backends hold identical vectors and can be compared fairly.
+"""
+
+import uuid
+from pathlib import Path
+
+from rag.embeddings import embed_texts
+
+COLLECTION = "chunks"
+
+
+def clean_metadata(metadata):
+    """
+    Chroma stores metadata values that are str, int, float or bool (no None,
+    and the dict can't be empty). Our loaders sometimes write None (e.g. an
+    HTML page with no <title>), so those keys are left out. Leaving a key out
+    is what format_source already expects ("if key in metadata").
+    """
+    return {k: v if isinstance(v, (str, int, float, bool)) else str(v)
+            for k, v in metadata.items() if v is not None}
+
+
+class ChromaStore:
+    """ChromaDB backend ("chroma"), stored on disk in `folder`."""
+
+    def __init__(self, folder):
+        import chromadb                                  # imported only when used
+        from chromadb.config import Settings
+
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        # PersistentClient = Chroma running INSIDE our program, saving to a
+        # folder (no server). Telemetry off: don't send usage data anywhere.
+        self.client = chromadb.PersistentClient(
+            path=str(folder), settings=Settings(anonymized_telemetry=False))
+        self.collection = self._open_collection()
+
+    def _open_collection(self):
+        # A "collection" is like a table. embedding_function=None: we give it
+        # our own vectors. space "cosine": its distance = 1 - cosine similarity.
+        return self.client.get_or_create_collection(
+            COLLECTION, embedding_function=None, configuration={"hnsw": {"space": "cosine"}})
+
+    def __len__(self):
+        return self.collection.count()
+
+    def clear(self):
+        self.client.delete_collection(COLLECTION)
+        self.collection = self._open_collection()
+
+    def add_documents(self, documents):
+        """Embed the chunks and add them as rows: id + vector + text + metadata."""
+        if not documents:
+            return
+        texts = [d.text for d in documents]
+        vectors = embed_texts(texts)
+        batch = self.client.get_max_batch_size()           # Chroma's limit per call (~5,000)
+        for i in range(0, len(texts), batch):
+            self.collection.add(
+                ids=[uuid.uuid4().hex for _ in texts[i:i + batch]],   # every row needs a unique id
+                embeddings=vectors[i:i + batch],
+                documents=texts[i:i + batch],
+                metadatas=[clean_metadata(d.metadata) for d in documents[i:i + batch]],
+            )
+
+    def keep_only_sources(self, sources):
+        """Delete chunks of every file NOT in `sources`; returns how many were deleted."""
+        # Chroma refuses "$nin" with an empty list, so "keep nothing" = take every id.
+        where = {"source": {"$nin": sorted(sources)}} if sources else None
+        ids = self.collection.get(where=where, include=[])["ids"]
+        batch = self.client.get_max_batch_size()
+        for i in range(0, len(ids), batch):
+            self.collection.delete(ids=ids[i:i + batch])
+        return len(ids)
+
+    def search_vector(self, q_vec, k):
+        """The k nearest chunks via the HNSW index, best first, as (text, metadata, score)."""
+        if len(self) == 0:
+            return []
+        result = self.collection.query(query_embeddings=[q_vec], n_results=k,
+                                       include=["documents", "metadatas", "distances"])
+        # One question in -> lists of lists; [0] = the answers for our one question.
+        return [(text, meta, 1.0 - dist)            # cosine distance -> similarity score
+                for text, meta, dist in zip(result["documents"][0], result["metadatas"][0],
+                                            result["distances"][0])]
+
+    def all_metadata(self):
+        return self.collection.get(include=["metadatas"])["metadatas"]
+
+    def save(self):
+        """Nothing to do: Chroma writes every add/delete to disk straight away."""
 ```
 
 ### `rag/retriever.py`
@@ -2304,8 +2582,6 @@ This is the "R" in RAG: Retrieval.
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
-
 from rag.embeddings import embed_query
 from rag.vector_store import sync_index
 
@@ -2329,37 +2605,28 @@ def search(store, question, k=3, min_score=0.0):
     # 1. Turn the question into a vector with the SAME model used for the chunks.
     q_vec = embed_query(question)                    # shape (384,)
 
-    # 2. Score every chunk at once with one matrix multiplication.
-    #    (N x 384) @ (384,)  ->  (N,)   i.e. one dot product per row.
-    #    Vectors are normalized, so each dot product IS the cosine similarity.
-    scores = store.vectors @ q_vec
+    # 2. Ask the store for the k nearest chunks, best first. HOW it finds them
+    #    depends on the backend: numpy scores every chunk with one matrix
+    #    multiplication; ChromaDB walks its HNSW index (Phase 4.1).
+    hits = store.search_vector(q_vec, min(k, len(store)))
 
-    # 3. Indices of the k highest scores, best first.
-    #    argsort sorts low -> high, [::-1] flips it to high -> low.
-    k = min(k, len(store))
-    top_indices = np.argsort(scores)[::-1][:k]
-
-    # 4. Use each index to look up the text and metadata (the "aligned lists"
-    #    trick from Step 3) and drop weak matches.
+    # 3. Drop weak matches.
     results = []
-    for i in top_indices:
-        if scores[i] < min_score:
+    for text, metadata, score in hits:
+        if score < min_score:
             break  # sorted best-first, so everything after this is lower too
-        results.append(SearchResult(
-            text=store.texts[i],
-            metadata=store.metadata[i],
-            score=float(scores[i]),
-        ))
+        results.append(SearchResult(text=text, metadata=metadata, score=score))
     return results
 
 
-def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True):
+def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True, backend=None):
     """
     Load the index, first syncing it with the files in data/ (Phase 2.4):
     new and changed files are indexed, deleted ones removed, unchanged ones
     cost only a quick fingerprint check. No more deleting vector_db/ by hand.
+    backend: "chroma" or "numpy" (default: RAG_VECTOR_DB, else chroma).
     """
-    store, report = sync_index(data_folder, db_folder)
+    store, report = sync_index(data_folder, db_folder, backend=backend)
     if verbose and not report.nothing_changed:
         print(report)
     return store
@@ -2581,10 +2848,13 @@ Run it:   python -m rag.pipeline
 Then type questions about the files in data/. Type 'exit' to quit.
 Each start syncs the index with data/ (Phase 2.4): new and changed files are
 indexed, deleted files removed, unchanged files skipped. Nothing to delete by hand.
+The index lives in ChromaDB (Phase 4.1a); for the hand-built numpy store run
+  $env:RAG_VECTOR_DB="numpy"   first (PowerShell).
 """
 
 from rag.generator import generate_answer
 from rag.retriever import format_source, load_or_build_store, search
+from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
 MIN_SCORE = 0.3   # ignore chunks less similar than this (see Step 4)
@@ -2600,7 +2870,7 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE):
 def main():
     print("Loading index...")
     store = load_or_build_store()
-    print(f"Ready: {len(store)} chunks indexed. Ask a question (or 'exit').\n")
+    print(f"Ready: {len(store)} chunks indexed in {backend_name()}. Ask a question (or 'exit').\n")
 
     while True:
         question = input("You: ").strip()
@@ -2670,13 +2940,46 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from rag.retriever import format_source, load_or_build_store
+from rag.retriever import format_source
+from rag.vector_store import sync_index
 
 CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope"}
 MATCH_RULES = {"any", "all", "none"}
 REQUIRED_FIELDS = ("id", "category", "question", "answer", "sources", "match")
 
 DEFAULT_EVAL_FILE = "eval/sample_questions.json"
+
+# The evaluation's FIXED documents and its own index. If the evaluation used
+# everything in data/, every file you add would change the scores (Phase 4.1a:
+# a new file repeating facts dropped the hit rate 95% -> 92%, which looked like
+# a regression but wasn't). A test must always run on the same inputs.
+EVAL_DOCUMENTS_FILE = "eval/documents.txt"
+EVAL_DB_FOLDER = "vector_db/eval"
+
+
+def load_eval_documents(path=EVAL_DOCUMENTS_FILE):
+    """The file names listed in eval/documents.txt (blank lines and # comments skipped)."""
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    return {line.strip() for line in lines if line.strip() and not line.startswith("#")}
+
+
+def load_eval_store(data_folder="data", backend=None, verbose=True):
+    """
+    The index the evaluation runs on: ONLY the files in eval/documents.txt,
+    kept in vector_db/eval/<backend>/ (separate from the app's index, and
+    synced incrementally like it). Stops with a clear message if one of the
+    documents is missing, because then the scores would mean nothing.
+    """
+    documents = load_eval_documents()
+    found = {Path(p).name for p in Path(data_folder).rglob("*") if p.is_file()}
+    missing = sorted(documents - found)
+    if missing:
+        raise SystemExit(f"Evaluation documents missing from {data_folder}/: {', '.join(missing)}\n"
+                         f"Restore them (git checkout {data_folder}) or re-run scripts/make_sample_docs.py.")
+    store, report = sync_index(data_folder, EVAL_DB_FOLDER, backend=backend, only=documents)
+    if verbose and not report.nothing_changed:
+        print(f"[evaluation index] {report}")
+    return store
 
 
 def load_eval_set(path=DEFAULT_EVAL_FILE):
@@ -2695,7 +2998,7 @@ def validate_eval_set(eval_set, store):
     for a mistake in the test.
     """
     problems = []
-    known_sources = {format_source(m) for m in store.metadata}  # e.g. "planets.csv, row 4"
+    known_sources = {format_source(m) for m in store.all_metadata()}  # e.g. "planets.csv, row 4"
     seen_ids = set()
 
     for item in eval_set:
@@ -2735,17 +3038,18 @@ def validate_eval_set(eval_set, store):
 
 if __name__ == "__main__":
     # Try it:  python -m rag.evaluation
-    store = load_or_build_store()
+    store = load_eval_store()
     eval_set = load_eval_set()
 
-    print(f"Loaded {len(eval_set)} test questions from {DEFAULT_EVAL_FILE}\n")
+    print(f"Loaded {len(eval_set)} test questions from {DEFAULT_EVAL_FILE}")
+    print(f"Evaluated on {len(load_eval_documents())} fixed documents from {EVAL_DOCUMENTS_FILE}\n")
 
     print("Questions per category:")
     for category, count in sorted(Counter(q["category"] for q in eval_set).items()):
         print(f"  {category:<13} {count}")
 
     print("\nSources the index knows about (what 'sources' may contain):")
-    for source in sorted({format_source(m) for m in store.metadata}):
+    for source in sorted({format_source(m) for m in store.all_metadata()}):
         print(f"  {source}")
 
     problems = validate_eval_set(eval_set, store)
@@ -2802,9 +3106,9 @@ import argparse
 import json
 from pathlib import Path
 
-from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, validate_eval_set
+from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, load_eval_store, validate_eval_set
 from rag.pipeline import MIN_SCORE, TOP_K
-from rag.retriever import format_source, load_or_build_store, search
+from rag.retriever import format_source, search
 
 RESULTS_FOLDER = "eval/results"
 
@@ -2948,7 +3252,7 @@ if __name__ == "__main__":
     parser.add_argument("--save", metavar="NAME", help=f"also save results to {RESULTS_FOLDER}/NAME.json")
     args = parser.parse_args()
 
-    store = load_or_build_store()
+    store = load_eval_store()   # fixed documents only (eval/documents.txt)
     eval_set = load_eval_set()
 
     problems = validate_eval_set(eval_set, store)
@@ -3029,10 +3333,10 @@ from google.genai import errors, types
 from pydantic import BaseModel
 
 from rag.eval_retrieval import RESULTS_FOLDER, score_question
-from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, validate_eval_set
+from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, load_eval_store, validate_eval_set
 from rag.generator import DEFAULT_MODEL, NOT_FOUND_ANSWER, format_sources, get_client
 from rag.pipeline import MIN_SCORE, TOP_K, ask
-from rag.retriever import format_source, load_or_build_store, search
+from rag.retriever import format_source, search
 
 POINTS = {"correct": 1.0, "partial": 0.5, "incorrect": 0.0}
 
@@ -3263,7 +3567,7 @@ if __name__ == "__main__":
         os.environ["GEMINI_MODEL"] = args.model   # generate_answer() and judge() both read this
     print(f"Model: {current_model()}")
 
-    store = load_or_build_store()
+    store = load_eval_store()   # fixed documents only (eval/documents.txt)
     eval_set = load_eval_set()
     problems = validate_eval_set(eval_set, store)
     if problems:
@@ -3581,6 +3885,25 @@ if __name__ == "__main__":
     make_scans()
     print("Created telescopes.docx, space_data.xlsx, mars_rovers.pptx, sun.html, space_report.pdf, "
           "iss_factsheet.pdf and asteroid_belt.png in data/")
+```
+
+### `eval/documents.txt`
+
+```text
+# The FIXED set of documents the evaluation runs on (files in data/).
+# The evaluation indexes ONLY these, in its own index (vector_db/eval/),
+# so adding your own files to data/ never changes the scores.
+# Add a file here only together with questions about it in sample_questions.json.
+asteroid_belt.png
+iss_factsheet.pdf
+mars_rovers.pptx
+missions.json
+planets.csv
+solar_system.txt
+space_data.xlsx
+space_report.pdf
+sun.html
+telescopes.docx
 ```
 
 ### `eval/sample_questions.json`
@@ -3928,6 +4251,7 @@ python-pptx>=1.0      # PowerPoint .pptx loader
 beautifulsoup4>=4.12  # HTML loader
 reportlab>=4.0        # only for scripts/make_sample_docs.py (creates the sample PDF)
 rapidocr-onnxruntime>=1.4  # OCR for scanned PDFs and images (Phase 2.3); runs on onnxruntime, no PyTorch
+chromadb>=1.5         # vector database (Phase 4.1a); pick with RAG_VECTOR_DB=chroma|numpy
 
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.14.0
