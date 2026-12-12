@@ -19,9 +19,9 @@ Phase 2.4 (bottom of this file) keeps it up to date INCREMENTALLY: only new or
 changed files are processed, and chunks of deleted files are removed.
 
 We built this from scratch with numpy so you can see what a vector database
-really does. Phase 4.1 adds REAL vector databases (rag/chroma_store.py, later
-Qdrant) behind the same interface, so the rest of the pipeline doesn't care
-which one is used:
+really does. Phase 4.1 adds REAL vector databases (rag/chroma_store.py,
+rag/qdrant_store.py) behind the same interface, so the rest of the pipeline
+doesn't care which one is used:
 
     THE STORE INTERFACE (every backend has these)
       len(store)                    how many chunks
@@ -32,8 +32,8 @@ which one is used:
       store.clear()                 delete everything
       store.save()                  make sure it's on disk
 
-Pick one with the RAG_VECTOR_DB environment variable: "chroma" (default) or
-"numpy". Each keeps its own folder: vector_db/chroma/, vector_db/numpy/.
+Pick one with the RAG_VECTOR_DB environment variable: "qdrant" (default),
+"chroma" or "numpy". Each keeps its own folder: vector_db/qdrant/, ...
 """
 
 import hashlib
@@ -132,8 +132,8 @@ class VectorStore:
 
 
 # ---- choosing a backend (Phase 4.1) -----------------------------------------
-BACKENDS = ("chroma", "numpy")
-DEFAULT_BACKEND = "chroma"
+BACKENDS = ("chroma", "qdrant", "numpy")
+DEFAULT_BACKEND = "qdrant"     # Phase 4.1b: Qdrant from here on; Chroma and numpy stay switchable
 
 
 def backend_name(backend=None):
@@ -144,11 +144,26 @@ def backend_name(backend=None):
     return name
 
 
+def index_folder_name(backend):
+    """
+    The folder (and so the manifest) for this backend. A Qdrant SERVER
+    (QDRANT_URL set) gets its own, "qdrant_server": if the local folder and the
+    server shared one manifest, switching between them could leave the
+    manifest describing the other one's contents.
+    """
+    if backend == "qdrant" and os.environ.get("QDRANT_URL"):
+        return "qdrant_server"
+    return backend
+
+
 def open_store(backend, folder):
     """Open (or create) the store of the chosen backend in `folder`."""
     if backend == "chroma":
         from rag.chroma_store import ChromaStore   # imported only when used
         return ChromaStore(folder)
+    if backend == "qdrant":
+        from rag.qdrant_store import QdrantStore
+        return QdrantStore(folder)
     return VectorStore(folder)
 
 
@@ -270,7 +285,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
     start = time.time()
     settings = index_settings(chunk_size, overlap)
     report = SyncReport()
-    folder = Path(db_folder) / backend_name(backend)
+    folder = Path(db_folder) / index_folder_name(backend_name(backend))
     store = open_store(backend_name(backend), folder)
 
     if rebuild:
@@ -311,6 +326,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
     #    old manifest makes the next sync redo this work (safe), never skip it.
     if not report.nothing_changed or not (folder / "manifest.json").exists():
         store.save()
+        folder.mkdir(parents=True, exist_ok=True)   # a server backend never creates it
         manifest = {"settings": settings, "files": files}
         tmp = folder / "manifest.tmp.json"
         tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -334,8 +350,10 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--rebuild", action="store_true")
-    parser.add_argument("--db", choices=BACKENDS, help="vector database (default: RAG_VECTOR_DB or chroma)")
+    parser.add_argument("--db", choices=BACKENDS, help=f"vector database (default: RAG_VECTOR_DB or {DEFAULT_BACKEND})")
     args = parser.parse_args()
     store, report = sync_index(rebuild=args.rebuild, backend=args.db)
     print(report, "\n")
-    print(f"Backend: {backend_name(args.db)} | {len(store)} chunks in vector_db/{backend_name(args.db)}/")
+    where = os.environ.get("QDRANT_URL") if backend_name(args.db) == "qdrant" else None
+    print(f"Backend: {backend_name(args.db)} | {len(store)} chunks | "
+          f"{'server ' + where if where else 'folder vector_db/' + index_folder_name(backend_name(args.db))}")

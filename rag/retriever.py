@@ -63,7 +63,7 @@ def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True,
     Load the index, first syncing it with the files in data/ (Phase 2.4):
     new and changed files are indexed, deleted ones removed, unchanged ones
     cost only a quick fingerprint check. No more deleting vector_db/ by hand.
-    backend: "chroma" or "numpy" (default: RAG_VECTOR_DB, else chroma).
+    backend: "qdrant", "chroma" or "numpy" (default: RAG_VECTOR_DB, else qdrant).
     """
     store, report = sync_index(data_folder, db_folder, backend=backend)
     if verbose and not report.nothing_changed:

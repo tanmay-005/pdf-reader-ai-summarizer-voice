@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-12. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1a (ChromaDB vector database) done; next is Phase 4.1b (Qdrant).
+**Last updated:** 2026-12-12. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Next is Phase 4.2 (hybrid search).
 
 ---
 
@@ -38,12 +38,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 14. Phase 2.3: OCR for scanned PDFs and images
 15. Phase 2.4: Incremental indexing
 16. Phase 4.1a: A real vector database (ChromaDB)
-17. Problems we hit and how we fixed them
-18. Concept questions I asked
-19. How to run everything
-20. Commit history
-21. Roadmap (what's next)
-22. Appendix: full source code
+17. Phase 4.1b: Qdrant, local and in Docker
+18. Problems we hit and how we fixed them
+19. Concept questions I asked
+20. How to run everything
+21. Commit history
+22. Roadmap (what's next)
+23. Appendix: full source code
 
 ---
 
@@ -70,7 +71,8 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | Word / Excel / PowerPoint / HTML | `python-docx`, `openpyxl`, `python-pptx`, `beautifulsoup4` (Phase 2.1) |
 | Embedding model | `sentence-transformers/all-MiniLM-L6-v2` via `sentence-transformers` **3.4.1** |
 | `transformers` | pinned at **4.44.2** (the old summarizer relies on it) |
-| Vector store | **ChromaDB** 1.5.9 (default, Phase 4.1a) or our own **numpy** store; pick with `RAG_VECTOR_DB` |
+| Vector store | **Qdrant** (`qdrant-client` 1.20.1; default, Phase 4.1b; local folder or a Docker server via `QDRANT_URL`), **ChromaDB** 1.5.9 (4.1a) or our own **numpy** store; pick with `RAG_VECTOR_DB` |
+| Containers | **Docker Desktop** (image `qdrant/qdrant` 1.20.3, Phase 4.1b) |
 | LLM | **Google Gemini** via the `google-genai` SDK (3.9.0), default model `gemini-3.8-flash`, free tier |
 | API key | stored in `.env` (gitignored), read with `python-dotenv`. `.env.example` is the committed template. |
 
@@ -95,6 +97,7 @@ rag/
   embeddings.py        Step 3a: text -> vectors
   vector_store.py      Step 3b: numpy store, the shared store interface, Phase 2.4 incremental sync
   chroma_store.py      Phase 4.1a: the same interface on ChromaDB
+  qdrant_store.py      Phase 4.1b: the same interface on Qdrant (folder or server)
   retriever.py         Step 4: question -> top-k chunks
   generator.py         Step 5: chunks + question -> answer (Gemini)
   pipeline.py          ties it all together: interactive Q&A app
@@ -111,11 +114,14 @@ eval/
   results/phase2_3.json  retrieval scores on all 40 questions after Phase 2.3
   results/phase2_4.json  retrieval scores after Phase 2.4 (unchanged: same chunks)
   results/phase4_1_numpy.json / phase4_1_chroma.json  same questions on both backends (identical)
+  results/phase4_1_qdrant.json / phase4_1_qdrant_server.json  Qdrant local and server (identical)
   documents.txt        the FIXED sample documents the evaluation runs on
 vector_db/             generated index (gitignored, kept in sync automatically)
+  qdrant/              Qdrant local mode (the default): storage.sqlite + collection + manifest.json
+  qdrant_server/       only manifest.json: the data lives in the Qdrant server (Docker)
   chroma/              ChromaDB: chroma.sqlite3 + HNSW index folder + manifest.json
   numpy/               numpy store: vectors.npy + chunks.json + manifest.json
-  eval/chroma/, eval/numpy/   the evaluation's own index (only eval/documents.txt files)
+  eval/qdrant/, eval/chroma/, ...   the evaluation's own index (only eval/documents.txt files)
                        (manifest.json = Phase 2.4: hash + chunk count per file, and the settings)
 .env                   my API key (gitignored, never committed)
 .env.example           template for .env
@@ -1035,7 +1041,83 @@ The overall hit rate went **95% → 92%**, but **not because of Chroma** (numpy 
 
 ---
 
-## 17. Problems we hit and how we fixed them
+## 17. Phase 4.1b: The production-style vector database (Qdrant), local and in Docker
+
+**Files:** `rag/qdrant_store.py` (new), `rag/vector_store.py` (backend `"qdrant"`, now the **default**; `index_folder_name`; the manifest folder is always created), `rag/pipeline.py`, `rag/retriever.py` (docs), `requirements.txt` (`qdrant-client>=1.20`). Docker: image `qdrant/qdrant` (286 MB, on D:), container `rag-qdrant`, volume `rag-qdrant-data`.
+
+### Why Qdrant after Chroma (the interview answer)
+"I started with ChromaDB because it's the simplest to set up. I moved to Qdrant because the **same code** runs on a local folder, a Docker server or the cloud (only the connection line changes); a point can hold **several vectors** (an embedding + a keyword vector), which is how hybrid search works (Phase 4.2); and it has rich payload filters (Phase 4.5). Both sit behind one interface, and I compared them on my evaluation set."
+
+### Words Qdrant uses
+| Qdrant | Meaning | Chroma / ours |
+|---|---|---|
+| collection | a table of points | collection / the store |
+| point | one row: id + vector + payload | one chunk |
+| payload | any JSON attached to a point: here `{"text": ..., "metadata": {...}}` | document + metadata |
+
+### `rag/qdrant_store.py`
+- **Three places, same code:** `QdrantClient(path="vector_db/qdrant")` (local mode, a folder), or with `QDRANT_URL` set, `QdrantClient(url="http://127.0.0.1:6333")` (a server), or a cloud URL + `QDRANT_API_KEY`.
+- `Distance.COSINE`: Qdrant returns the **cosine similarity itself** as the score (no `1 − distance` like Chroma).
+- Payload keeps metadata **as-is, including `None`** (Chroma rejected it).
+- `keep_only_sources`: a **filter** `must_not: metadata.source in [...]` → count, then delete by filter. An empty list is fine here.
+- `all_metadata`: read page by page with **scroll** (1,000 at a time), so huge collections never have to fit in one reply.
+- **One client per folder** (`get_client` shares them): local mode refuses a second client on the same folder ("Storage folder ... is already accessed").
+- `close_clients` runs at exit; otherwise Python printed "Exception ignored ... shutting down".
+- **One collection per index folder** (`collection_name`): `vector_db-qdrant`, `vector_db-eval-qdrant`. On a server, all indexes live side by side, so the app's and the evaluation's must not share a name.
+
+### Changes in `rag/vector_store.py`
+- Default backend is now **`qdrant`** (Chroma and numpy stay one setting away).
+- `index_folder_name`: a Qdrant **server** gets its own manifest folder, `vector_db/qdrant_server/`. If the local folder and the server shared one manifest, switching between them could leave it describing the other one's contents (stale results nobody would notice).
+- **Bug found by the server test:** with a server, nothing created the local folder for the manifest → `FileNotFoundError`. Fix: `folder.mkdir(...)` before writing the manifest. The safety rules worked: the chunks uploaded without a manifest were rebuilt on the next run ("index has no manifest").
+
+### Results
+- **Same answers everywhere:** numpy, Chroma, Qdrant local and the Qdrant server return **identical top-5 chunks in the same order** on all 40 questions (score difference 0.000000). Evaluation: **95% hit rate, MRR 0.90** for all four (`eval/results/phase4_1_qdrant.json`, `phase4_1_qdrant_server.json`).
+- **All 11 sync tests pass** on numpy, Chroma, Qdrant local and the Qdrant server.
+
+**Speed at scale** (same clustered test vectors as Chroma; ms per search; "recall" = found the true top 4):
+
+| Chunks | numpy (exact) | Chroma (HNSW, in-process) | Qdrant **local** | Qdrant **server** (Docker) |
+|---|---|---|---|---|
+| 1,000 | 0.05 | 1.3 | 1.5 | 9.3 |
+| 10,000 | 0.35 | 1.3 | 13 | 17 |
+| 100,000 | 6–9 | **1.4** | **143** | **7.7** |
+| recall | 100% | 99.9% | 100% | 100% |
+| upload 100,000 | — | 30 s | 226 s | 74 s |
+
+What this means:
+- **Qdrant local mode is brute force** (it checks every point, in plain Python). It grows with N and is the slowest of all at 100,000; Qdrant itself warns that local mode isn't meant for more than 20,000 points. It's for development and tests.
+- **The Qdrant server stays flat** (~8–17 ms whatever the size) with 100% recall. Most of that time is the **network round trip** (HTTP request → Docker Desktop → container → back): even 1,000 points cost 9 ms. The search itself is tiny.
+- **Chroma is fastest here** because it runs inside our program (no network). Comparing an in-process library with a server isn't apples to apples: a server pays per request, but can be shared by many apps, run on its own machine, and scale out.
+- Lesson: **"which database is faster" depends on how it's deployed.** Measure your own setup.
+
+### Docker basics used here
+```powershell
+docker pull qdrant/qdrant:latest                     # download the image (286 MB)
+docker run -d --name rag-qdrant -p 127.0.0.1:6333:6333 -v rag-qdrant-data:/qdrant/storage qdrant/qdrant:latest
+$env:QDRANT_URL="http://127.0.0.1:6333"             # our code now talks to the server
+Remove-Item Env:QDRANT_URL                           # back to the local folder
+docker stop rag-qdrant                               # stop (data stays in the volume)
+docker start rag-qdrant                              # start it again later
+```
+- **image** = the packaged program; **container** = a running copy of it; **volume** = storage that survives the container being stopped or deleted.
+- `-p 127.0.0.1:6333:6333`: reachable **only from this computer** (not the network). The dashboard is at http://127.0.0.1:6333/dashboard while it runs.
+- Docker's data lives on **D:** (`D:\DockerData\...`), so it doesn't fill C:.
+
+### Limits
+- The server costs one network round trip per question (~8 ms here). gRPC (`prefer_grpc=True`, port 6334) is usually faster than HTTP; not tried.
+- Switching between local and server builds a separate index for each (correct, but the first switch re-embeds everything).
+- The server has no API key here; fine for 127.0.0.1, required before exposing it anywhere (Phase 8).
+
+### Ideas to remember
+1. **Same code, three deployments:** folder → Docker server → cloud, by changing one URL.
+2. **Local mode ≠ production mode:** Qdrant local is brute force; the HNSW index lives in the server.
+3. **In-process vs server:** no network cost vs shareable and scalable. Speed comparisons must say how each was deployed.
+4. **Every index needs its own manifest and its own collection name**, or they silently overwrite each other.
+5. **Test the deployment you'll actually use:** the server test found a bug the local tests never could.
+
+---
+
+## 18. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1068,10 +1150,15 @@ The overall hit rate went **95% → 92%**, but **not because of Chroma** (numpy 
 | Chroma is slower than numpy on our data (1.1 ms vs 0.005 ms) | Fixed overhead per call; HNSW only pays off on big collections | Measured: Chroma 7× faster at 100,000 chunks; numpy kept as an option |
 | Hit rate 95% → 92% after adding my own file | `space_and_planets.txt` repeats facts and outranks the expected source (both backends) | `eval/documents.txt` + a separate evaluation index: scores back to 95% / 0.90 |
 | Disk full during benchmarks; one Chroma insert failed ("Error in compaction") | Test databases + an almost-full disk | Deleted test data; 8 re-runs never failed again |
+| Qdrant local mode: "Storage folder is already accessed by another instance" | Local mode allows one client per folder | `get_client` shares one client per folder |
+| "Exception ignored ... Python is likely shutting down" at exit | Qdrant closed itself too late during shutdown | `close_clients` registered with `atexit` |
+| Qdrant local 143 ms per search at 100,000 chunks (slowest of all) | Local mode is brute force, for development only | Use the Docker server for big data: flat ~8 ms, 100% recall |
+| `FileNotFoundError` for `manifest.tmp.json` with the Qdrant server | Nothing created the local manifest folder for a server backend | `folder.mkdir(...)` before writing the manifest |
+| Local Qdrant and the server could share one manifest | Same backend name, different storage | `index_folder_name`: server → `vector_db/qdrant_server/`; one collection per folder |
 
 ---
 
-## 18. Concept questions I asked
+## 19. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1097,7 +1184,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 19. How to run everything (PowerShell, from the project folder)
+## 20. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1120,13 +1207,17 @@ The index syncs with `data/` automatically on every start (Phase 2.4). By hand:
 .\.venv\Scripts\python.exe -m rag.vector_store            # sync: only new/changed/deleted files
 .\.venv\Scripts\python.exe -m rag.vector_store --rebuild  # everything from scratch
 .\.venv\Scripts\python.exe -m rag.vector_store --db numpy # pick the backend for this command
-$env:RAG_VECTOR_DB="numpy"     # use the numpy store for everything in this PowerShell window
-Remove-Item Env:RAG_VECTOR_DB  # back to the default (chroma)
+$env:RAG_VECTOR_DB="chroma"    # use ChromaDB (or "numpy") for everything in this PowerShell window
+Remove-Item Env:RAG_VECTOR_DB  # back to the default (qdrant)
+docker start rag-qdrant        # Phase 4.1b: start the Qdrant server (Docker Desktop must be running)
+$env:QDRANT_URL="http://127.0.0.1:6333"   # use the server instead of the local folder
+Remove-Item Env:QDRANT_URL     # back to the local folder
+docker stop rag-qdrant         # stop the server (its data stays in the volume)
 ```
 
 ---
 
-## 20. Commit history (RAG part)
+## 21. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1144,14 +1235,15 @@ Remove-Item Env:RAG_VECTOR_DB  # back to the default (chroma)
 | `0e0d8a3` | Mark document files as binary in Git |
 | `be05af2` | Read scanned PDFs and images with OCR |
 | `359490b` | Index only new, changed and deleted files |
+| `299e0ca` | Store vectors in ChromaDB and evaluate on fixed documents |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 21. Roadmap (what's next)
+## 22. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1a** ✅ (ChromaDB). Next up: **Phase 4.1b** (Qdrant).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant). Next up: **Phase 4.2** (hybrid search, on Qdrant).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -1172,7 +1264,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 **Phase 4: Better retrieval** (usually the biggest quality gains).
 - 4.1 Real vector databases, two of them behind one shared interface (switch with a setting), compared with the evaluation:
   - 4.1a ✅ **ChromaDB** first: the simpler, most common one for learning and prototypes. Same top-5 as numpy on all 40 questions; 7× faster than numpy at 100,000 chunks, slower at ours
-  - 4.1b **Qdrant** second: the production-style one (local folder → server/Docker → cloud with the same code; built-in hybrid search and rich filters, used in 4.2 and 4.5)
+  - 4.1b ✅ **Qdrant** second (now the default; tested locally and as a Docker server; same 95% / 0.90): the production-style one (local folder → server/Docker → cloud with the same code; built-in hybrid search and rich filters, used in 4.2 and 4.5)
   - Switch right after 4.1a (not at the end): Phase 4.2 onward runs on Qdrant, ChromaDB stays as a switchable option. A late switch would mean redoing hybrid search and risking breakage just before finishing
   - Why both: to compare them on our own data and explain the trade-off ("Chroma to start, Qdrant when we needed hybrid search and production features")
 - 4.2 Hybrid search: BM25 keywords + embeddings (exact names, codes, IDs)
@@ -1203,7 +1295,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 22. Appendix: full source code
+## 23. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -2114,9 +2206,9 @@ Phase 2.4 (bottom of this file) keeps it up to date INCREMENTALLY: only new or
 changed files are processed, and chunks of deleted files are removed.
 
 We built this from scratch with numpy so you can see what a vector database
-really does. Phase 4.1 adds REAL vector databases (rag/chroma_store.py, later
-Qdrant) behind the same interface, so the rest of the pipeline doesn't care
-which one is used:
+really does. Phase 4.1 adds REAL vector databases (rag/chroma_store.py,
+rag/qdrant_store.py) behind the same interface, so the rest of the pipeline
+doesn't care which one is used:
 
     THE STORE INTERFACE (every backend has these)
       len(store)                    how many chunks
@@ -2127,8 +2219,8 @@ which one is used:
       store.clear()                 delete everything
       store.save()                  make sure it's on disk
 
-Pick one with the RAG_VECTOR_DB environment variable: "chroma" (default) or
-"numpy". Each keeps its own folder: vector_db/chroma/, vector_db/numpy/.
+Pick one with the RAG_VECTOR_DB environment variable: "qdrant" (default),
+"chroma" or "numpy". Each keeps its own folder: vector_db/qdrant/, ...
 """
 
 import hashlib
@@ -2227,8 +2319,8 @@ class VectorStore:
 
 
 # ---- choosing a backend (Phase 4.1) -----------------------------------------
-BACKENDS = ("chroma", "numpy")
-DEFAULT_BACKEND = "chroma"
+BACKENDS = ("chroma", "qdrant", "numpy")
+DEFAULT_BACKEND = "qdrant"     # Phase 4.1b: Qdrant from here on; Chroma and numpy stay switchable
 
 
 def backend_name(backend=None):
@@ -2239,11 +2331,26 @@ def backend_name(backend=None):
     return name
 
 
+def index_folder_name(backend):
+    """
+    The folder (and so the manifest) for this backend. A Qdrant SERVER
+    (QDRANT_URL set) gets its own, "qdrant_server": if the local folder and the
+    server shared one manifest, switching between them could leave the
+    manifest describing the other one's contents.
+    """
+    if backend == "qdrant" and os.environ.get("QDRANT_URL"):
+        return "qdrant_server"
+    return backend
+
+
 def open_store(backend, folder):
     """Open (or create) the store of the chosen backend in `folder`."""
     if backend == "chroma":
         from rag.chroma_store import ChromaStore   # imported only when used
         return ChromaStore(folder)
+    if backend == "qdrant":
+        from rag.qdrant_store import QdrantStore
+        return QdrantStore(folder)
     return VectorStore(folder)
 
 
@@ -2365,7 +2472,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
     start = time.time()
     settings = index_settings(chunk_size, overlap)
     report = SyncReport()
-    folder = Path(db_folder) / backend_name(backend)
+    folder = Path(db_folder) / index_folder_name(backend_name(backend))
     store = open_store(backend_name(backend), folder)
 
     if rebuild:
@@ -2406,6 +2513,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
     #    old manifest makes the next sync redo this work (safe), never skip it.
     if not report.nothing_changed or not (folder / "manifest.json").exists():
         store.save()
+        folder.mkdir(parents=True, exist_ok=True)   # a server backend never creates it
         manifest = {"settings": settings, "files": files}
         tmp = folder / "manifest.tmp.json"
         tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -2429,11 +2537,13 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--rebuild", action="store_true")
-    parser.add_argument("--db", choices=BACKENDS, help="vector database (default: RAG_VECTOR_DB or chroma)")
+    parser.add_argument("--db", choices=BACKENDS, help=f"vector database (default: RAG_VECTOR_DB or {DEFAULT_BACKEND})")
     args = parser.parse_args()
     store, report = sync_index(rebuild=args.rebuild, backend=args.db)
     print(report, "\n")
-    print(f"Backend: {backend_name(args.db)} | {len(store)} chunks in vector_db/{backend_name(args.db)}/")
+    where = os.environ.get("QDRANT_URL") if backend_name(args.db) == "qdrant" else None
+    print(f"Backend: {backend_name(args.db)} | {len(store)} chunks | "
+          f"{'server ' + where if where else 'folder vector_db/' + index_folder_name(backend_name(args.db))}")
 ```
 
 ### `rag/chroma_store.py`
@@ -2556,6 +2666,148 @@ class ChromaStore:
         """Nothing to do: Chroma writes every add/delete to disk straight away."""
 ```
 
+### `rag/qdrant_store.py`
+
+```python
+"""
+PHASE 4.1b: THE PRODUCTION-STYLE VECTOR DATABASE, Qdrant
+========================================================
+
+Same interface as the numpy store and ChromaStore, so the pipeline doesn't
+change. Why Qdrant after Chroma (see the notes, section 16-17):
+  - the SAME code runs in three places; only the connection line changes:
+        QdrantClient(path="vector_db/qdrant")      local mode: inside our program, a folder
+        QdrantClient(url="http://localhost:6333")  a Qdrant server (e.g. in Docker)
+        QdrantClient(url="https://...cloud.qdrant.io", api_key=...)   Qdrant Cloud
+  - each point can hold SEVERAL vectors (e.g. an embedding + a keyword
+    vector), which is how Phase 4.2 hybrid search will work
+  - rich filters on the payload (Phase 4.5: "search only in report.pdf")
+
+Words Qdrant uses:
+  collection   a table of points (like Chroma's collection)
+  point        one row: id + vector + payload
+  payload      any JSON we attach to a point: here {"text": ..., "metadata": {...}}
+
+IMPORTANT, measured in Phase 4.1b: LOCAL mode (a folder) is meant for
+development. It searches by brute force, like our numpy store. The fast HNSW
+index runs in the Qdrant SERVER. Set QDRANT_URL to use a server, e.g.
+  docker run -p 6333:6333 qdrant/qdrant      then   $env:QDRANT_URL="http://localhost:6333"
+"""
+
+import atexit
+import os
+import uuid
+from pathlib import Path
+
+from rag.embeddings import embed_texts
+
+DIMENSIONS = 384             # all-MiniLM-L6-v2 vectors
+BATCH = 256                  # points per upload request
+
+# Local mode allows only ONE client per folder (a second one fails with
+# "Storage folder ... is already accessed"), so we share one per folder.
+_clients = {}
+
+
+def collection_name(folder):
+    """
+    One collection per index folder: vector_db/qdrant -> "vector_db-qdrant",
+    vector_db/eval/qdrant -> "vector_db-eval-qdrant". On a SERVER all indexes
+    live side by side, so the app's and the evaluation's must not share a name.
+    """
+    parts = [p for p in Path(folder).parts if p not in ("\\", "/") and not p.endswith(":\\")][-3:]
+    return "-".join("".join(c if c.isalnum() or c in "_-" else "_" for c in p) for p in parts)
+
+
+def get_client(folder):
+    from qdrant_client import QdrantClient        # imported only when used
+    url = os.environ.get("QDRANT_URL")
+    key = url or str(Path(folder).resolve())
+    if key not in _clients:
+        if url:
+            _clients[key] = QdrantClient(url=url, api_key=os.environ.get("QDRANT_API_KEY"))
+        else:
+            Path(folder).mkdir(parents=True, exist_ok=True)
+            _clients[key] = QdrantClient(path=str(folder))
+    return _clients[key]
+
+
+@atexit.register
+def close_clients():
+    """Close connections while Python is still fully running (closing them
+    during shutdown prints an 'Exception ignored ... shutting down' error)."""
+    for client in _clients.values():
+        client.close()
+    _clients.clear()
+
+
+class QdrantStore:
+    """Qdrant backend ("qdrant"): local folder by default, a server if QDRANT_URL is set."""
+
+    def __init__(self, folder):
+        from qdrant_client import models
+        self.models = models
+        self.client = get_client(folder)
+        self.name = collection_name(folder)
+        if not self.client.collection_exists(self.name):
+            self._create()
+
+    def _create(self):
+        # COSINE: Qdrant returns the cosine similarity itself as the score
+        # (higher = closer), the same number our numpy store computes.
+        self.client.create_collection(self.name, vectors_config=self.models.VectorParams(
+            size=DIMENSIONS, distance=self.models.Distance.COSINE))
+
+    def __len__(self):
+        return self.client.count(self.name, exact=True).count
+
+    def clear(self):
+        self.client.delete_collection(self.name)
+        self._create()
+
+    def add_documents(self, documents):
+        """Embed the chunks and upload them as points: id + vector + payload."""
+        if not documents:
+            return
+        vectors = embed_texts([d.text for d in documents])
+        points = [self.models.PointStruct(id=uuid.uuid4().hex, vector=vec.tolist(),
+                                          payload={"text": d.text, "metadata": d.metadata})
+                  for d, vec in zip(documents, vectors)]
+        for i in range(0, len(points), BATCH):
+            self.client.upsert(self.name, points=points[i:i + BATCH])
+
+    def keep_only_sources(self, sources):
+        """Delete points whose metadata.source is NOT in `sources`; returns how many."""
+        m = self.models
+        # A filter: "must NOT have metadata.source equal to any of these".
+        # (Unlike Chroma, an empty list is fine: then nothing matches, so all are deleted.)
+        doomed = m.Filter(must_not=[m.FieldCondition(key="metadata.source",
+                                                     match=m.MatchAny(any=sorted(sources)))])
+        removed = self.client.count(self.name, count_filter=doomed, exact=True).count
+        if removed:
+            self.client.delete(self.name, points_selector=m.FilterSelector(filter=doomed))
+        return removed
+
+    def search_vector(self, q_vec, k):
+        """The k nearest points, best first, as (text, metadata, score)."""
+        hits = self.client.query_points(self.name, query=q_vec.tolist(), limit=k,
+                                        with_payload=True).points
+        return [(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
+
+    def all_metadata(self):
+        """Every point's metadata, read page by page ("scroll") so huge collections fit."""
+        metadata, offset = [], None
+        while True:
+            points, offset = self.client.scroll(self.name, limit=1000, offset=offset,
+                                                with_payload=["metadata"], with_vectors=False)
+            metadata += [p.payload["metadata"] for p in points]
+            if offset is None:
+                return metadata
+
+    def save(self):
+        """Nothing to do: Qdrant stores every upsert/delete straight away."""
+```
+
 ### `rag/retriever.py`
 
 ```python
@@ -2624,7 +2876,7 @@ def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True,
     Load the index, first syncing it with the files in data/ (Phase 2.4):
     new and changed files are indexed, deleted ones removed, unchanged ones
     cost only a quick fingerprint check. No more deleting vector_db/ by hand.
-    backend: "chroma" or "numpy" (default: RAG_VECTOR_DB, else chroma).
+    backend: "qdrant", "chroma" or "numpy" (default: RAG_VECTOR_DB, else qdrant).
     """
     store, report = sync_index(data_folder, db_folder, backend=backend)
     if verbose and not report.nothing_changed:
@@ -2848,8 +3100,8 @@ Run it:   python -m rag.pipeline
 Then type questions about the files in data/. Type 'exit' to quit.
 Each start syncs the index with data/ (Phase 2.4): new and changed files are
 indexed, deleted files removed, unchanged files skipped. Nothing to delete by hand.
-The index lives in ChromaDB (Phase 4.1a); for the hand-built numpy store run
-  $env:RAG_VECTOR_DB="numpy"   first (PowerShell).
+The index lives in Qdrant (Phase 4.1b). To use ChromaDB or the hand-built numpy
+store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
 """
 
 from rag.generator import generate_answer
@@ -4251,7 +4503,8 @@ python-pptx>=1.0      # PowerPoint .pptx loader
 beautifulsoup4>=4.12  # HTML loader
 reportlab>=4.0        # only for scripts/make_sample_docs.py (creates the sample PDF)
 rapidocr-onnxruntime>=1.4  # OCR for scanned PDFs and images (Phase 2.3); runs on onnxruntime, no PyTorch
-chromadb>=1.5         # vector database (Phase 4.1a); pick with RAG_VECTOR_DB=chroma|numpy
+chromadb>=1.5         # vector database (Phase 4.1a); pick with RAG_VECTOR_DB=qdrant|chroma|numpy
+qdrant-client>=1.20   # vector database, the default (Phase 4.1b); QDRANT_URL to use a server
 
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.14.0

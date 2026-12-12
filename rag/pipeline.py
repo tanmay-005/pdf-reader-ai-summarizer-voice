@@ -14,8 +14,8 @@ Run it:   python -m rag.pipeline
 Then type questions about the files in data/. Type 'exit' to quit.
 Each start syncs the index with data/ (Phase 2.4): new and changed files are
 indexed, deleted files removed, unchanged files skipped. Nothing to delete by hand.
-The index lives in ChromaDB (Phase 4.1a); for the hand-built numpy store run
-  $env:RAG_VECTOR_DB="numpy"   first (PowerShell).
+The index lives in Qdrant (Phase 4.1b). To use ChromaDB or the hand-built numpy
+store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
 """
 
 from rag.generator import generate_answer
