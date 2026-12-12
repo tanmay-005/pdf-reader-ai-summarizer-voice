@@ -97,8 +97,11 @@ class ChromaStore:
             self.collection.delete(ids=ids[i:i + batch])
         return len(ids)
 
-    def search_vector(self, q_vec, k):
-        """The k nearest chunks via the HNSW index, best first, as (text, metadata, score)."""
+    def search_vector(self, q_vec, k, query_text=None):
+        """
+        The k nearest chunks via the HNSW index, best first, as (text, metadata, score).
+        query_text is ignored: hybrid search (Phase 4.2) is built on Qdrant only.
+        """
         if len(self) == 0:
             return []
         result = self.collection.query(query_embeddings=[q_vec], n_results=k,

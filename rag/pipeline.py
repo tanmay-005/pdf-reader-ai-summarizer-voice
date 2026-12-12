@@ -20,6 +20,7 @@ store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
 
 from rag.generator import generate_answer
 from rag.retriever import format_source, load_or_build_store, search
+from rag.qdrant_store import search_mode
 from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
@@ -36,7 +37,9 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE):
 def main():
     print("Loading index...")
     store = load_or_build_store()
-    print(f"Ready: {len(store)} chunks indexed in {backend_name()}. Ask a question (or 'exit').\n")
+    search = search_mode() if backend_name() == "qdrant" else "dense"
+    print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search). "
+          f"Ask a question (or 'exit').\n")
 
     while True:
         question = input("You: ").strip()

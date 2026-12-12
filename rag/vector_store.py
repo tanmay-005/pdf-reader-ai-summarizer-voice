@@ -27,7 +27,9 @@ doesn't care which one is used:
       len(store)                    how many chunks
       store.add_documents(chunks)   embed + add
       store.keep_only_sources(set)  delete chunks of all other files -> how many removed
-      store.search_vector(q, k)     k best (text, metadata, score), best first
+      store.search_vector(q, k, query_text)   k best (text, metadata, score), best first
+                                    (query_text: the question's words, used by
+                                    Qdrant hybrid search, Phase 4.2; others ignore it)
       store.all_metadata()          metadata of every chunk
       store.clear()                 delete everything
       store.save()                  make sure it's on disk
@@ -74,8 +76,10 @@ class VectorStore:
     def all_metadata(self):
         return list(self.metadata)
 
-    def search_vector(self, q_vec, k):
+    def search_vector(self, q_vec, k, query_text=None):
         """
+        query_text is ignored here: the numpy store has no keyword search (Phase 4.2
+        hybrid search is Qdrant only).
         Score EVERY chunk at once with one matrix multiplication:
         (N x 384) @ (384,) -> (N,), one dot product per row. Vectors are
         normalized, so each dot product IS the cosine similarity.
@@ -185,7 +189,7 @@ def open_store(backend, folder):
 # Bump this when loaders or chunking change the TEXT they produce: file hashes
 # can't see code changes, so the version is part of the settings (any settings
 # change = rebuild everything).
-INDEX_VERSION = 1
+INDEX_VERSION = 2   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
 
 
 def file_hash(path):

@@ -44,18 +44,17 @@ def search(store, question, k=3, min_score=0.0):
     # 1. Turn the question into a vector with the SAME model used for the chunks.
     q_vec = embed_query(question)                    # shape (384,)
 
-    # 2. Ask the store for the k nearest chunks, best first. HOW it finds them
+    # 2. Ask the store for the k best chunks, best first. HOW it finds them
     #    depends on the backend: numpy scores every chunk with one matrix
-    #    multiplication; ChromaDB walks its HNSW index (Phase 4.1).
-    hits = store.search_vector(q_vec, min(k, len(store)))
+    #    multiplication; ChromaDB walks its HNSW index (Phase 4.1); Qdrant
+    #    also uses the question's exact WORDS (hybrid search, Phase 4.2).
+    hits = store.search_vector(q_vec, min(k, len(store)), query_text=question)
 
-    # 3. Drop weak matches.
-    results = []
-    for text, metadata, score in hits:
-        if score < min_score:
-            break  # sorted best-first, so everything after this is lower too
-        results.append(SearchResult(text=text, metadata=metadata, score=score))
-    return results
+    # 3. Drop weak matches (score = cosine similarity to the question).
+    #    Not "stop at the first weak one": in hybrid search the order comes from
+    #    RRF, so a weak chunk can sit above a stronger one.
+    return [SearchResult(text=text, metadata=metadata, score=score)
+            for text, metadata, score in hits if score >= min_score]
 
 
 def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True, backend=None):

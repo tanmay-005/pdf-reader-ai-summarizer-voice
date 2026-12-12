@@ -9,8 +9,17 @@ change. Why Qdrant after Chroma (see the notes, section 16-17):
         QdrantClient(url="http://localhost:6333")  a Qdrant server (e.g. in Docker)
         QdrantClient(url="https://...cloud.qdrant.io", api_key=...)   Qdrant Cloud
   - each point can hold SEVERAL vectors (e.g. an embedding + a keyword
-    vector), which is how Phase 4.2 hybrid search will work
+    vector), which is how Phase 4.2 hybrid search works (below)
   - rich filters on the payload (Phase 4.5: "search only in report.pdf")
+
+PHASE 4.2, HYBRID SEARCH: every point has TWO vectors:
+    "dense"     the embedding (384 numbers, meaning)
+    "keywords"  a sparse BM25 vector (exact words, IDs, codes; rag/keywords.py)
+A search runs both, then MERGES ("fuses") the two lists into one. A chunk
+near the top of EITHER list rises; one near the top of BOTH wins. The two
+scores are on different scales (cosine 0-1 vs BM25 0-10+), so they can't
+simply be added: see fusion_mode() for the two methods (DBSF, RRF).
+Set RAG_SEARCH=dense to switch the keyword part off.
 
 Words Qdrant uses:
   collection   a table of points (like Chroma's collection)
@@ -28,10 +37,41 @@ import os
 import uuid
 from pathlib import Path
 
+import numpy as np
+
 from rag.embeddings import embed_texts
+from rag.keywords import bm25_document_vector, bm25_query_vector
 
 DIMENSIONS = 384             # all-MiniLM-L6-v2 vectors
 BATCH = 256                  # points per upload request
+DENSE, KEYWORDS = "dense", "keywords"    # the names of the two vectors in every point
+PREFETCH = 20                # candidates taken from EACH list before merging
+
+
+def search_mode():
+    """'hybrid' (default) or 'dense', from the RAG_SEARCH environment variable."""
+    mode = os.environ.get("RAG_SEARCH", "hybrid").lower()
+    if mode not in ("hybrid", "dense"):
+        raise ValueError(f"RAG_SEARCH must be 'hybrid' or 'dense', not {mode!r}")
+    return mode
+
+
+def fusion_mode():
+    """
+    How the dense and keyword lists are merged, from RAG_FUSION:
+      "dbsf" (default)  Distribution-Based Score Fusion: each list's scores are
+                        rescaled to the same range (using their mean and spread),
+                        then added. HOW MUCH better a chunk scored still counts.
+      "rrf"             Reciprocal Rank Fusion: 1/(k + rank) from each list.
+                        Only the ORDER counts.
+    Measured on our 46 questions (Phase 4.2): DBSF MRR 0.93, RRF 0.89, dense
+    only 0.81. With RRF, weak keyword matches pushed some good dense matches
+    (paraphrased questions) down one place.
+    """
+    mode = os.environ.get("RAG_FUSION", "dbsf").lower()
+    if mode not in ("dbsf", "rrf"):
+        raise ValueError(f"RAG_FUSION must be 'dbsf' or 'rrf', not {mode!r}")
+    return mode
 
 # Local mode allows only ONE client per folder (a second one fails with
 # "Storage folder ... is already accessed"), so we share one per folder.
@@ -82,10 +122,15 @@ class QdrantStore:
             self._create()
 
     def _create(self):
-        # COSINE: Qdrant returns the cosine similarity itself as the score
-        # (higher = closer), the same number our numpy store computes.
-        self.client.create_collection(self.name, vectors_config=self.models.VectorParams(
-            size=DIMENSIONS, distance=self.models.Distance.COSINE))
+        # Two NAMED vectors per point. COSINE: Qdrant returns the cosine
+        # similarity itself as the dense score. Modifier.IDF: Qdrant multiplies
+        # each keyword weight by its IDF (rare words count more), computed over
+        # the whole collection, so it stays right as files come and go.
+        m = self.models
+        self.client.create_collection(
+            self.name,
+            vectors_config={DENSE: m.VectorParams(size=DIMENSIONS, distance=m.Distance.COSINE)},
+            sparse_vectors_config={KEYWORDS: m.SparseVectorParams(modifier=m.Modifier.IDF)})
 
     def __len__(self):
         return self.client.count(self.name, exact=True).count
@@ -98,10 +143,16 @@ class QdrantStore:
         """Embed the chunks and upload them as points: id + vector + payload."""
         if not documents:
             return
+        m = self.models
         vectors = embed_texts([d.text for d in documents])
-        points = [self.models.PointStruct(id=uuid.uuid4().hex, vector=vec.tolist(),
-                                          payload={"text": d.text, "metadata": d.metadata})
-                  for d, vec in zip(documents, vectors)]
+        points = []
+        for d, vec in zip(documents, vectors):
+            indices, values = bm25_document_vector(d.text)
+            points.append(m.PointStruct(
+                id=uuid.uuid4().hex,
+                vector={DENSE: vec.tolist(),
+                        KEYWORDS: m.SparseVector(indices=indices, values=values)},
+                payload={"text": d.text, "metadata": d.metadata}))
         for i in range(0, len(points), BATCH):
             self.client.upsert(self.name, points=points[i:i + BATCH])
 
@@ -117,11 +168,38 @@ class QdrantStore:
             self.client.delete(self.name, points_selector=m.FilterSelector(filter=doomed))
         return removed
 
-    def search_vector(self, q_vec, k):
-        """The k nearest points, best first, as (text, metadata, score)."""
-        hits = self.client.query_points(self.name, query=q_vec.tolist(), limit=k,
-                                        with_payload=True).points
-        return [(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
+    def search_vector(self, q_vec, k, query_text=None):
+        """
+        The k best points, best first, as (text, metadata, score).
+        With the question text (and RAG_SEARCH not "dense"): HYBRID search,
+        the dense and keyword lists fused into one order. Otherwise dense only.
+
+        The score returned is ALWAYS the dense cosine similarity, also in
+        hybrid mode: fused scores only rank chunks against each other, so
+        MIN_SCORE ("is this chunk about the question at all?") keeps working.
+        So in hybrid mode the ORDER comes from fusion and the scores may not
+        be sorted.
+        """
+        m = self.models
+        if query_text is None or search_mode() == "dense":
+            hits = self.client.query_points(self.name, query=q_vec.tolist(), using=DENSE,
+                                            limit=k, with_payload=True).points
+            return [(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
+
+        indices, values = bm25_query_vector(query_text)
+        prefetch = [m.Prefetch(query=q_vec.tolist(), using=DENSE, limit=max(PREFETCH, k))]
+        if indices:   # a question with only stopwords has no keywords
+            prefetch.append(m.Prefetch(query=m.SparseVector(indices=indices, values=values),
+                                       using=KEYWORDS, limit=max(PREFETCH, k)))
+        fusion = m.Fusion.RRF if fusion_mode() == "rrf" else m.Fusion.DBSF
+        hits = self.client.query_points(self.name, prefetch=prefetch,
+                                        query=m.FusionQuery(fusion=fusion), limit=k,
+                                        with_payload=True, with_vectors=[DENSE]).points
+        # Qdrant stores cosine vectors normalized, and q_vec is normalized, so
+        # the dot product is the cosine similarity.
+        return [(h.payload["text"], h.payload["metadata"],
+                 float(np.dot(np.asarray(h.vector[DENSE], dtype=np.float32), q_vec)))
+                for h in hits]
 
     def all_metadata(self):
         """Every point's metadata, read page by page ("scroll") so huge collections fit."""

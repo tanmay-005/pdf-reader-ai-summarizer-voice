@@ -7,6 +7,7 @@ iss_factsheet.pdf
 mars_rovers.pptx
 missions.json
 planets.csv
+probe_catalog.csv
 solar_system.txt
 space_data.xlsx
 space_report.pdf

@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-12. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Next is Phase 4.2 (hybrid search).
+**Last updated:** 2026-12-12. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Next is Phase 4.3 (reranking).
 
 ---
 
@@ -39,12 +39,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 15. Phase 2.4: Incremental indexing
 16. Phase 4.1a: A real vector database (ChromaDB)
 17. Phase 4.1b: Qdrant, local and in Docker
-18. Problems we hit and how we fixed them
-19. Concept questions I asked
-20. How to run everything
-21. Commit history
-22. Roadmap (what's next)
-23. Appendix: full source code
+18. Phase 4.2: Hybrid search (keywords + embeddings)
+19. Problems we hit and how we fixed them
+20. Concept questions I asked
+21. How to run everything
+22. Commit history
+23. Roadmap (what's next)
+24. Appendix: full source code
 
 ---
 
@@ -72,6 +73,7 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | Embedding model | `sentence-transformers/all-MiniLM-L6-v2` via `sentence-transformers` **3.4.1** |
 | `transformers` | pinned at **4.44.2** (the old summarizer relies on it) |
 | Vector store | **Qdrant** (`qdrant-client` 1.20.1; default, Phase 4.1b; local folder or a Docker server via `QDRANT_URL`), **ChromaDB** 1.5.9 (4.1a) or our own **numpy** store; pick with `RAG_VECTOR_DB` |
+| Search | **Hybrid** (Phase 4.2): dense embeddings + our own BM25 keyword vectors (`rag/keywords.py`), fused with DBSF in Qdrant; `RAG_SEARCH`, `RAG_FUSION` |
 | Containers | **Docker Desktop** (image `qdrant/qdrant` 1.20.3, Phase 4.1b) |
 | LLM | **Google Gemini** via the `google-genai` SDK (3.9.0), default model `gemini-3.8-flash`, free tier |
 | API key | stored in `.env` (gitignored), read with `python-dotenv`. `.env.example` is the committed template. |
@@ -89,6 +91,7 @@ data/                  sample documents (test data)
   space_report.pdf     PDF: title, two-column page with headings, ruled table (Phase 2.2)
   iss_factsheet.pdf    SCANNED PDF: the page is only a picture (Phase 2.3)
   asteroid_belt.png    image of a fact card (Phase 2.3)
+  probe_catalog.csv    FICTIONAL catalogue of 40 probes with exact IDs/codes (Phase 4.2)
 scripts/
   make_sample_docs.py  creates the Phase 2.1-2.3 sample files (.docx .xlsx .pptx .html .pdf, scans)
 rag/
@@ -97,7 +100,8 @@ rag/
   embeddings.py        Step 3a: text -> vectors
   vector_store.py      Step 3b: numpy store, the shared store interface, Phase 2.4 incremental sync
   chroma_store.py      Phase 4.1a: the same interface on ChromaDB
-  qdrant_store.py      Phase 4.1b: the same interface on Qdrant (folder or server)
+  qdrant_store.py      Phase 4.1b: the same interface on Qdrant (folder or server); 4.2 hybrid search
+  keywords.py          Phase 4.2: tokenizer + BM25 keyword (sparse) vectors
   retriever.py         Step 4: question -> top-k chunks
   generator.py         Step 5: chunks + question -> answer (Gemini)
   pipeline.py          ties it all together: interactive Q&A app
@@ -106,7 +110,7 @@ rag/
   eval_retrieval.py    Phase 1.2: score retrieval (hit rate, MRR, recall)
   eval_answers.py      Phase 1.3: grade final answers with an LLM judge
 eval/
-  sample_questions.json  40 test questions with expected answers and sources (q21-q30 Phase 2.1, q31-q35 Phase 2.2, q36-q40 Phase 2.3)
+  sample_questions.json  46 test questions with expected answers and sources (q21-q30 Phase 2.1, q31-q35 Phase 2.2, q36-q40 Phase 2.3, q41-q46 Phase 4.2)
   results/baseline.json  saved retrieval scores to compare later changes against
   results/answers_baseline.json  saved answer grades (correctness, faithfulness)
   results/phase2_1.json  retrieval scores on all 30 questions after Phase 2.1
@@ -115,6 +119,7 @@ eval/
   results/phase2_4.json  retrieval scores after Phase 2.4 (unchanged: same chunks)
   results/phase4_1_numpy.json / phase4_1_chroma.json  same questions on both backends (identical)
   results/phase4_1_qdrant.json / phase4_1_qdrant_server.json  Qdrant local and server (identical)
+  results/phase4_2_dense.json / _hybrid.json / _hybrid_rrf.json / _hybrid_server.json  Phase 4.2 comparison
   documents.txt        the FIXED sample documents the evaluation runs on
 vector_db/             generated index (gitignored, kept in sync automatically)
   qdrant/              Qdrant local mode (the default): storage.sqlite + collection + manifest.json
@@ -1117,7 +1122,78 @@ docker start rag-qdrant                              # start it again later
 
 ---
 
-## 18. Problems we hit and how we fixed them
+## 18. Phase 4.2: Hybrid search (keywords + embeddings)
+
+**Files:** `rag/keywords.py` (new: tokenizer + BM25 keyword vectors), `rag/qdrant_store.py` (two vectors per point, fused search, `search_mode`, `fusion_mode`), `rag/retriever.py` (passes the question text; `MIN_SCORE` filter no longer stops at the first weak chunk), `rag/vector_store.py` (`INDEX_VERSION = 2`), `rag/pipeline.py` (shows the search mode), `scripts/make_sample_docs.py` + `data/probe_catalog.csv` (new), `eval/documents.txt`, `eval/sample_questions.json` (q41–q46, new category `exact_id`).
+
+### The problem
+Embeddings capture **meaning** but blur **exact strings**: "Probe-33" and "Probe-34" get almost the same vector. We saw it in Phase 2.2 (the 40-row table) and it matters for real documents (contract numbers, product codes, error codes, names).
+
+To measure it, `probe_catalog.csv` is a **fictional** catalogue of 40 probes (`Probe-01` … `Probe-40`, codes like `MAG-3490`), made by `make_probe_catalog()` with a fixed random seed. Six questions each need one exact ID or code. **With embeddings only: 2 of 6 found (hit rate 33%, MRR 0.22).** "Which world is Probe-33 going to study?" retrieved rows 30, 13, 39 and 8.
+
+### The idea: two searches, one merged list
+```
+question ─┬─> dense vector (meaning)   ─> list A: chunks close in meaning
+          └─> keyword vector (words)   ─> list B: chunks with the same rare words
+                                              └──> FUSION ─> one list
+```
+Each Qdrant point now holds **two named vectors**: `dense` (the 384-number embedding) and `keywords` (a **sparse** BM25 vector).
+
+### `rag/keywords.py`: BM25 keyword vectors
+- **`tokenize`**: lowercase words; IDs and codes stay **whole** (`probe-33`, `mag-3490`) and are **also split** (`probe`, `33`), so "probe 33" matches too. Common words ("the", "does") are dropped. A tiny plural rule ("moons" → "moon"); it also turns "ceres" into "cere", harmless because questions and chunks use the same rule.
+- **Sparse vector**: one number per word that is in the text, at a position made from the word (`crc32("probe-33")`). 3 words → 3 numbers, not 384.
+- **BM25 weights** (the classic search-engine formula):
+  - **TF** (term frequency): more occurrences count more, with diminishing returns (`K1 = 1.2`)
+  - **length**: a match in a short chunk counts more (`B = 0.75`, average chunk = 20 words, measured)
+  - **IDF** (inverse document frequency): **rare words count more** ("probe-33" is in 1 chunk, "probe" in 40). **Qdrant computes IDF itself** (`Modifier.IDF`) over the whole collection, so it stays right as files are added or deleted.
+
+### Fusion: merging two lists with different score scales
+Cosine scores are 0–1, BM25 scores can be 0–10+, so they can't just be added.
+
+| Method | How | Measured |
+|---|---|---|
+| **RRF** (Reciprocal Rank Fusion) | each chunk gets `1/(k + rank)` from each list; only the **order** counts | 95–98% hit rate, MRR 0.89–0.90, **not repeatable** (see below) |
+| **DBSF** (Distribution-Based Score Fusion) ✅ default | each list's scores are rescaled to the same range (mean and spread), then added; **how much** better a chunk scored still counts | 95%, **MRR 0.93**, same result every time |
+
+### Results (44 scored questions; `eval/results/phase4_2_*.json`)
+| Search | `exact_id` hit / MRR | Overall hit / MRR | vs dense: better / worse |
+|---|---|---|---|
+| dense only | 33% / 0.22 | 86% / 0.81 | — |
+| hybrid, RRF | 100% / 0.83 | 95–98% / 0.89–0.90 | 7 / 4 |
+| **hybrid, DBSF** | **100% / 1.00** | **95% / 0.93** | **8 / 3** |
+
+- Better: all 6 ID questions, **q04** (Olympus Mons, a miss before: the exact words "Olympus Mons" and "Everest" helped), q28, **q38** (the OCR'd ISS text with missing spaces: the keyword "2000" helped).
+- Worse: q02 and q13 (rank 1 → 2), q17 (rank 4 → miss). Keyword matches added unrelated chunks to questions that use different words from the document. q17 ("closest to the Sun") needs comparing rows anyway: Phase 5.
+- Answers for q41–q46 (Gemini flash-lite): **6/6 correct, 6/6 faithful**.
+- Qdrant **server** (Docker): identical ranks for all 46 questions.
+- All 11 sync tests still pass on Qdrant, Chroma and numpy.
+
+### Two things the tests found
+1. **`MIN_SCORE` and fused scores.** Fused scores (RRF 0.83, DBSF 1.5) are not cosine similarities, so "drop chunks below 0.3" would mean nothing. The store returns the **dense cosine score** for every hit (the hit's dense vector · the question vector), while the **order** comes from fusion. The retriever now **filters** weak chunks instead of stopping at the first one, because in fused order a weak chunk can sit above a stronger one.
+2. **RRF wasn't repeatable.** The same index gave 95% right after building and 98% after reopening. RRF scores are simple fractions (0.8333, 0.6667...), so **ties are common**, and Qdrant breaks ties by internal storage order, which changes on reopening. DBSF scores (1.5065, 1.4950...) almost never tie: identical results fresh and reopened. **Repeatable results are a second reason for DBSF.**
+
+### Switches
+```powershell
+$env:RAG_SEARCH="dense"     # keyword part off (default: hybrid)
+$env:RAG_FUSION="rrf"       # RRF instead of DBSF (default: dbsf)
+```
+Hybrid search is **Qdrant only**; Chroma and numpy ignore the question words. `INDEX_VERSION` went to 2, so every index rebuilds once (it needs the keyword vectors).
+
+### Limits
+- 46 questions is small: DBSF vs RRF differs by 1–2 questions. Re-check when the evaluation grows.
+- The tokenizer is English-only and simple (no real stemming: "orbiting" ≠ "orbit").
+- Keyword search can't help when the question and the document use different words (synonyms). That is the dense part's job.
+
+### Ideas to remember
+1. **Dense = meaning, sparse = exact words. Hybrid uses both.**
+2. **BM25** = term frequency (with diminishing returns) × length normalisation × IDF (rare words count more).
+3. **Fusion** merges lists with different score scales: RRF by rank, DBSF by normalized score.
+4. **Measure the weakness first** (33% on IDs), then the fix (100%), then **check every old question** for regressions (3 got worse).
+5. **Same input, different output = look for ties.** Prefer methods whose results are repeatable.
+
+---
+
+## 19. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1155,10 +1231,14 @@ docker start rag-qdrant                              # start it again later
 | Qdrant local 143 ms per search at 100,000 chunks (slowest of all) | Local mode is brute force, for development only | Use the Docker server for big data: flat ~8 ms, 100% recall |
 | `FileNotFoundError` for `manifest.tmp.json` with the Qdrant server | Nothing created the local manifest folder for a server backend | `folder.mkdir(...)` before writing the manifest |
 | Local Qdrant and the server could share one manifest | Same backend name, different storage | `index_folder_name`: server → `vector_db/qdrant_server/`; one collection per folder |
+| Exact IDs not found ("Probe-33" → rows 30, 13, 39, 8); `exact_id` hit rate 33% | Embeddings blur strings that differ by one character | Phase 4.2 hybrid search: BM25 keyword vectors + DBSF fusion → 100%, MRR 1.00 |
+| `MIN_SCORE` meaningless on fused scores | Fusion scores (0.83, 1.5) aren't cosine similarities | Store returns the dense cosine for each hit; retriever filters instead of stopping at the first weak chunk |
+| RRF gave 95% right after building, 98% after reopening the same index | RRF scores tie often; ties broken by storage order | DBSF as default (repeatable); RRF kept as an option |
+| Hybrid pushed 3 paraphrase/comparison questions down | Keyword matches add unrelated chunks when the question uses other words | Accepted trade-off (8 better, 3 worse); reranking (4.3) and Phase 5 target these |
 
 ---
 
-## 19. Concept questions I asked
+## 20. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1184,7 +1264,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 20. How to run everything (PowerShell, from the project folder)
+## 21. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1213,11 +1293,13 @@ docker start rag-qdrant        # Phase 4.1b: start the Qdrant server (Docker Des
 $env:QDRANT_URL="http://127.0.0.1:6333"   # use the server instead of the local folder
 Remove-Item Env:QDRANT_URL     # back to the local folder
 docker stop rag-qdrant         # stop the server (its data stays in the volume)
+$env:RAG_SEARCH="dense"        # Phase 4.2: embeddings only (default: hybrid)
+$env:RAG_FUSION="rrf"          # Phase 4.2: RRF instead of DBSF fusion (default: dbsf)
 ```
 
 ---
 
-## 21. Commit history (RAG part)
+## 22. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1236,14 +1318,15 @@ docker stop rag-qdrant         # stop the server (its data stays in the volume)
 | `be05af2` | Read scanned PDFs and images with OCR |
 | `359490b` | Index only new, changed and deleted files |
 | `299e0ca` | Store vectors in ChromaDB and evaluate on fixed documents |
+| `a67d5c4` | Make Qdrant the default vector database, locally or in Docker |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 22. Roadmap (what's next)
+## 23. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant). Next up: **Phase 4.2** (hybrid search, on Qdrant).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search). Next up: **Phase 4.3** (reranking).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -1267,7 +1350,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
   - 4.1b ✅ **Qdrant** second (now the default; tested locally and as a Docker server; same 95% / 0.90): the production-style one (local folder → server/Docker → cloud with the same code; built-in hybrid search and rich filters, used in 4.2 and 4.5)
   - Switch right after 4.1a (not at the end): Phase 4.2 onward runs on Qdrant, ChromaDB stays as a switchable option. A late switch would mean redoing hybrid search and risking breakage just before finishing
   - Why both: to compare them on our own data and explain the trade-off ("Chroma to start, Qdrant when we needed hybrid search and production features")
-- 4.2 Hybrid search: BM25 keywords + embeddings (exact names, codes, IDs)
+- 4.2 ✅ Hybrid search: BM25 keywords + embeddings (exact names, codes, IDs), DBSF fusion. ID questions 33% → 100%; 44-question MRR 0.81 → 0.93
 - 4.3 Reranking: a cross-encoder re-sorts the top 20 down to the best 4
 - 4.4 Query rewriting: the LLM rephrases vague questions before searching
 - 4.5 Metadata filtering ("search only in report.pdf")
@@ -1295,7 +1378,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 23. Appendix: full source code
+## 24. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -2214,7 +2297,9 @@ doesn't care which one is used:
       len(store)                    how many chunks
       store.add_documents(chunks)   embed + add
       store.keep_only_sources(set)  delete chunks of all other files -> how many removed
-      store.search_vector(q, k)     k best (text, metadata, score), best first
+      store.search_vector(q, k, query_text)   k best (text, metadata, score), best first
+                                    (query_text: the question's words, used by
+                                    Qdrant hybrid search, Phase 4.2; others ignore it)
       store.all_metadata()          metadata of every chunk
       store.clear()                 delete everything
       store.save()                  make sure it's on disk
@@ -2261,8 +2346,10 @@ class VectorStore:
     def all_metadata(self):
         return list(self.metadata)
 
-    def search_vector(self, q_vec, k):
+    def search_vector(self, q_vec, k, query_text=None):
         """
+        query_text is ignored here: the numpy store has no keyword search (Phase 4.2
+        hybrid search is Qdrant only).
         Score EVERY chunk at once with one matrix multiplication:
         (N x 384) @ (384,) -> (N,), one dot product per row. Vectors are
         normalized, so each dot product IS the cosine similarity.
@@ -2372,7 +2459,7 @@ def open_store(backend, folder):
 # Bump this when loaders or chunking change the TEXT they produce: file hashes
 # can't see code changes, so the version is part of the settings (any settings
 # change = rebuild everything).
-INDEX_VERSION = 1
+INDEX_VERSION = 2   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
 
 
 def file_hash(path):
@@ -2648,8 +2735,11 @@ class ChromaStore:
             self.collection.delete(ids=ids[i:i + batch])
         return len(ids)
 
-    def search_vector(self, q_vec, k):
-        """The k nearest chunks via the HNSW index, best first, as (text, metadata, score)."""
+    def search_vector(self, q_vec, k, query_text=None):
+        """
+        The k nearest chunks via the HNSW index, best first, as (text, metadata, score).
+        query_text is ignored: hybrid search (Phase 4.2) is built on Qdrant only.
+        """
         if len(self) == 0:
             return []
         result = self.collection.query(query_embeddings=[q_vec], n_results=k,
@@ -2666,6 +2756,108 @@ class ChromaStore:
         """Nothing to do: Chroma writes every add/delete to disk straight away."""
 ```
 
+### `rag/keywords.py`
+
+```python
+"""
+PHASE 4.2: KEYWORD VECTORS (BM25) FOR HYBRID SEARCH
+===================================================
+
+Embeddings ("dense" vectors) capture MEANING, but they blur exact strings:
+"Probe-33" and "Probe-34" get almost the same vector. Keyword search does the
+opposite: it only matches the exact words, but matches them precisely.
+Hybrid search uses both and merges the two ranked lists (rag/qdrant_store.py).
+
+A keyword vector is SPARSE: instead of 384 numbers that are all used, it has
+one number per word that is IN the text, at a position given by the word:
+
+    "probe_id: Probe-33 | target: Ceres"
+      -> words  probe, id, probe-33, 33, target, ceres
+      -> {crc32("probe"): 0.9, crc32("probe-33"): 1.4, crc32("ceres"): 1.4, ...}
+                ^ position = a number made from the word     ^ weight
+
+BM25 (the classic search-engine formula, "Best Matching 25") sets the weights:
+  - TF  (term frequency): a word that appears more often counts more, but
+        with diminishing returns (the 5th "Mars" adds little), k1 controls this
+  - length: a match in a SHORT chunk counts more than in a long one, b controls this
+  - IDF (inverse document frequency): RARE words count more than common ones
+        ("probe-33" is in 1 chunk, "probe" is in 40). Qdrant computes IDF
+        itself over the whole collection (Modifier.IDF), so it stays correct
+        when files are added or deleted (incremental indexing keeps working).
+"""
+
+import re
+import zlib
+
+K1 = 1.2                  # BM25 term-frequency saturation (the usual value)
+B = 0.75                  # BM25 length normalisation (the usual value)
+AVG_CHUNK_WORDS = 20      # measured on our evaluation chunks: 19.7 words on average
+
+# Very common words carry no meaning for search ("the", "of"...).
+STOPWORDS = set("""a an and are as at be by for from has have how in is it its of on or that the
+this to was were what when where which who why will with does do did into than then""".split())
+
+# A "word": letters/digits, optionally joined by - _ . so IDs and codes stay
+# whole: probe-33, mag-3490, gpt-4.1, 2045
+WORD = re.compile(r"[a-z0-9]+(?:[-_.][a-z0-9]+)*")
+
+
+def tokenize(text):
+    """
+    "Which instrument does Probe-08 carry?" -> ['instrument', 'probe-08', 'probe', '08', 'carry']
+    Compound words are kept whole AND split, so "Probe-08" also matches "probe 08".
+    """
+    tokens = []
+    for word in WORD.findall(text.lower()):
+        parts = re.split(r"[-_.]", word)
+        for t in [word] + (parts if len(parts) > 1 else []):
+            if t in STOPWORDS:
+                continue
+            # tiny "stemming": moons -> moon (but not "gas" -> "ga", or "class" -> "clas")
+            if len(t) > 4 and t.endswith("s") and not t.endswith("ss") and not t[-2].isdigit():
+                t = t[:-1]
+            tokens.append(t)
+    return tokens
+
+
+def term_id(token):
+    """A stable number for a word (its position in the sparse vector). crc32 fits Qdrant's uint32."""
+    return zlib.crc32(token.encode("utf-8"))
+
+
+def bm25_document_vector(text):
+    """
+    A chunk -> (indices, values): BM25 weights WITHOUT the IDF part (Qdrant adds it).
+    weight = tf * (K1 + 1) / (tf + K1 * (1 - B + B * length / AVG_CHUNK_WORDS))
+    """
+    tokens = tokenize(text)
+    counts = {}
+    for t in tokens:
+        counts[t] = counts.get(t, 0) + 1
+    norm = K1 * (1 - B + B * len(tokens) / AVG_CHUNK_WORDS)
+    weights = {}
+    for token, tf in counts.items():
+        idx = term_id(token)
+        weights[idx] = weights.get(idx, 0.0) + tf * (K1 + 1) / (tf + norm)
+    return list(weights), list(weights.values())
+
+
+def bm25_query_vector(text):
+    """A question -> (indices, values): weight 1 per distinct word; IDF then ranks rare words higher."""
+    ids = sorted({term_id(t) for t in tokenize(text)})
+    return ids, [1.0] * len(ids)
+
+
+if __name__ == "__main__":
+    # Try it:  python -m rag.keywords
+    for s in ["Which instrument does Probe-08 carry?",
+              "probe_id: Probe-33 | target: Ceres | launch_year: 2034 | instrument: MAG-3490",
+              "Jupiter has 95 known moons."]:
+        print(f"{s!r}\n  tokens: {tokenize(s)}")
+        idx, val = bm25_document_vector(s)
+        print(f"  BM25 weights: {[round(v, 2) for v in val]}\n")
+```
+
 ### `rag/qdrant_store.py`
 
 ```python
@@ -2680,8 +2872,17 @@ change. Why Qdrant after Chroma (see the notes, section 16-17):
         QdrantClient(url="http://localhost:6333")  a Qdrant server (e.g. in Docker)
         QdrantClient(url="https://...cloud.qdrant.io", api_key=...)   Qdrant Cloud
   - each point can hold SEVERAL vectors (e.g. an embedding + a keyword
-    vector), which is how Phase 4.2 hybrid search will work
+    vector), which is how Phase 4.2 hybrid search works (below)
   - rich filters on the payload (Phase 4.5: "search only in report.pdf")
+
+PHASE 4.2, HYBRID SEARCH: every point has TWO vectors:
+    "dense"     the embedding (384 numbers, meaning)
+    "keywords"  a sparse BM25 vector (exact words, IDs, codes; rag/keywords.py)
+A search runs both, then MERGES ("fuses") the two lists into one. A chunk
+near the top of EITHER list rises; one near the top of BOTH wins. The two
+scores are on different scales (cosine 0-1 vs BM25 0-10+), so they can't
+simply be added: see fusion_mode() for the two methods (DBSF, RRF).
+Set RAG_SEARCH=dense to switch the keyword part off.
 
 Words Qdrant uses:
   collection   a table of points (like Chroma's collection)
@@ -2699,10 +2900,41 @@ import os
 import uuid
 from pathlib import Path
 
+import numpy as np
+
 from rag.embeddings import embed_texts
+from rag.keywords import bm25_document_vector, bm25_query_vector
 
 DIMENSIONS = 384             # all-MiniLM-L6-v2 vectors
 BATCH = 256                  # points per upload request
+DENSE, KEYWORDS = "dense", "keywords"    # the names of the two vectors in every point
+PREFETCH = 20                # candidates taken from EACH list before merging
+
+
+def search_mode():
+    """'hybrid' (default) or 'dense', from the RAG_SEARCH environment variable."""
+    mode = os.environ.get("RAG_SEARCH", "hybrid").lower()
+    if mode not in ("hybrid", "dense"):
+        raise ValueError(f"RAG_SEARCH must be 'hybrid' or 'dense', not {mode!r}")
+    return mode
+
+
+def fusion_mode():
+    """
+    How the dense and keyword lists are merged, from RAG_FUSION:
+      "dbsf" (default)  Distribution-Based Score Fusion: each list's scores are
+                        rescaled to the same range (using their mean and spread),
+                        then added. HOW MUCH better a chunk scored still counts.
+      "rrf"             Reciprocal Rank Fusion: 1/(k + rank) from each list.
+                        Only the ORDER counts.
+    Measured on our 46 questions (Phase 4.2): DBSF MRR 0.93, RRF 0.89, dense
+    only 0.81. With RRF, weak keyword matches pushed some good dense matches
+    (paraphrased questions) down one place.
+    """
+    mode = os.environ.get("RAG_FUSION", "dbsf").lower()
+    if mode not in ("dbsf", "rrf"):
+        raise ValueError(f"RAG_FUSION must be 'dbsf' or 'rrf', not {mode!r}")
+    return mode
 
 # Local mode allows only ONE client per folder (a second one fails with
 # "Storage folder ... is already accessed"), so we share one per folder.
@@ -2753,10 +2985,15 @@ class QdrantStore:
             self._create()
 
     def _create(self):
-        # COSINE: Qdrant returns the cosine similarity itself as the score
-        # (higher = closer), the same number our numpy store computes.
-        self.client.create_collection(self.name, vectors_config=self.models.VectorParams(
-            size=DIMENSIONS, distance=self.models.Distance.COSINE))
+        # Two NAMED vectors per point. COSINE: Qdrant returns the cosine
+        # similarity itself as the dense score. Modifier.IDF: Qdrant multiplies
+        # each keyword weight by its IDF (rare words count more), computed over
+        # the whole collection, so it stays right as files come and go.
+        m = self.models
+        self.client.create_collection(
+            self.name,
+            vectors_config={DENSE: m.VectorParams(size=DIMENSIONS, distance=m.Distance.COSINE)},
+            sparse_vectors_config={KEYWORDS: m.SparseVectorParams(modifier=m.Modifier.IDF)})
 
     def __len__(self):
         return self.client.count(self.name, exact=True).count
@@ -2769,10 +3006,16 @@ class QdrantStore:
         """Embed the chunks and upload them as points: id + vector + payload."""
         if not documents:
             return
+        m = self.models
         vectors = embed_texts([d.text for d in documents])
-        points = [self.models.PointStruct(id=uuid.uuid4().hex, vector=vec.tolist(),
-                                          payload={"text": d.text, "metadata": d.metadata})
-                  for d, vec in zip(documents, vectors)]
+        points = []
+        for d, vec in zip(documents, vectors):
+            indices, values = bm25_document_vector(d.text)
+            points.append(m.PointStruct(
+                id=uuid.uuid4().hex,
+                vector={DENSE: vec.tolist(),
+                        KEYWORDS: m.SparseVector(indices=indices, values=values)},
+                payload={"text": d.text, "metadata": d.metadata}))
         for i in range(0, len(points), BATCH):
             self.client.upsert(self.name, points=points[i:i + BATCH])
 
@@ -2788,11 +3031,38 @@ class QdrantStore:
             self.client.delete(self.name, points_selector=m.FilterSelector(filter=doomed))
         return removed
 
-    def search_vector(self, q_vec, k):
-        """The k nearest points, best first, as (text, metadata, score)."""
-        hits = self.client.query_points(self.name, query=q_vec.tolist(), limit=k,
-                                        with_payload=True).points
-        return [(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
+    def search_vector(self, q_vec, k, query_text=None):
+        """
+        The k best points, best first, as (text, metadata, score).
+        With the question text (and RAG_SEARCH not "dense"): HYBRID search,
+        the dense and keyword lists fused into one order. Otherwise dense only.
+
+        The score returned is ALWAYS the dense cosine similarity, also in
+        hybrid mode: fused scores only rank chunks against each other, so
+        MIN_SCORE ("is this chunk about the question at all?") keeps working.
+        So in hybrid mode the ORDER comes from fusion and the scores may not
+        be sorted.
+        """
+        m = self.models
+        if query_text is None or search_mode() == "dense":
+            hits = self.client.query_points(self.name, query=q_vec.tolist(), using=DENSE,
+                                            limit=k, with_payload=True).points
+            return [(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
+
+        indices, values = bm25_query_vector(query_text)
+        prefetch = [m.Prefetch(query=q_vec.tolist(), using=DENSE, limit=max(PREFETCH, k))]
+        if indices:   # a question with only stopwords has no keywords
+            prefetch.append(m.Prefetch(query=m.SparseVector(indices=indices, values=values),
+                                       using=KEYWORDS, limit=max(PREFETCH, k)))
+        fusion = m.Fusion.RRF if fusion_mode() == "rrf" else m.Fusion.DBSF
+        hits = self.client.query_points(self.name, prefetch=prefetch,
+                                        query=m.FusionQuery(fusion=fusion), limit=k,
+                                        with_payload=True, with_vectors=[DENSE]).points
+        # Qdrant stores cosine vectors normalized, and q_vec is normalized, so
+        # the dot product is the cosine similarity.
+        return [(h.payload["text"], h.payload["metadata"],
+                 float(np.dot(np.asarray(h.vector[DENSE], dtype=np.float32), q_vec)))
+                for h in hits]
 
     def all_metadata(self):
         """Every point's metadata, read page by page ("scroll") so huge collections fit."""
@@ -2857,18 +3127,17 @@ def search(store, question, k=3, min_score=0.0):
     # 1. Turn the question into a vector with the SAME model used for the chunks.
     q_vec = embed_query(question)                    # shape (384,)
 
-    # 2. Ask the store for the k nearest chunks, best first. HOW it finds them
+    # 2. Ask the store for the k best chunks, best first. HOW it finds them
     #    depends on the backend: numpy scores every chunk with one matrix
-    #    multiplication; ChromaDB walks its HNSW index (Phase 4.1).
-    hits = store.search_vector(q_vec, min(k, len(store)))
+    #    multiplication; ChromaDB walks its HNSW index (Phase 4.1); Qdrant
+    #    also uses the question's exact WORDS (hybrid search, Phase 4.2).
+    hits = store.search_vector(q_vec, min(k, len(store)), query_text=question)
 
-    # 3. Drop weak matches.
-    results = []
-    for text, metadata, score in hits:
-        if score < min_score:
-            break  # sorted best-first, so everything after this is lower too
-        results.append(SearchResult(text=text, metadata=metadata, score=score))
-    return results
+    # 3. Drop weak matches (score = cosine similarity to the question).
+    #    Not "stop at the first weak one": in hybrid search the order comes from
+    #    RRF, so a weak chunk can sit above a stronger one.
+    return [SearchResult(text=text, metadata=metadata, score=score)
+            for text, metadata, score in hits if score >= min_score]
 
 
 def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True, backend=None):
@@ -3106,6 +3375,7 @@ store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
 
 from rag.generator import generate_answer
 from rag.retriever import format_source, load_or_build_store, search
+from rag.qdrant_store import search_mode
 from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
@@ -3122,7 +3392,9 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE):
 def main():
     print("Loading index...")
     store = load_or_build_store()
-    print(f"Ready: {len(store)} chunks indexed in {backend_name()}. Ask a question (or 'exit').\n")
+    search = search_mode() if backend_name() == "qdrant" else "dense"
+    print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search). "
+          f"Ask a question (or 'exit').\n")
 
     while True:
         question = input("You: ").strip()
@@ -3181,6 +3453,7 @@ Each question has a `category`, so scores can be split by question type
     comparison    needs comparing values across rows ("the most", "closest")
     multi_source  needs several chunks together
     out_of_scope  answer is NOT in the documents; correct reply is "not found"
+    exact_id      question names an exact ID or code ("Probe-33", "MAG-3490") (Phase 4.2)
 
 `match` says what counts as finding the right sources:
     any   at least one of `sources` must be retrieved
@@ -3195,7 +3468,7 @@ from pathlib import Path
 from rag.retriever import format_source
 from rag.vector_store import sync_index
 
-CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope"}
+CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope", "exact_id"}
 MATCH_RULES = {"any", "all", "none"}
 REQUIRED_FIELDS = ("id", "category", "question", "answer", "sources", "match")
 
@@ -3877,6 +4150,8 @@ Create the Phase 2.1 sample files in data/ (one per new file type):
     iss_factsheet.pdf   SCANNED PDF (Phase 2.3): its page is only a picture,
                         slightly tilted, grey and noisy like a real scan
     asteroid_belt.png   An image of a fact card (Phase 2.3)
+    probe_catalog.csv   FICTIONAL catalogue of 40 probes with exact IDs and
+                        codes (Phase 4.2: tests keyword search)
 
 They're generated by code (not made by hand in Office) so anyone can rebuild
 them exactly. The facts are chosen NOT to repeat facts from the older sample
@@ -4128,6 +4403,28 @@ def make_scans():
     make_it_look_scanned(card, seed=2).save(DATA / "asteroid_belt.png")
 
 
+def make_probe_catalog():
+    """
+    Phase 4.2: a FICTIONAL catalogue of 40 planned probes with exact IDs and
+    codes (Probe-01 ... Probe-40, instrument codes like SPEC-4127). Rows look
+    almost the same to an embedding model ("Probe-33" vs "Probe-34" differ by
+    one character), so this file tests what keyword search adds.
+    A fixed random seed makes the file identical every time.
+    """
+    import csv
+    rng = np.random.default_rng(42)
+    targets = ["Europa", "Titan", "Enceladus", "Ganymede", "Callisto", "Triton", "Io", "Ceres"]
+    kinds = ["SPEC", "MAG", "CAM", "RADAR", "DUST"]
+    codes = rng.choice(np.arange(1000, 10000), size=40, replace=False)
+    with open(DATA / "probe_catalog.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["probe_id", "target", "launch_year", "mass_kg", "instrument"])
+        for i in range(40):
+            w.writerow([f"Probe-{i + 1:02d}", targets[rng.integers(len(targets))],
+                        int(rng.integers(2031, 2046)), int(rng.integers(300, 2000)),
+                        f"{kinds[rng.integers(len(kinds))]}-{codes[i]}"])
+
+
 if __name__ == "__main__":
     make_docx()
     make_xlsx()
@@ -4135,8 +4432,9 @@ if __name__ == "__main__":
     make_html()
     make_pdf()
     make_scans()
+    make_probe_catalog()
     print("Created telescopes.docx, space_data.xlsx, mars_rovers.pptx, sun.html, space_report.pdf, "
-          "iss_factsheet.pdf and asteroid_belt.png in data/")
+          "iss_factsheet.pdf, asteroid_belt.png and probe_catalog.csv in data/")
 ```
 
 ### `eval/documents.txt`
@@ -4151,6 +4449,7 @@ iss_factsheet.pdf
 mars_rovers.pptx
 missions.json
 planets.csv
+probe_catalog.csv
 solar_system.txt
 space_data.xlsx
 space_report.pdf
@@ -4480,6 +4779,54 @@ telescopes.docx
     "question": "Where in the Solar System is the asteroid belt found?",
     "answer": "Between the orbits of Mars and Jupiter.",
     "sources": ["asteroid_belt.png, section Asteroid Belt"],
+    "match": "any"
+  },
+  {
+    "id": "q41",
+    "category": "exact_id",
+    "question": "Which world is Probe-33 going to study?",
+    "answer": "Ceres.",
+    "sources": ["probe_catalog.csv, row 33"],
+    "match": "any"
+  },
+  {
+    "id": "q42",
+    "category": "exact_id",
+    "question": "What is the mass of Probe-17?",
+    "answer": "1750 kg.",
+    "sources": ["probe_catalog.csv, row 17"],
+    "match": "any"
+  },
+  {
+    "id": "q43",
+    "category": "exact_id",
+    "question": "Which instrument does Probe-08 carry?",
+    "answer": "MAG-1828.",
+    "sources": ["probe_catalog.csv, row 8"],
+    "match": "any"
+  },
+  {
+    "id": "q44",
+    "category": "exact_id",
+    "question": "Which probe carries the instrument MAG-3490?",
+    "answer": "Probe-33.",
+    "sources": ["probe_catalog.csv, row 33"],
+    "match": "any"
+  },
+  {
+    "id": "q45",
+    "category": "exact_id",
+    "question": "In what year will Probe-26 launch?",
+    "answer": "2045.",
+    "sources": ["probe_catalog.csv, row 26"],
+    "match": "any"
+  },
+  {
+    "id": "q46",
+    "category": "exact_id",
+    "question": "Which probe carries CAM-8986?",
+    "answer": "Probe-03.",
+    "sources": ["probe_catalog.csv, row 3"],
     "match": "any"
   }
 ]

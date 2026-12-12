@@ -318,5 +318,53 @@
     "answer": "Between the orbits of Mars and Jupiter.",
     "sources": ["asteroid_belt.png, section Asteroid Belt"],
     "match": "any"
+  },
+  {
+    "id": "q41",
+    "category": "exact_id",
+    "question": "Which world is Probe-33 going to study?",
+    "answer": "Ceres.",
+    "sources": ["probe_catalog.csv, row 33"],
+    "match": "any"
+  },
+  {
+    "id": "q42",
+    "category": "exact_id",
+    "question": "What is the mass of Probe-17?",
+    "answer": "1750 kg.",
+    "sources": ["probe_catalog.csv, row 17"],
+    "match": "any"
+  },
+  {
+    "id": "q43",
+    "category": "exact_id",
+    "question": "Which instrument does Probe-08 carry?",
+    "answer": "MAG-1828.",
+    "sources": ["probe_catalog.csv, row 8"],
+    "match": "any"
+  },
+  {
+    "id": "q44",
+    "category": "exact_id",
+    "question": "Which probe carries the instrument MAG-3490?",
+    "answer": "Probe-33.",
+    "sources": ["probe_catalog.csv, row 33"],
+    "match": "any"
+  },
+  {
+    "id": "q45",
+    "category": "exact_id",
+    "question": "In what year will Probe-26 launch?",
+    "answer": "2045.",
+    "sources": ["probe_catalog.csv, row 26"],
+    "match": "any"
+  },
+  {
+    "id": "q46",
+    "category": "exact_id",
+    "question": "Which probe carries CAM-8986?",
+    "answer": "Probe-03.",
+    "sources": ["probe_catalog.csv, row 3"],
+    "match": "any"
   }
 ]

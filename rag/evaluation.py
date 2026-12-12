@@ -27,6 +27,7 @@ Each question has a `category`, so scores can be split by question type
     comparison    needs comparing values across rows ("the most", "closest")
     multi_source  needs several chunks together
     out_of_scope  answer is NOT in the documents; correct reply is "not found"
+    exact_id      question names an exact ID or code ("Probe-33", "MAG-3490") (Phase 4.2)
 
 `match` says what counts as finding the right sources:
     any   at least one of `sources` must be retrieved
@@ -41,7 +42,7 @@ from pathlib import Path
 from rag.retriever import format_source
 from rag.vector_store import sync_index
 
-CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope"}
+CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope", "exact_id"}
 MATCH_RULES = {"any", "all", "none"}
 REQUIRED_FIELDS = ("id", "category", "question", "answer", "sources", "match")
 
