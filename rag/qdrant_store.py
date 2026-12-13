@@ -41,11 +41,19 @@ import numpy as np
 
 from rag.embeddings import embed_texts
 from rag.keywords import bm25_document_vector, bm25_query_vector
+from rag.vector_store import Hit
 
 DIMENSIONS = 384             # all-MiniLM-L6-v2 vectors
 BATCH = 256                  # points per upload request
 DENSE, KEYWORDS = "dense", "keywords"    # the names of the two vectors in every point
-PREFETCH = 20                # candidates taken from EACH list before merging
+PREFETCH = 20
+# A keyword match is DISTINCTIVE when the best keyword chunk scores at least
+# this many times the second best: the question has a rare word ("MAG-3490",
+# "Olympus") that only this chunk contains. Such a chunk is kept even if its
+# cosine score is below MIN_SCORE (Phase 4.2b). Measured BM25 scores: real
+# ID/name matches 5.7-10.1 with ratio 2.2-5.1; a common word ("Moon") 2.8 vs
+# 2.7, ratio 1.0.
+DISTINCTIVE_RATIO = 2.0                # candidates taken from EACH list before merging
 
 
 def search_mode():
@@ -170,7 +178,7 @@ class QdrantStore:
 
     def search_vector(self, q_vec, k, query_text=None):
         """
-        The k best points, best first, as (text, metadata, score).
+        The k best points, best first, as Hits (text, metadata, score, keyword_match).
         With the question text (and RAG_SEARCH not "dense"): HYBRID search,
         the dense and keyword lists fused into one order. Otherwise dense only.
 
@@ -184,7 +192,7 @@ class QdrantStore:
         if query_text is None or search_mode() == "dense":
             hits = self.client.query_points(self.name, query=q_vec.tolist(), using=DENSE,
                                             limit=k, with_payload=True).points
-            return [(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
+            return [Hit(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
 
         indices, values = bm25_query_vector(query_text)
         prefetch = [m.Prefetch(query=q_vec.tolist(), using=DENSE, limit=max(PREFETCH, k))]
@@ -195,11 +203,30 @@ class QdrantStore:
         hits = self.client.query_points(self.name, prefetch=prefetch,
                                         query=m.FusionQuery(fusion=fusion), limit=k,
                                         with_payload=True, with_vectors=[DENSE]).points
+        distinctive = self._distinctive_keyword_match(indices, values)
         # Qdrant stores cosine vectors normalized, and q_vec is normalized, so
         # the dot product is the cosine similarity.
-        return [(h.payload["text"], h.payload["metadata"],
-                 float(np.dot(np.asarray(h.vector[DENSE], dtype=np.float32), q_vec)))
+        return [Hit(h.payload["text"], h.payload["metadata"],
+                    float(np.dot(np.asarray(h.vector[DENSE], dtype=np.float32), q_vec)),
+                    keyword_match=(h.id == distinctive))
                 for h in hits]
+
+    def _distinctive_keyword_match(self, indices, values):
+        """
+        The id of the best keyword chunk if it is a DISTINCTIVE match (at least
+        DISTINCTIVE_RATIO times the second best keyword score), else None.
+
+        Why: MIN_SCORE checks the cosine score only. "olympus mons vs everest"
+        has cosine 0.27 with the chunk about Olympus Mons, so MIN_SCORE (0.3)
+        dropped the chunk that the keyword half had ranked FIRST.
+        """
+        if not indices:
+            return None
+        top = self.client.query_points(self.name, query=self.models.SparseVector(indices=indices, values=values),
+                                       using=KEYWORDS, limit=2, with_payload=False).points
+        if top and (len(top) == 1 or top[0].score >= DISTINCTIVE_RATIO * top[1].score):
+            return top[0].id
+        return None
 
     def all_metadata(self):
         """Every point's metadata, read page by page ("scroll") so huge collections fit."""

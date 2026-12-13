@@ -30,6 +30,7 @@ import uuid
 from pathlib import Path
 
 from rag.embeddings import embed_texts
+from rag.vector_store import Hit
 
 COLLECTION = "chunks"
 
@@ -99,7 +100,7 @@ class ChromaStore:
 
     def search_vector(self, q_vec, k, query_text=None):
         """
-        The k nearest chunks via the HNSW index, best first, as (text, metadata, score).
+        The k nearest chunks via the HNSW index, best first, as Hits (text, metadata, score).
         query_text is ignored: hybrid search (Phase 4.2) is built on Qdrant only.
         """
         if len(self) == 0:
@@ -107,7 +108,7 @@ class ChromaStore:
         result = self.collection.query(query_embeddings=[q_vec], n_results=k,
                                        include=["documents", "metadatas", "distances"])
         # One question in -> lists of lists; [0] = the answers for our one question.
-        return [(text, meta, 1.0 - dist)            # cosine distance -> similarity score
+        return [Hit(text, meta, 1.0 - dist)         # cosine distance -> similarity score
                 for text, meta, dist in zip(result["documents"][0], result["metadatas"][0],
                                             result["distances"][0])]
 

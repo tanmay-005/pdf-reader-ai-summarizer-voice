@@ -27,7 +27,7 @@ doesn't care which one is used:
       len(store)                    how many chunks
       store.add_documents(chunks)   embed + add
       store.keep_only_sources(set)  delete chunks of all other files -> how many removed
-      store.search_vector(q, k, query_text)   k best (text, metadata, score), best first
+      store.search_vector(q, k, query_text)   k best Hits (text, metadata, score, keyword_match), best first
                                     (query_text: the question's words, used by
                                     Qdrant hybrid search, Phase 4.2; others ignore it)
       store.all_metadata()          metadata of every chunk
@@ -44,12 +44,22 @@ import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
 from rag.chunking import chunk_documents
 from rag.embeddings import MODEL_NAME, embed_texts
 from rag.loaders import LOADERS, load_file
+
+
+class Hit(NamedTuple):
+    """One search result from a store (every backend returns these)."""
+    text: str
+    metadata: dict
+    score: float                  # cosine similarity to the query (what MIN_SCORE checks)
+    keyword_match: bool = False   # a DISTINCTIVE keyword match (Qdrant hybrid search only):
+                                  # the retriever keeps it even below MIN_SCORE
 
 
 class VectorStore:
@@ -89,7 +99,7 @@ class VectorStore:
             return []
         scores = self.vectors @ q_vec
         top = np.argsort(scores)[::-1][:k]       # indices of the k highest, best first
-        return [(self.texts[i], self.metadata[i], float(scores[i])) for i in top]
+        return [Hit(self.texts[i], self.metadata[i], float(scores[i])) for i in top]
 
     def add_documents(self, documents):
         """Embed a list of Documents (chunks) and append them to the store."""

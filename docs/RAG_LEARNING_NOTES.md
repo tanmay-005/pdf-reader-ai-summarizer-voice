@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-14. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Next is Phase 4.5 (metadata filtering).
+**Last updated:** 2026-12-14. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Next is Phase 4.5 (metadata filtering).
 
 ---
 
@@ -42,12 +42,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 18. Phase 4.2: Hybrid search (keywords + embeddings)
 19. Phase 4.3: Reranking with a cross-encoder
 20. Phase 4.4: Query rewriting
-21. Problems we hit and how we fixed them
-22. Concept questions I asked
-23. How to run everything
-24. Commit history
-25. Roadmap (what's next)
-26. Appendix: full source code
+21. Two checks after Phase 4.4: MIN_SCORE in hybrid search, and messy questions
+22. Problems we hit and how we fixed them
+23. Concept questions I asked
+24. How to run everything
+25. Commit history
+26. Roadmap (what's next)
+27. Appendix: full source code
 
 ---
 
@@ -116,7 +117,7 @@ rag/
   eval_retrieval.py    Phase 1.2: score retrieval (hit rate, MRR, recall)
   eval_answers.py      Phase 1.3: grade final answers with an LLM judge
 eval/
-  sample_questions.json  46 test questions with expected answers and sources (q21-q30 Phase 2.1, q31-q35 Phase 2.2, q36-q40 Phase 2.3, q41-q46 Phase 4.2)
+  sample_questions.json  54 test questions with expected answers and sources (q21-q30 Phase 2.1, q31-q35 Phase 2.2, q36-q40 Phase 2.3, q41-q46 Phase 4.2, q47-q54 messy, Phase 4.4b)
   results/baseline.json  saved retrieval scores to compare later changes against
   results/answers_baseline.json  saved answer grades (correctness, faithfulness)
   results/phase2_1.json  retrieval scores on all 30 questions after Phase 2.1
@@ -128,6 +129,8 @@ eval/
   results/phase4_2_dense.json / _hybrid.json / _hybrid_rrf.json / _hybrid_server.json  Phase 4.2 comparison
   results/phase4_3_rerank.json / phase4_3_dense_rerank.json  Phase 4.3: with reranking
   results/phase4_4_rewrite.json / phase4_4_rewrite_norerank.json  Phase 4.4: with query rewriting
+  results/phase4_minscore_0.2/0.25/0.3.json  MIN_SCORE sweep (4.2b)
+  results/phase4_4b_messy_off.json / _on.json  messy questions, rewriting off / on (4.4b)
   documents.txt        the FIXED sample documents the evaluation runs on
 vector_db/             generated index (gitignored, kept in sync automatically)
   qdrant/              Qdrant local mode (the default): storage.sqlite + collection + manifest.json
@@ -1340,7 +1343,80 @@ It costs 1.3 s and quota on every new question, and it measured **no gain** with
 
 ---
 
-## 21. Problems we hit and how we fixed them
+## 21. Two checks after Phase 4.4: MIN_SCORE in hybrid search, and messy questions
+
+Two suggestions from a review of Phases 4.2–4.4, tested before Phase 4.5.
+
+### Check 1 (Phase 4.2b): `MIN_SCORE` can drop the chunk that keyword search found
+**The problem.** `MIN_SCORE` (0.3) checks the **cosine** score only. In hybrid search a chunk can be **first in the keyword list** but have a low cosine score. Then the filter removes it before the reranker or Gemini sees it.
+
+**Sweep first** (no code change; `--min-score`, all 44 scored questions):
+| `MIN_SCORE` | Hit rate | MRR | Out-of-scope clean rejections |
+|---|---|---|---|
+| 0.20 | 98% | 0.92 | 0/2 |
+| 0.25 | 98% | 0.92 | 0/2 |
+| **0.30** | 98% | 0.92 | **1/2** |
+
+So 0.3 costs no hit on the clean questions and keeps one clean rejection: the value stays.
+
+**Then the edge cases** (cosine of the expected chunk, and its rank in the keyword list):
+| Question | Expected chunk | Cosine | Keyword rank |
+|---|---|---|---|
+| How tall is Olympus Mons compared to Mount Everest? (q04) | `solar_system.txt` | **0.30** (just passes) | 1 |
+| **olympus mons vs everest** | `solar_system.txt` | **0.27 → dropped** | 1 |
+| my teacher mentioned CAM-8986 in class today, which one has it | `probe_catalog.csv, row 3` | 0.31 | 1 |
+| panet | (nothing useful) | 0.20 | – |
+
+A short question loses the context words that raise the cosine score, so **"olympus mons vs everest" returned no correct chunk**, although keyword search had found it first.
+
+**The fix: a "distinctive keyword match" passes `MIN_SCORE`.** The best keyword chunk is kept even below 0.3 when its BM25 score is **at least 2× the second best** (or it is the only keyword match). That means: the question contains a rare word that only this chunk has.
+| Question | Best BM25 | Second | Ratio | Kept below 0.3? |
+|---|---|---|---|---|
+| MAG-3490 question | 10.12 | 2.46 | 4.1 | yes |
+| CAM-8986 question | 9.82 | 1.91 | 5.1 | yes |
+| trappist-1 | 7.12 | 3.25 | 2.2 | yes |
+| olympus mons vs everest | 5.69 | – | only match | yes |
+| Who was the first person to walk on the Moon? (out of scope) | 2.80 | 2.73 | **1.0** | **no** (a common word) |
+| What is the capital of France? (out of scope) | no keyword match | | | no |
+
+Code: every store now returns `Hit(text, metadata, score, keyword_match)` (a `NamedTuple` in `rag/vector_store.py`). Only Qdrant hybrid search sets `keyword_match` (`_distinctive_keyword_match`, one extra small keyword query). The retriever drops a chunk only if `score < min_score and not keyword_match`.
+
+**Result:** "olympus mons vs everest": before `[space_report.pdf row 1]` (wrong), after `[solar_system.txt (0.27), ...]` (correct). The 46 old questions: no rank changed; out-of-scope clean rejections still 1/2; 11 sync tests pass on all 3 backends.
+
+### Check 2 (Phase 4.4b): messy questions, a fair test of query rewriting
+**The problem.** Phase 4.4 found "rewriting changes nothing", but all 46 questions were cleanly written, where rewriting can't help. So 8 **messy** questions were added (`q47`–`q54`, new category `messy`):
+
+| | Question | Difficulty |
+|---|---|---|
+| q47 | how many moons dose mars hav | typos |
+| q48 | wy is venus so hott | typos |
+| q49 | olympus mons vs everest | very short |
+| q50 | that indian moon landing thing, what was it called | vague; "India" not in the document |
+| q51 | the telescope that broke cuz no fuel | vague, slang, no name |
+| q52 | jwst launch date | abbreviation |
+| q53 | how long sunlite take to get here | typo, "here" = Earth |
+| q54 | the helicopter on mars, which rover brought it | indirect |
+
+**Results (52 scored questions; `eval/results/phase4_4b_messy_*.json`):**
+| | `messy` hit rate / MRR | Overall hit rate / MRR |
+|---|---|---|
+| rewrite off (default) | 100% / 0.94 | 98% / 0.92 |
+| rewrite on | 100% / 0.94 | 98% / 0.92 |
+
+- **Again no rank changed.** Rewriting raised the cosine scores (q52 "jwst" 0.37 → 0.78, q50 0.42 → 0.67), but the correct chunk was already first (q54 second) without it.
+- **Answers (rewrite off): 8/8 correct, 8/8 faithful.** Gemini understands typos and abbreviations by itself.
+- Why the search copes without rewriting: the embedding model tolerates small typos (its tokenizer splits unknown words into known pieces), the keyword half catches the exact words that are spelled right ("olympus", "everest"), and the reranker reads the whole question.
+- **Decision: query rewriting stays off by default.** Now the measurement covers messy questions too. Follow-up questions ("and its moons?") need chat history: they are tested in Phase 6.
+
+### Ideas to remember
+1. **Each filter must respect each search method.** A cosine threshold can delete what keyword search found.
+2. **Short questions have low cosine scores**: fewer words, less meaning for the embedding.
+3. **A fair test needs the cases the method is for.** Clean questions can't show what rewriting does for messy ones.
+4. **Check that a fix is needed** (the old code really dropped "olympus mons vs everest") and that it changes nothing else (46 old questions unchanged).
+
+---
+
+## 22. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1388,10 +1464,12 @@ It costs 1.3 s and quota on every new question, and it measured **no gain** with
 | Question words ≠ document words ("India" vs "ISRO") | Search only sees the question's words | Phase 4.4: Gemini writes extra search queries; merged, then reranked against the original question |
 | Rewriting changed no rank when the reranker was on | 77 chunks: the 20 candidates already hold every useful chunk | Rewriting off by default (+1.3 s, quota); switch on for large collections |
 | 429 quota error during the evaluation; that rewrite was silently skipped | Free-tier request limit | `eval_retrieval` warns when a rewrite failed; rewrites are cached, so a re-run completes |
+| "olympus mons vs everest" returned no correct chunk | `MIN_SCORE` checks the cosine only (0.27); keyword search had ranked the chunk first | Phase 4.2b: a distinctive keyword match (BM25 ≥ 2× the second) passes `MIN_SCORE` |
+| Rewriting looked useless, but all test questions were clean | The test had no cases that rewriting is for | Phase 4.4b: 8 messy questions; still no rank changed, so it stays off |
 
 ---
 
-## 22. Concept questions I asked
+## 23. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1417,7 +1495,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 23. How to run everything (PowerShell, from the project folder)
+## 24. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1455,7 +1533,7 @@ python -m rag.query_rewriter "What did India send to the Moon?"   # show the rew
 
 ---
 
-## 24. Commit history (RAG part)
+## 25. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1477,12 +1555,13 @@ python -m rag.query_rewriter "What did India send to the Moon?"   # show the rew
 | `a67d5c4` | Make Qdrant the default vector database, locally or in Docker |
 | `200e274` | Combine keyword and embedding search in Qdrant |
 | `1ef4075` | Rerank search results with a cross-encoder |
+| `1224d88` | Rewrite questions into search queries with Gemini |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 25. Roadmap (what's next)
+## 26. Roadmap (what's next)
 
 Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). Next up: **Phase 4.5** (metadata filtering).
 
@@ -1511,6 +1590,8 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 - 4.2 ✅ Hybrid search: BM25 keywords + embeddings (exact names, codes, IDs), DBSF fusion. ID questions 33% → 100%; 44-question MRR 0.81 → 0.93
 - 4.3 ✅ Reranking: a cross-encoder re-sorts the top 20 down to the best 4. Hit rate 95% → 98%; +8 ms per question on the GPU
 - 4.4 ✅ Query rewriting: the LLM writes extra search queries. No gain with the reranker on (small collection), +1.3 s per question, so off by default
+- 4.2b ✅ A distinctive keyword match passes MIN_SCORE (found by a review: short questions lost their keyword-found chunk)
+- 4.4b ✅ 8 messy questions (typos, abbreviations, vague): 100% hit rate and 8/8 answers with rewriting off, so it stays off
 - 4.5 Metadata filtering ("search only in report.pdf")
 - 4.6 Try a stronger embedding model and compare
 
@@ -1536,7 +1617,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 26. Appendix: full source code
+## 27. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -2455,7 +2536,7 @@ doesn't care which one is used:
       len(store)                    how many chunks
       store.add_documents(chunks)   embed + add
       store.keep_only_sources(set)  delete chunks of all other files -> how many removed
-      store.search_vector(q, k, query_text)   k best (text, metadata, score), best first
+      store.search_vector(q, k, query_text)   k best Hits (text, metadata, score, keyword_match), best first
                                     (query_text: the question's words, used by
                                     Qdrant hybrid search, Phase 4.2; others ignore it)
       store.all_metadata()          metadata of every chunk
@@ -2472,12 +2553,22 @@ import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
 from rag.chunking import chunk_documents
 from rag.embeddings import MODEL_NAME, embed_texts
 from rag.loaders import LOADERS, load_file
+
+
+class Hit(NamedTuple):
+    """One search result from a store (every backend returns these)."""
+    text: str
+    metadata: dict
+    score: float                  # cosine similarity to the query (what MIN_SCORE checks)
+    keyword_match: bool = False   # a DISTINCTIVE keyword match (Qdrant hybrid search only):
+                                  # the retriever keeps it even below MIN_SCORE
 
 
 class VectorStore:
@@ -2517,7 +2608,7 @@ class VectorStore:
             return []
         scores = self.vectors @ q_vec
         top = np.argsort(scores)[::-1][:k]       # indices of the k highest, best first
-        return [(self.texts[i], self.metadata[i], float(scores[i])) for i in top]
+        return [Hit(self.texts[i], self.metadata[i], float(scores[i])) for i in top]
 
     def add_documents(self, documents):
         """Embed a list of Documents (chunks) and append them to the store."""
@@ -2826,6 +2917,7 @@ import uuid
 from pathlib import Path
 
 from rag.embeddings import embed_texts
+from rag.vector_store import Hit
 
 COLLECTION = "chunks"
 
@@ -2895,7 +2987,7 @@ class ChromaStore:
 
     def search_vector(self, q_vec, k, query_text=None):
         """
-        The k nearest chunks via the HNSW index, best first, as (text, metadata, score).
+        The k nearest chunks via the HNSW index, best first, as Hits (text, metadata, score).
         query_text is ignored: hybrid search (Phase 4.2) is built on Qdrant only.
         """
         if len(self) == 0:
@@ -2903,7 +2995,7 @@ class ChromaStore:
         result = self.collection.query(query_embeddings=[q_vec], n_results=k,
                                        include=["documents", "metadatas", "distances"])
         # One question in -> lists of lists; [0] = the answers for our one question.
-        return [(text, meta, 1.0 - dist)            # cosine distance -> similarity score
+        return [Hit(text, meta, 1.0 - dist)         # cosine distance -> similarity score
                 for text, meta, dist in zip(result["documents"][0], result["metadatas"][0],
                                             result["distances"][0])]
 
@@ -3062,11 +3154,19 @@ import numpy as np
 
 from rag.embeddings import embed_texts
 from rag.keywords import bm25_document_vector, bm25_query_vector
+from rag.vector_store import Hit
 
 DIMENSIONS = 384             # all-MiniLM-L6-v2 vectors
 BATCH = 256                  # points per upload request
 DENSE, KEYWORDS = "dense", "keywords"    # the names of the two vectors in every point
-PREFETCH = 20                # candidates taken from EACH list before merging
+PREFETCH = 20
+# A keyword match is DISTINCTIVE when the best keyword chunk scores at least
+# this many times the second best: the question has a rare word ("MAG-3490",
+# "Olympus") that only this chunk contains. Such a chunk is kept even if its
+# cosine score is below MIN_SCORE (Phase 4.2b). Measured BM25 scores: real
+# ID/name matches 5.7-10.1 with ratio 2.2-5.1; a common word ("Moon") 2.8 vs
+# 2.7, ratio 1.0.
+DISTINCTIVE_RATIO = 2.0                # candidates taken from EACH list before merging
 
 
 def search_mode():
@@ -3191,7 +3291,7 @@ class QdrantStore:
 
     def search_vector(self, q_vec, k, query_text=None):
         """
-        The k best points, best first, as (text, metadata, score).
+        The k best points, best first, as Hits (text, metadata, score, keyword_match).
         With the question text (and RAG_SEARCH not "dense"): HYBRID search,
         the dense and keyword lists fused into one order. Otherwise dense only.
 
@@ -3205,7 +3305,7 @@ class QdrantStore:
         if query_text is None or search_mode() == "dense":
             hits = self.client.query_points(self.name, query=q_vec.tolist(), using=DENSE,
                                             limit=k, with_payload=True).points
-            return [(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
+            return [Hit(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
 
         indices, values = bm25_query_vector(query_text)
         prefetch = [m.Prefetch(query=q_vec.tolist(), using=DENSE, limit=max(PREFETCH, k))]
@@ -3216,11 +3316,30 @@ class QdrantStore:
         hits = self.client.query_points(self.name, prefetch=prefetch,
                                         query=m.FusionQuery(fusion=fusion), limit=k,
                                         with_payload=True, with_vectors=[DENSE]).points
+        distinctive = self._distinctive_keyword_match(indices, values)
         # Qdrant stores cosine vectors normalized, and q_vec is normalized, so
         # the dot product is the cosine similarity.
-        return [(h.payload["text"], h.payload["metadata"],
-                 float(np.dot(np.asarray(h.vector[DENSE], dtype=np.float32), q_vec)))
+        return [Hit(h.payload["text"], h.payload["metadata"],
+                    float(np.dot(np.asarray(h.vector[DENSE], dtype=np.float32), q_vec)),
+                    keyword_match=(h.id == distinctive))
                 for h in hits]
+
+    def _distinctive_keyword_match(self, indices, values):
+        """
+        The id of the best keyword chunk if it is a DISTINCTIVE match (at least
+        DISTINCTIVE_RATIO times the second best keyword score), else None.
+
+        Why: MIN_SCORE checks the cosine score only. "olympus mons vs everest"
+        has cosine 0.27 with the chunk about Olympus Mons, so MIN_SCORE (0.3)
+        dropped the chunk that the keyword half had ranked FIRST.
+        """
+        if not indices:
+            return None
+        top = self.client.query_points(self.name, query=self.models.SparseVector(indices=indices, values=values),
+                                       using=KEYWORDS, limit=2, with_payload=False).points
+        if top and (len(top) == 1 or top[0].score >= DISTINCTIVE_RATIO * top[1].score):
+            return top[0].id
+        return None
 
     def all_metadata(self):
         """Every point's metadata, read page by page ("scroll") so huge collections fit."""
@@ -3535,12 +3654,14 @@ def search(store, question, k=3, min_score=0.0):
     best = {}            # one entry per chunk, even if several queries found it
     for query in queries:
         hits = store.search_vector(embed_query(query), min(n, len(store)), query_text=query)
-        for rank, (text, metadata, score) in enumerate(hits):
+        for rank, (text, metadata, score, keyword_match) in enumerate(hits):
             key = (text, json.dumps(metadata, sort_keys=True, default=str))
             # 3. Drop weak matches (score = cosine similarity to the query that
             #    found it). Not "stop at the first weak one": in hybrid search the
             #    order comes from fusion, so a weak chunk can sit above a stronger one.
-            if score < min_score:
+            #    Phase 4.2b: keep a DISTINCTIVE keyword match even below min_score
+            #    (the question has a rare word only this chunk contains).
+            if score < min_score and not keyword_match:
                 continue
             # Keep the chunk's best score, and its best (rank, query number)
             # for the order without reranking: the question's own list first.
@@ -3880,6 +4001,7 @@ Each question has a `category`, so scores can be split by question type
     multi_source  needs several chunks together
     out_of_scope  answer is NOT in the documents; correct reply is "not found"
     exact_id      question names an exact ID or code ("Probe-33", "MAG-3490") (Phase 4.2)
+    messy         typos, abbreviations, vague wording ("wy is venus so hott", "jwst launch date") (Phase 4.4b)
 
 `match` says what counts as finding the right sources:
     any   at least one of `sources` must be retrieved
@@ -3894,7 +4016,7 @@ from pathlib import Path
 from rag.retriever import format_source
 from rag.vector_store import sync_index
 
-CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope", "exact_id"}
+CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope", "exact_id", "messy"}
 MATCH_RULES = {"any", "all", "none"}
 REQUIRED_FIELDS = ("id", "category", "question", "answer", "sources", "match")
 
@@ -5259,6 +5381,70 @@ telescopes.docx
     "question": "Which probe carries CAM-8986?",
     "answer": "Probe-03.",
     "sources": ["probe_catalog.csv, row 3"],
+    "match": "any"
+  },
+  {
+    "id": "q47",
+    "category": "messy",
+    "question": "how many moons dose mars hav",
+    "answer": "Mars has 2 moons.",
+    "sources": ["planets.csv, row 4"],
+    "match": "any"
+  },
+  {
+    "id": "q48",
+    "category": "messy",
+    "question": "wy is venus so hott",
+    "answer": "Its thick carbon dioxide atmosphere traps heat.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q49",
+    "category": "messy",
+    "question": "olympus mons vs everest",
+    "answer": "Olympus Mons is about three times the height of Mount Everest.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q50",
+    "category": "messy",
+    "question": "that indian moon landing thing, what was it called",
+    "answer": "Chandrayaan-3, launched by ISRO in 2023.",
+    "sources": ["missions.json, record 2"],
+    "match": "any"
+  },
+  {
+    "id": "q51",
+    "category": "messy",
+    "question": "the telescope that broke cuz no fuel",
+    "answer": "Kepler, which ran out of fuel and was retired in 2018.",
+    "sources": ["space_report.pdf, section The Kepler Mission, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q52",
+    "category": "messy",
+    "question": "jwst launch date",
+    "answer": "25 December 2021, on an Ariane 5 rocket.",
+    "sources": ["telescopes.docx, section James Webb Space Telescope"],
+    "match": "any"
+  },
+  {
+    "id": "q53",
+    "category": "messy",
+    "question": "how long sunlite take to get here",
+    "answer": "About 8 minutes and 20 seconds.",
+    "sources": ["sun.html"],
+    "match": "any"
+  },
+  {
+    "id": "q54",
+    "category": "messy",
+    "question": "the helicopter on mars, which rover brought it",
+    "answer": "Perseverance carried the Ingenuity helicopter.",
+    "sources": ["mars_rovers.pptx, slide 3"],
     "match": "any"
   }
 ]

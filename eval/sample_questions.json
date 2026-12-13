@@ -366,5 +366,69 @@
     "answer": "Probe-03.",
     "sources": ["probe_catalog.csv, row 3"],
     "match": "any"
+  },
+  {
+    "id": "q47",
+    "category": "messy",
+    "question": "how many moons dose mars hav",
+    "answer": "Mars has 2 moons.",
+    "sources": ["planets.csv, row 4"],
+    "match": "any"
+  },
+  {
+    "id": "q48",
+    "category": "messy",
+    "question": "wy is venus so hott",
+    "answer": "Its thick carbon dioxide atmosphere traps heat.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q49",
+    "category": "messy",
+    "question": "olympus mons vs everest",
+    "answer": "Olympus Mons is about three times the height of Mount Everest.",
+    "sources": ["solar_system.txt"],
+    "match": "any"
+  },
+  {
+    "id": "q50",
+    "category": "messy",
+    "question": "that indian moon landing thing, what was it called",
+    "answer": "Chandrayaan-3, launched by ISRO in 2023.",
+    "sources": ["missions.json, record 2"],
+    "match": "any"
+  },
+  {
+    "id": "q51",
+    "category": "messy",
+    "question": "the telescope that broke cuz no fuel",
+    "answer": "Kepler, which ran out of fuel and was retired in 2018.",
+    "sources": ["space_report.pdf, section The Kepler Mission, page 1"],
+    "match": "any"
+  },
+  {
+    "id": "q52",
+    "category": "messy",
+    "question": "jwst launch date",
+    "answer": "25 December 2021, on an Ariane 5 rocket.",
+    "sources": ["telescopes.docx, section James Webb Space Telescope"],
+    "match": "any"
+  },
+  {
+    "id": "q53",
+    "category": "messy",
+    "question": "how long sunlite take to get here",
+    "answer": "About 8 minutes and 20 seconds.",
+    "sources": ["sun.html"],
+    "match": "any"
+  },
+  {
+    "id": "q54",
+    "category": "messy",
+    "question": "the helicopter on mars, which rover brought it",
+    "answer": "Perseverance carried the Ingenuity helicopter.",
+    "sources": ["mars_rovers.pptx, slide 3"],
+    "match": "any"
   }
 ]

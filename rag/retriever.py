@@ -62,12 +62,14 @@ def search(store, question, k=3, min_score=0.0):
     best = {}            # one entry per chunk, even if several queries found it
     for query in queries:
         hits = store.search_vector(embed_query(query), min(n, len(store)), query_text=query)
-        for rank, (text, metadata, score) in enumerate(hits):
+        for rank, (text, metadata, score, keyword_match) in enumerate(hits):
             key = (text, json.dumps(metadata, sort_keys=True, default=str))
             # 3. Drop weak matches (score = cosine similarity to the query that
             #    found it). Not "stop at the first weak one": in hybrid search the
             #    order comes from fusion, so a weak chunk can sit above a stronger one.
-            if score < min_score:
+            #    Phase 4.2b: keep a DISTINCTIVE keyword match even below min_score
+            #    (the question has a rare word only this chunk contains).
+            if score < min_score and not keyword_match:
                 continue
             # Keep the chunk's best score, and its best (rank, query number)
             # for the order without reranking: the question's own list first.
