@@ -39,6 +39,7 @@ import argparse
 import json
 from pathlib import Path
 
+from rag import query_rewriter
 from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, load_eval_store, validate_eval_set
 from rag.pipeline import MIN_SCORE, TOP_K
 from rag.retriever import format_source, search
@@ -198,6 +199,11 @@ if __name__ == "__main__":
     rows = evaluate_retrieval(store, eval_set, k=args.k, min_score=args.min_score)
     summary = summarize(rows)
     print_report(rows, summary, args.k, args.min_score)
+    if query_rewriter.failures:
+        # Phase 4.4: a failed rewrite silently falls back to the question alone,
+        # so this run doesn't measure rewriting fully. Rewrites are cached: run again.
+        print(f"\nWARNING: query rewriting failed for {query_rewriter.failures} question(s); "
+              "run again (successful rewrites are cached).")
 
     # How the overall hit rate changes with k: is the answer just below the cut-off?
     print("\nHit rate / MRR at different k:")

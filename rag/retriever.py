@@ -18,10 +18,12 @@ Goal: given a question, find the k chunks whose MEANING is closest to it.
 This is the "R" in RAG: Retrieval.
 """
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
 from rag.embeddings import embed_query
+from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import RERANK_CANDIDATES, rerank, rerank_enabled
 from rag.vector_store import sync_index
 
@@ -43,26 +45,42 @@ def search(store, question, k=3, min_score=0.0):
     if len(store) == 0:
         return []
 
-    # 1. Turn the question into a vector with the SAME model used for the chunks.
-    q_vec = embed_query(question)                    # shape (384,)
+    # 1. Phase 4.4: an LLM adds up to 3 search queries in the words a document
+    #    would probably use ("India" -> "Indian Space Research Organisation").
+    queries = [question]
+    if rewrite_enabled():
+        queries += rewrite_query(question)
 
-    # 2. Ask the store for the best chunks, best first. HOW it finds them
-    #    depends on the backend: numpy scores every chunk with one matrix
-    #    multiplication; ChromaDB walks its HNSW index (Phase 4.1); Qdrant
-    #    also uses the question's exact WORDS (hybrid search, Phase 4.2).
+    # 2. Search once per query. Each: turn it into a vector with the SAME model
+    #    used for the chunks, and ask the store for the best chunks. HOW the
+    #    store finds them depends on the backend: numpy scores every chunk with
+    #    one matrix multiplication; ChromaDB walks its HNSW index (Phase 4.1);
+    #    Qdrant also uses the query's exact WORDS (hybrid search, Phase 4.2).
     #    With reranking (Phase 4.3) we take more CANDIDATES (20) than we need.
     reranking = rerank_enabled()
     n = max(k, RERANK_CANDIDATES) if reranking else k
-    hits = store.search_vector(q_vec, min(n, len(store)), query_text=question)
+    best = {}            # one entry per chunk, even if several queries found it
+    for query in queries:
+        hits = store.search_vector(embed_query(query), min(n, len(store)), query_text=query)
+        for rank, (text, metadata, score) in enumerate(hits):
+            key = (text, json.dumps(metadata, sort_keys=True, default=str))
+            # 3. Drop weak matches (score = cosine similarity to the query that
+            #    found it). Not "stop at the first weak one": in hybrid search the
+            #    order comes from fusion, so a weak chunk can sit above a stronger one.
+            if score < min_score:
+                continue
+            # Keep the chunk's best score, and its best (rank, query number)
+            # for the order without reranking: the question's own list first.
+            order = (rank, queries.index(query))
+            if key not in best:
+                best[key] = [SearchResult(text=text, metadata=metadata, score=score), order]
+            else:
+                best[key][0].score = max(best[key][0].score, score)
+                best[key][1] = min(best[key][1], order)
+    results = [r for r, _ in sorted(best.values(), key=lambda pair: pair[1])]
 
-    # 3. Drop weak matches (score = cosine similarity to the question).
-    #    Not "stop at the first weak one": in hybrid search the order comes from
-    #    fusion, so a weak chunk can sit above a stronger one.
-    results = [SearchResult(text=text, metadata=metadata, score=score)
-               for text, metadata, score in hits if score >= min_score]
-
-    # 4. Phase 4.3: the cross-encoder reads (question, chunk) together and
-    #    re-sorts the candidates; keep the best k.
+    # 4. Phase 4.3: the cross-encoder reads (ORIGINAL question, chunk) together
+    #    and re-sorts all the candidates; keep the best k.
     return rerank(question, results, k) if reranking else results[:k]
 
 

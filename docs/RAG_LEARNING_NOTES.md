@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-13. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Next is Phase 4.4 (query rewriting).
+**Last updated:** 2026-12-14. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Next is Phase 4.5 (metadata filtering).
 
 ---
 
@@ -41,12 +41,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 17. Phase 4.1b: Qdrant, local and in Docker
 18. Phase 4.2: Hybrid search (keywords + embeddings)
 19. Phase 4.3: Reranking with a cross-encoder
-20. Problems we hit and how we fixed them
-21. Concept questions I asked
-22. How to run everything
-23. Commit history
-24. Roadmap (what's next)
-25. Appendix: full source code
+20. Phase 4.4: Query rewriting
+21. Problems we hit and how we fixed them
+22. Concept questions I asked
+23. How to run everything
+24. Commit history
+25. Roadmap (what's next)
+26. Appendix: full source code
 
 ---
 
@@ -76,6 +77,7 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | Vector store | **Qdrant** (`qdrant-client` 1.20.1; default, Phase 4.1b; local folder or a Docker server via `QDRANT_URL`), **ChromaDB** 1.5.9 (4.1a) or our own **numpy** store; pick with `RAG_VECTOR_DB` |
 | Search | **Hybrid** (Phase 4.2): dense embeddings + our own BM25 keyword vectors (`rag/keywords.py`), fused with DBSF in Qdrant; `RAG_SEARCH`, `RAG_FUSION` |
 | Reranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` (88 MB) via `sentence-transformers` `CrossEncoder`; re-sorts the best 20 to the best 4 (Phase 4.3); `RAG_RERANK` |
+| Query rewriting | `gemini-3.5-flash-lite` writes 1–3 search queries, structured output, cached (Phase 4.4); **off by default**, `RAG_REWRITE=on` |
 | Containers | **Docker Desktop** (image `qdrant/qdrant` 1.20.3, Phase 4.1b) |
 | LLM | **Google Gemini** via the `google-genai` SDK (3.9.0), default model `gemini-3.8-flash`, free tier |
 | API key | stored in `.env` (gitignored), read with `python-dotenv`. `.env.example` is the committed template. |
@@ -105,6 +107,7 @@ rag/
   qdrant_store.py      Phase 4.1b: the same interface on Qdrant (folder or server); 4.2 hybrid search
   keywords.py          Phase 4.2: tokenizer + BM25 keyword (sparse) vectors
   reranker.py          Phase 4.3: cross-encoder reranking of the search candidates
+  query_rewriter.py    Phase 4.4: an LLM writes extra search queries (off by default)
   retriever.py         Step 4: question -> top-k chunks
   generator.py         Step 5: chunks + question -> answer (Gemini)
   pipeline.py          ties it all together: interactive Q&A app
@@ -124,6 +127,7 @@ eval/
   results/phase4_1_qdrant.json / phase4_1_qdrant_server.json  Qdrant local and server (identical)
   results/phase4_2_dense.json / _hybrid.json / _hybrid_rrf.json / _hybrid_server.json  Phase 4.2 comparison
   results/phase4_3_rerank.json / phase4_3_dense_rerank.json  Phase 4.3: with reranking
+  results/phase4_4_rewrite.json / phase4_4_rewrite_norerank.json  Phase 4.4: with query rewriting
   documents.txt        the FIXED sample documents the evaluation runs on
 vector_db/             generated index (gitignored, kept in sync automatically)
   qdrant/              Qdrant local mode (the default): storage.sqlite + collection + manifest.json
@@ -1271,7 +1275,72 @@ Reranking works with **every** backend (Qdrant, Chroma, numpy): it runs in the r
 
 ---
 
-## 20. Problems we hit and how we fixed them
+## 20. Phase 4.4: Query rewriting
+
+**Files:** `rag/query_rewriter.py` (new: Gemini writes 1–3 search queries; cache; `rewrite_enabled`), `rag/retriever.py` (searches once per query, merges the candidates, reranks against the original question), `rag/pipeline.py` (shows "+ query rewriting" and the search queries), `rag/eval_retrieval.py` (warns if a rewrite failed). **Off by default**: `$env:RAG_REWRITE="on"`.
+
+### The problem
+Users don't use the words of the documents:
+```
+question:  "What did India send to the Moon?"
+document:  "ISRO ... Chandrayaan-3 ... lunar south pole"
+```
+"India" is not in the document. Search and reranking can only work with the words they get.
+
+### The idea
+Before the search, a small LLM writes **search queries in the words a document would probably use**. Real output:
+```
+What did India send to the Moon?
+  -> ['India lunar missions', 'Chandrayaan spacecraft India Moon',
+      'Indian Space Research Organisation Moon mission']
+Which world is Probe-33 going to study?
+  -> ['Probe-33 target world destination', ...]          (the ID is kept exactly)
+```
+```
+question ─> LLM ─> up to 3 queries
+question + queries ─> hybrid search for EACH (20 candidates each) ─> merge (no duplicates)
+                  ─> reranker scores all candidates against the ORIGINAL question ─> best 4
+```
+- **Structured output** (as in Phase 1.3): the reply must be `{"queries": [...]}`.
+- **Temperature 0** and a **cache** (`vector_db/query_rewrites.json`): the same question never costs a second call, and evaluations are repeatable. `PROMPT_VERSION` is in the cache key, so a new instruction doesn't reuse old rewrites.
+- The rewrites only **find** chunks. They never answer: the answer still comes only from the chunks.
+- **Fails safe:** no internet or no quota → search with the question alone, and print one warning.
+- Model: `gemini-3.5-flash-lite` (fast; its own free-tier quota); change with `GEMINI_REWRITE_MODEL`.
+
+### Results (44 scored questions; `eval/results/phase4_4_*.json`)
+| Search | Hit rate | MRR |
+|---|---|---|
+| hybrid (4.2) | 95% | 0.93 |
+| hybrid + rerank (4.3) | 98% | 0.92 |
+| **hybrid + rewrite + rerank** | 98% | 0.92 (**no rank changed**) |
+| hybrid + rewrite, no rerank | 98% | **0.94** (q17 found: miss → rank 3) |
+
+- **With the reranker, rewriting changed nothing.** Our collection has only 77 chunks, so the 20 candidates already contain every useful chunk. The reranker then orders them by the **original** question, so the extra queries have nothing to add.
+- **Without the reranker, rewriting helped** (1 better, 0 worse): the extra queries find chunks that the question alone ranks low.
+- Answers on the 5 questions that differ (q02, q12, q16, q17, q39): **4/5 both ways**. Rerank finds q16 ("most moons"), rewrite-only finds q17 ("closest to the Sun"). Both are comparison questions: **Phase 5**.
+
+### Cost
+| | Time |
+|---|---|
+| one rewrite (LLM call, not cached) | **1.3 s** average (0.8–2.1 s) |
+| search + rerank, 1 query | 16 ms |
+| search + rerank, 4 queries | 36 ms |
+
+Plus one more LLM request per new question from the **free-tier quota**. During the first evaluation, Gemini returned **429 (quota)** for one rewrite; the search continued without it. So `eval_retrieval` now **warns** when a rewrite failed (a silent fallback would make the measurement wrong).
+
+### Decision: off by default
+It costs 1.3 s and quota on every new question, and it measured **no gain** with the reranker on. Switch it on when the collection is large (thousands of documents): then the right chunk can be missing from the 20 candidates, and extra queries can find it. Phase 6 (chat memory) will use the same idea to rewrite follow-up questions ("and its moons?" → "Jupiter's moons").
+
+### Ideas to remember
+1. **Query rewriting** = an LLM changes the question into the **words of the documents** before the search.
+2. **Multi-query:** search with the question **and** each rewrite, merge, then rerank against the **original** question.
+3. **Fail safe and cache:** an optional LLM step must never break search; caching makes it cheap and repeatable.
+4. **A step that helps alone can add nothing in a pipeline.** Reranking already got the gain; measure each step **with** the other steps.
+5. **Every LLM call has a price** (time, quota, money). Add it only when it measurably helps.
+
+---
+
+## 21. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1316,10 +1385,13 @@ Reranking works with **every** backend (Qdrant, Chroma, numpy): it runs in the r
 | Vectors made separately miss details (q16 "most moons" missed, q02 at rank 2) | A bi-encoder never sees the question and the chunk together | Phase 4.3 cross-encoder reranks the best 20: hit rate 95% → 98%, answers 3/5 → 4/5 on the changed questions |
 | Reranker put "How big is Ceres?" at rank 4 | It preferred probe rows that mention Ceres over the fact card with the size | Accepted: still in the top 4 that Gemini reads, so the answer is still correct |
 | Rerank score can't detect out-of-scope questions | An answerable question ("India" vs "ISRO") scored −7.30, lower than an out-of-scope one (−4.01) | No threshold; Gemini's refusal rule stays |
+| Question words ≠ document words ("India" vs "ISRO") | Search only sees the question's words | Phase 4.4: Gemini writes extra search queries; merged, then reranked against the original question |
+| Rewriting changed no rank when the reranker was on | 77 chunks: the 20 candidates already hold every useful chunk | Rewriting off by default (+1.3 s, quota); switch on for large collections |
+| 429 quota error during the evaluation; that rewrite was silently skipped | Free-tier request limit | `eval_retrieval` warns when a rewrite failed; rewrites are cached, so a re-run completes |
 
 ---
 
-## 21. Concept questions I asked
+## 22. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1345,7 +1417,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 22. How to run everything (PowerShell, from the project folder)
+## 23. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1377,11 +1449,13 @@ docker stop rag-qdrant         # stop the server (its data stays in the volume)
 $env:RAG_SEARCH="dense"        # Phase 4.2: embeddings only (default: hybrid)
 $env:RAG_FUSION="rrf"          # Phase 4.2: RRF instead of DBSF fusion (default: dbsf)
 $env:RAG_RERANK="off"          # Phase 4.3: no reranking (default: on)
+$env:RAG_REWRITE="on"          # Phase 4.4: LLM query rewriting (default: off; uses Gemini quota)
+python -m rag.query_rewriter "What did India send to the Moon?"   # show the rewrites
 ```
 
 ---
 
-## 23. Commit history (RAG part)
+## 24. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1402,14 +1476,15 @@ $env:RAG_RERANK="off"          # Phase 4.3: no reranking (default: on)
 | `299e0ca` | Store vectors in ChromaDB and evaluate on fixed documents |
 | `a67d5c4` | Make Qdrant the default vector database, locally or in Docker |
 | `200e274` | Combine keyword and embedding search in Qdrant |
+| `1ef4075` | Rerank search results with a cross-encoder |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 24. Roadmap (what's next)
+## 25. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking). Next up: **Phase 4.4** (query rewriting).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). Next up: **Phase 4.5** (metadata filtering).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -1435,7 +1510,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
   - Why both: to compare them on our own data and explain the trade-off ("Chroma to start, Qdrant when we needed hybrid search and production features")
 - 4.2 ✅ Hybrid search: BM25 keywords + embeddings (exact names, codes, IDs), DBSF fusion. ID questions 33% → 100%; 44-question MRR 0.81 → 0.93
 - 4.3 ✅ Reranking: a cross-encoder re-sorts the top 20 down to the best 4. Hit rate 95% → 98%; +8 ms per question on the GPU
-- 4.4 Query rewriting: the LLM rephrases vague questions before searching
+- 4.4 ✅ Query rewriting: the LLM writes extra search queries. No gain with the reranker on (small collection), +1.3 s per question, so off by default
 - 4.5 Metadata filtering ("search only in report.pdf")
 - 4.6 Try a stronger embedding model and compare
 
@@ -1461,7 +1536,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 25. Appendix: full source code
+## 26. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -3161,6 +3236,173 @@ class QdrantStore:
         """Nothing to do: Qdrant stores every upsert/delete straight away."""
 ```
 
+### `rag/query_rewriter.py`
+
+```python
+"""
+PHASE 4.4: QUERY REWRITING
+==========================
+
+Users don't write questions in the words their documents use:
+
+    question:   "What did India send to the Moon?"
+    document:   "ISRO landed Chandrayaan-3 near the lunar south pole ..."
+
+"India" is not in the document, and the vector for the question is not very
+close to the vector for the chunk. Search (Phase 4.2) and reranking (4.3)
+can only work with the words they are given.
+
+So BEFORE searching, a small LLM writes 1-3 SEARCH QUERIES in the words a
+document would probably use:
+
+    "What did India send to the Moon?"
+        -> ["ISRO Moon mission", "Chandrayaan lunar lander", "India lunar mission"]
+
+Then we search with the original question AND each query, merge the
+candidates, and the reranker sorts them against the ORIGINAL question
+(rag/retriever.py). The rewrites only FIND chunks; they never answer:
+the answer still comes only from the chunks (rag/generator.py).
+
+OFF by default (see rewrite_enabled() for the measurements); RAG_REWRITE=on.
+
+Cost: one extra LLM call per question (~0.5-1 s, part of the free-tier
+quota). Rewrites are cached in vector_db/query_rewrites.json, so the same
+question never costs a second call, and evaluation runs are repeatable.
+If the LLM call fails (no internet, quota used up), we search with the
+original question only: rewriting may make search better, never break it.
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+from pydantic import BaseModel
+
+# Rewriting is a small, easy task: use the fast, cheap model (a different
+# free-tier quota from the answering model). Change with GEMINI_REWRITE_MODEL.
+DEFAULT_REWRITE_MODEL = "gemini-3.5-flash-lite"
+MAX_QUERIES = 3
+CACHE_FILE = Path("vector_db") / "query_rewrites.json"
+PROMPT_VERSION = 1      # change when the instruction changes, so old cached rewrites aren't reused
+
+REWRITE_INSTRUCTION = f"""You turn a user's question into search queries for a document search engine.
+The engine finds passages by meaning AND by exact words.
+
+Write 1 to {MAX_QUERIES} short search queries that would find the passages that answer the question:
+- Use the words a document would probably use: official names of organisations,
+  missions, places and objects (for example a country's space agency), and both
+  the short and the full form of abbreviations ("ISS", "International Space Station").
+- Keep IDs, codes, numbers and names EXACTLY as written ("Probe-33", "MAG-3490").
+- Each query must look for the SAME thing as the question, in different words.
+- Do not answer the question.
+- If the question is already clear and specific, one query is enough."""
+
+
+class Rewrites(BaseModel):
+    """The LLM must reply in exactly this shape (structured output, as in Phase 1.3)."""
+    queries: list[str]
+
+
+def rewrite_enabled():
+    """
+    OFF by default; RAG_REWRITE=on switches it on. Measured on our 46 questions
+    (Phase 4.4): with the reranker on, rewriting changed NO rank (98% / MRR
+    0.92 both ways), because our 77 chunks are so few that the 20 candidates
+    already hold every useful chunk, and the reranker orders them by the
+    original question. It cost +1.3 s and one more LLM call per new question.
+    Without the reranker it helped (95% / 0.93 -> 98% / 0.94). Switch it on for
+    a large collection, where the right chunk can be missing from the candidates.
+    """
+    value = os.environ.get("RAG_REWRITE", "off").lower()
+    if value not in ("on", "off"):
+        raise ValueError(f"RAG_REWRITE must be 'on' or 'off', not {value!r}")
+    return value == "on"
+
+
+def rewrite_model():
+    return os.getenv("GEMINI_REWRITE_MODEL", DEFAULT_REWRITE_MODEL)
+
+
+_cache = None
+_warned = False
+failures = 0            # LLM calls that failed in this run (the evaluation reports it)
+
+
+def _load_cache():
+    global _cache
+    if _cache is None:
+        try:
+            _cache = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError):
+            _cache = {}
+    return _cache
+
+
+def _save_cache():
+    CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = CACHE_FILE.with_suffix(".tmp.json")
+    tmp.write_text(json.dumps(_cache, indent=1, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, CACHE_FILE)      # atomic, like the index manifest (Phase 2.4)
+
+
+def clean_queries(question, queries):
+    """Drop empty queries and repeats of the question; keep at most MAX_QUERIES."""
+    seen = {question.strip().lower()}
+    out = []
+    for q in queries:
+        q = q.strip()
+        if q and q.lower() not in seen:
+            seen.add(q.lower())
+            out.append(q)
+    return out[:MAX_QUERIES]
+
+
+def rewrite_query(question):
+    """
+    Return up to MAX_QUERIES extra search queries for `question` (not including
+    the question itself). Returns [] if the LLM can't be reached.
+    """
+    global _warned, failures
+    model = rewrite_model()
+    key = f"{model}|v{PROMPT_VERSION}|{question.strip()}"
+    cache = _load_cache()
+    if key in cache:
+        return cache[key]
+
+    from google.genai import types
+    from rag.generator import get_client     # imported here: generator imports retriever, which imports us
+    try:
+        response = get_client().models.generate_content(
+            model=model,
+            contents=f"Question: {question}",
+            config=types.GenerateContentConfig(
+                system_instruction=REWRITE_INSTRUCTION,
+                temperature=0.0,                       # same question -> same queries
+                response_mime_type="application/json",
+                response_schema=Rewrites,
+            ),
+        )
+        queries = clean_queries(question, response.parsed.queries if response.parsed else [])
+    except Exception as e:   # no key, no internet, quota used up, bad reply...
+        failures += 1
+        if not _warned:
+            print(f"[query rewriting skipped: {type(e).__name__}: {str(e)[:120]}]")
+            _warned = True
+        return []
+    cache[key] = queries
+    _save_cache()
+    return queries
+
+
+if __name__ == "__main__":
+    # python -m rag.query_rewriter "What did India send to the Moon?"
+    for q in sys.argv[1:] or ["What did India send to the Moon?",
+                              "Which world is Probe-33 going to study?",
+                              "Since when have astronauts lived on the ISS without a break?"]:
+        print(f"{q}\n  -> {rewrite_query(q)}")
+```
+
 ### `rag/reranker.py`
 
 ```python
@@ -3249,10 +3491,12 @@ Goal: given a question, find the k chunks whose MEANING is closest to it.
 This is the "R" in RAG: Retrieval.
 """
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
 from rag.embeddings import embed_query
+from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import RERANK_CANDIDATES, rerank, rerank_enabled
 from rag.vector_store import sync_index
 
@@ -3274,26 +3518,42 @@ def search(store, question, k=3, min_score=0.0):
     if len(store) == 0:
         return []
 
-    # 1. Turn the question into a vector with the SAME model used for the chunks.
-    q_vec = embed_query(question)                    # shape (384,)
+    # 1. Phase 4.4: an LLM adds up to 3 search queries in the words a document
+    #    would probably use ("India" -> "Indian Space Research Organisation").
+    queries = [question]
+    if rewrite_enabled():
+        queries += rewrite_query(question)
 
-    # 2. Ask the store for the best chunks, best first. HOW it finds them
-    #    depends on the backend: numpy scores every chunk with one matrix
-    #    multiplication; ChromaDB walks its HNSW index (Phase 4.1); Qdrant
-    #    also uses the question's exact WORDS (hybrid search, Phase 4.2).
+    # 2. Search once per query. Each: turn it into a vector with the SAME model
+    #    used for the chunks, and ask the store for the best chunks. HOW the
+    #    store finds them depends on the backend: numpy scores every chunk with
+    #    one matrix multiplication; ChromaDB walks its HNSW index (Phase 4.1);
+    #    Qdrant also uses the query's exact WORDS (hybrid search, Phase 4.2).
     #    With reranking (Phase 4.3) we take more CANDIDATES (20) than we need.
     reranking = rerank_enabled()
     n = max(k, RERANK_CANDIDATES) if reranking else k
-    hits = store.search_vector(q_vec, min(n, len(store)), query_text=question)
+    best = {}            # one entry per chunk, even if several queries found it
+    for query in queries:
+        hits = store.search_vector(embed_query(query), min(n, len(store)), query_text=query)
+        for rank, (text, metadata, score) in enumerate(hits):
+            key = (text, json.dumps(metadata, sort_keys=True, default=str))
+            # 3. Drop weak matches (score = cosine similarity to the query that
+            #    found it). Not "stop at the first weak one": in hybrid search the
+            #    order comes from fusion, so a weak chunk can sit above a stronger one.
+            if score < min_score:
+                continue
+            # Keep the chunk's best score, and its best (rank, query number)
+            # for the order without reranking: the question's own list first.
+            order = (rank, queries.index(query))
+            if key not in best:
+                best[key] = [SearchResult(text=text, metadata=metadata, score=score), order]
+            else:
+                best[key][0].score = max(best[key][0].score, score)
+                best[key][1] = min(best[key][1], order)
+    results = [r for r, _ in sorted(best.values(), key=lambda pair: pair[1])]
 
-    # 3. Drop weak matches (score = cosine similarity to the question).
-    #    Not "stop at the first weak one": in hybrid search the order comes from
-    #    fusion, so a weak chunk can sit above a stronger one.
-    results = [SearchResult(text=text, metadata=metadata, score=score)
-               for text, metadata, score in hits if score >= min_score]
-
-    # 4. Phase 4.3: the cross-encoder reads (question, chunk) together and
-    #    re-sorts the candidates; keep the best k.
+    # 4. Phase 4.3: the cross-encoder reads (ORIGINAL question, chunk) together
+    #    and re-sorts all the candidates; keep the best k.
     return rerank(question, results, k) if reranking else results[:k]
 
 
@@ -3530,11 +3790,13 @@ The index lives in Qdrant (Phase 4.1b). To use ChromaDB or the hand-built numpy
 store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
 Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 20
 (Phase 4.3); $env:RAG_RERANK="off" switches the reranker off.
+$env:RAG_REWRITE="on" lets an LLM add search queries first (Phase 4.4, off by default).
 """
 
 from rag.generator import generate_answer
 from rag.retriever import format_source, load_or_build_store, search
 from rag.qdrant_store import search_mode
+from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
 from rag.vector_store import backend_name
 
@@ -3553,8 +3815,8 @@ def main():
     print("Loading index...")
     store = load_or_build_store()
     search = search_mode() if backend_name() == "qdrant" else "dense"
-    rerank = " + reranking" if rerank_enabled() else ""
-    print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search{rerank}). "
+    extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
+    print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search{extras}). "
           f"Ask a question (or 'exit').\n")
 
     while True:
@@ -3570,6 +3832,8 @@ def main():
             print(f"Error: {e}\n")
             continue
 
+        if rewrite_enabled():   # already cached by search(), so no extra LLM call
+            print(f"\nSearch queries: {[question] + rewrite_query(question)}")
         print(f"\nAI: {answer}\n")
         if results:
             print("Sources:")
@@ -3793,6 +4057,7 @@ import argparse
 import json
 from pathlib import Path
 
+from rag import query_rewriter
 from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, load_eval_store, validate_eval_set
 from rag.pipeline import MIN_SCORE, TOP_K
 from rag.retriever import format_source, search
@@ -3952,6 +4217,11 @@ if __name__ == "__main__":
     rows = evaluate_retrieval(store, eval_set, k=args.k, min_score=args.min_score)
     summary = summarize(rows)
     print_report(rows, summary, args.k, args.min_score)
+    if query_rewriter.failures:
+        # Phase 4.4: a failed rewrite silently falls back to the question alone,
+        # so this run doesn't measure rewriting fully. Rewrites are cached: run again.
+        print(f"\nWARNING: query rewriting failed for {query_rewriter.failures} question(s); "
+              "run again (successful rewrites are cached).")
 
     # How the overall hit rate changes with k: is the answer just below the cut-off?
     print("\nHit rate / MRR at different k:")

@@ -18,11 +18,13 @@ The index lives in Qdrant (Phase 4.1b). To use ChromaDB or the hand-built numpy
 store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
 Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 20
 (Phase 4.3); $env:RAG_RERANK="off" switches the reranker off.
+$env:RAG_REWRITE="on" lets an LLM add search queries first (Phase 4.4, off by default).
 """
 
 from rag.generator import generate_answer
 from rag.retriever import format_source, load_or_build_store, search
 from rag.qdrant_store import search_mode
+from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
 from rag.vector_store import backend_name
 
@@ -41,8 +43,8 @@ def main():
     print("Loading index...")
     store = load_or_build_store()
     search = search_mode() if backend_name() == "qdrant" else "dense"
-    rerank = " + reranking" if rerank_enabled() else ""
-    print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search{rerank}). "
+    extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
+    print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search{extras}). "
           f"Ask a question (or 'exit').\n")
 
     while True:
@@ -58,6 +60,8 @@ def main():
             print(f"Error: {e}\n")
             continue
 
+        if rewrite_enabled():   # already cached by search(), so no extra LLM call
+            print(f"\nSearch queries: {[question] + rewrite_query(question)}")
         print(f"\nAI: {answer}\n")
         if results:
             print("Sources:")
