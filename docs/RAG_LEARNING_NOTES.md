@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-12. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Next is Phase 4.3 (reranking).
+**Last updated:** 2026-12-13. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Next is Phase 4.4 (query rewriting).
 
 ---
 
@@ -40,12 +40,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 16. Phase 4.1a: A real vector database (ChromaDB)
 17. Phase 4.1b: Qdrant, local and in Docker
 18. Phase 4.2: Hybrid search (keywords + embeddings)
-19. Problems we hit and how we fixed them
-20. Concept questions I asked
-21. How to run everything
-22. Commit history
-23. Roadmap (what's next)
-24. Appendix: full source code
+19. Phase 4.3: Reranking with a cross-encoder
+20. Problems we hit and how we fixed them
+21. Concept questions I asked
+22. How to run everything
+23. Commit history
+24. Roadmap (what's next)
+25. Appendix: full source code
 
 ---
 
@@ -74,6 +75,7 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | `transformers` | pinned at **4.44.2** (the old summarizer relies on it) |
 | Vector store | **Qdrant** (`qdrant-client` 1.20.1; default, Phase 4.1b; local folder or a Docker server via `QDRANT_URL`), **ChromaDB** 1.5.9 (4.1a) or our own **numpy** store; pick with `RAG_VECTOR_DB` |
 | Search | **Hybrid** (Phase 4.2): dense embeddings + our own BM25 keyword vectors (`rag/keywords.py`), fused with DBSF in Qdrant; `RAG_SEARCH`, `RAG_FUSION` |
+| Reranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` (88 MB) via `sentence-transformers` `CrossEncoder`; re-sorts the best 20 to the best 4 (Phase 4.3); `RAG_RERANK` |
 | Containers | **Docker Desktop** (image `qdrant/qdrant` 1.20.3, Phase 4.1b) |
 | LLM | **Google Gemini** via the `google-genai` SDK (3.9.0), default model `gemini-3.8-flash`, free tier |
 | API key | stored in `.env` (gitignored), read with `python-dotenv`. `.env.example` is the committed template. |
@@ -102,6 +104,7 @@ rag/
   chroma_store.py      Phase 4.1a: the same interface on ChromaDB
   qdrant_store.py      Phase 4.1b: the same interface on Qdrant (folder or server); 4.2 hybrid search
   keywords.py          Phase 4.2: tokenizer + BM25 keyword (sparse) vectors
+  reranker.py          Phase 4.3: cross-encoder reranking of the search candidates
   retriever.py         Step 4: question -> top-k chunks
   generator.py         Step 5: chunks + question -> answer (Gemini)
   pipeline.py          ties it all together: interactive Q&A app
@@ -120,6 +123,7 @@ eval/
   results/phase4_1_numpy.json / phase4_1_chroma.json  same questions on both backends (identical)
   results/phase4_1_qdrant.json / phase4_1_qdrant_server.json  Qdrant local and server (identical)
   results/phase4_2_dense.json / _hybrid.json / _hybrid_rrf.json / _hybrid_server.json  Phase 4.2 comparison
+  results/phase4_3_rerank.json / phase4_3_dense_rerank.json  Phase 4.3: with reranking
   documents.txt        the FIXED sample documents the evaluation runs on
 vector_db/             generated index (gitignored, kept in sync automatically)
   qdrant/              Qdrant local mode (the default): storage.sqlite + collection + manifest.json
@@ -1193,7 +1197,81 @@ Hybrid search is **Qdrant only**; Chroma and numpy ignore the question words. `I
 
 ---
 
-## 19. Problems we hit and how we fixed them
+## 19. Phase 4.3: Reranking with a cross-encoder
+
+**Files:** `rag/reranker.py` (new: loads the cross-encoder, `rerank`, `rerank_enabled`), `rag/retriever.py` (asks the store for 20 candidates, then reranks to the best k; `SearchResult.rerank_score`), `rag/pipeline.py` (shows "+ reranking" and each source's rerank score). Model: `cross-encoder/ms-marco-MiniLM-L-6-v2` (88 MB, in the Hugging Face cache on D:). No new Python package.
+
+### The idea: bi-encoder vs cross-encoder
+| | Bi-encoder (our embeddings) | Cross-encoder (reranker) |
+|---|---|---|
+| Input | question **or** chunk, **alone** | question **and** chunk, **together** |
+| Output | a vector per text; compare vectors | one score per (question, chunk) pair |
+| When | chunk vectors made **once**, at indexing | runs **per question, per chunk** |
+| Speed | very fast (one vector comparison) | slower (a model run per pair) |
+| Precision | good | better: every question word can be compared with every chunk word |
+
+So we use both, in two stages ("retrieve, then rerank"):
+```
+hybrid search -> best 20 candidates -> cross-encoder scores 20 pairs -> best 4 -> Gemini
+```
+The model was trained on **MS MARCO** (real Bing search questions with the passages that answer them). Its scores are **logits**: any number, higher = better (about −11 for an unrelated chunk, +1 for a good match). They are not 0–1 similarities, so `MIN_SCORE` still uses the cosine score.
+
+First test, question "Which world is Probe-33 going to study?":
+| Chunk | Rerank score |
+|---|---|
+| `Probe-33 ... target: Ceres` | **+1.04** |
+| `Probe-30 ... target: Titan` | −3.72 |
+| `The Sun is a yellow dwarf star.` | −11.36 |
+
+### Results (44 scored questions; `eval/results/phase4_3_*.json`)
+| Search | Overall hit rate | MRR | vs before: better / worse |
+|---|---|---|---|
+| hybrid (Phase 4.2) | 95% | 0.93 | — |
+| **hybrid + rerank** ✅ default | **98%** | 0.92 | 2 / 2 |
+| dense only (Phase 4.2) | 86% | 0.81 | — |
+| dense + rerank | 98% | 0.92 | 9 / 4 |
+
+- Better: **q02** "Why is Venus so hot?" (rank 2 → 1), **q16** "Which planet has the most moons?" (miss → rank 3).
+- Worse: **q12** "What did India send to the Moon?" (1 → 2), **q39** "How big is Ceres?" (1 → 4: the reranker put probe rows that mention **Ceres** above the fact card with its size).
+- **Hit rate up, MRR slightly down.** For RAG the hit rate matters more: all 4 chunks go to Gemini, so rank 4 still gives a correct answer.
+- **Answers** on the 5 changed questions (Gemini flash-lite): **4/5 correct with reranking, 3/5 without** (q16 now answered; q17 is still a miss: Phase 5).
+- **Dense + rerank = hybrid + rerank** on every question (identical ranks). Our collection has only 77 chunks, so the best 20 candidates are 26% of everything: the right chunk is almost always in the list, and the reranker finds it. **In a large collection** (100,000 chunks) dense search can miss the right chunk in its top 20, and then the reranker can't help. Hybrid search makes the candidate list better; the reranker makes the order better. **Keep both.**
+
+### Speed (per question, 46 questions)
+| | Time |
+|---|---|
+| search only | 7.6 ms |
+| search + rerank on the **GPU** | 15.9 ms |
+| search + rerank on the **CPU** | 105 ms |
+| load the reranker (once per program) | 1.1 s |
+
+The reranker adds ~8 ms on the GPU, ~100 ms on a CPU. Gemini takes 1–3 s, so the user doesn't notice.
+
+### A test that failed: rerank score as an "I don't know" signal
+Idea: if the best rerank score is very low, the documents don't contain the answer. **Measured: no.** "What did India send to the Moon?" (answerable) got **−7.30**, lower than the out-of-scope "Who was the first person to walk on the Moon?" (**−4.01**). The document says "ISRO" and "Chandrayaan-3", not "India": the model doesn't know they are related. So no rerank threshold; Gemini's refusal rule stays the "I don't know" check.
+
+### Switch
+```powershell
+$env:RAG_RERANK="off"   # no reranking (default: on)
+```
+Reranking works with **every** backend (Qdrant, Chroma, numpy): it runs in the retriever, after the store.
+
+### Limits
+- English-only model, trained on web search (short questions, short passages). Our chunks fit that well.
+- It reads at most 512 tokens per pair; our 200-word chunks fit.
+- A bigger reranker (`BAAI/bge-reranker-base`, 1.1 GB) may be more precise; not tried.
+- 46 questions: 2 better and 2 worse is within noise for MRR. The hit rate gain (95% → 98%) and the answer test support keeping it on.
+
+### Ideas to remember
+1. **Two-stage retrieval:** a fast, rough search finds candidates; a slow, precise model orders them.
+2. **Bi-encoder** = texts embedded separately (fast, precomputed). **Cross-encoder** = texts read together (precise, per question).
+3. **Rerank scores are logits**, not similarities: compare them only within one question.
+4. **Hybrid improves recall (the candidate list); reranking improves precision (the order).**
+5. **Test every idea**: the "rerank score as I-don't-know signal" idea failed on our data, so we didn't ship it.
+
+---
+
+## 20. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1235,10 +1313,13 @@ Hybrid search is **Qdrant only**; Chroma and numpy ignore the question words. `I
 | `MIN_SCORE` meaningless on fused scores | Fusion scores (0.83, 1.5) aren't cosine similarities | Store returns the dense cosine for each hit; retriever filters instead of stopping at the first weak chunk |
 | RRF gave 95% right after building, 98% after reopening the same index | RRF scores tie often; ties broken by storage order | DBSF as default (repeatable); RRF kept as an option |
 | Hybrid pushed 3 paraphrase/comparison questions down | Keyword matches add unrelated chunks when the question uses other words | Accepted trade-off (8 better, 3 worse); reranking (4.3) and Phase 5 target these |
+| Vectors made separately miss details (q16 "most moons" missed, q02 at rank 2) | A bi-encoder never sees the question and the chunk together | Phase 4.3 cross-encoder reranks the best 20: hit rate 95% → 98%, answers 3/5 → 4/5 on the changed questions |
+| Reranker put "How big is Ceres?" at rank 4 | It preferred probe rows that mention Ceres over the fact card with the size | Accepted: still in the top 4 that Gemini reads, so the answer is still correct |
+| Rerank score can't detect out-of-scope questions | An answerable question ("India" vs "ISRO") scored −7.30, lower than an out-of-scope one (−4.01) | No threshold; Gemini's refusal rule stays |
 
 ---
 
-## 20. Concept questions I asked
+## 21. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1264,7 +1345,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 21. How to run everything (PowerShell, from the project folder)
+## 22. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1295,11 +1376,12 @@ Remove-Item Env:QDRANT_URL     # back to the local folder
 docker stop rag-qdrant         # stop the server (its data stays in the volume)
 $env:RAG_SEARCH="dense"        # Phase 4.2: embeddings only (default: hybrid)
 $env:RAG_FUSION="rrf"          # Phase 4.2: RRF instead of DBSF fusion (default: dbsf)
+$env:RAG_RERANK="off"          # Phase 4.3: no reranking (default: on)
 ```
 
 ---
 
-## 22. Commit history (RAG part)
+## 23. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1319,14 +1401,15 @@ $env:RAG_FUSION="rrf"          # Phase 4.2: RRF instead of DBSF fusion (default:
 | `359490b` | Index only new, changed and deleted files |
 | `299e0ca` | Store vectors in ChromaDB and evaluate on fixed documents |
 | `a67d5c4` | Make Qdrant the default vector database, locally or in Docker |
+| `200e274` | Combine keyword and embedding search in Qdrant |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 23. Roadmap (what's next)
+## 24. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search). Next up: **Phase 4.3** (reranking).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking). Next up: **Phase 4.4** (query rewriting).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -1351,7 +1434,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
   - Switch right after 4.1a (not at the end): Phase 4.2 onward runs on Qdrant, ChromaDB stays as a switchable option. A late switch would mean redoing hybrid search and risking breakage just before finishing
   - Why both: to compare them on our own data and explain the trade-off ("Chroma to start, Qdrant when we needed hybrid search and production features")
 - 4.2 ✅ Hybrid search: BM25 keywords + embeddings (exact names, codes, IDs), DBSF fusion. ID questions 33% → 100%; 44-question MRR 0.81 → 0.93
-- 4.3 Reranking: a cross-encoder re-sorts the top 20 down to the best 4
+- 4.3 ✅ Reranking: a cross-encoder re-sorts the top 20 down to the best 4. Hit rate 95% → 98%; +8 ms per question on the GPU
 - 4.4 Query rewriting: the LLM rephrases vague questions before searching
 - 4.5 Metadata filtering ("search only in report.pdf")
 - 4.6 Try a stronger embedding model and compare
@@ -1378,7 +1461,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 24. Appendix: full source code
+## 25. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -3078,6 +3161,71 @@ class QdrantStore:
         """Nothing to do: Qdrant stores every upsert/delete straight away."""
 ```
 
+### `rag/reranker.py`
+
+```python
+"""
+PHASE 4.3: RERANKING WITH A CROSS-ENCODER
+=========================================
+
+Our search compares TWO SEPARATE vectors: one for the question, one for each
+chunk. The model makes each vector WITHOUT seeing the other text ("bi-encoder").
+That is fast (chunk vectors are made once, at indexing) but not very precise.
+
+A CROSS-ENCODER reads the question and ONE chunk TOGETHER, as one input,
+and gives one number: "how well does this chunk answer this question?".
+Every word of the question can be compared with every word of the chunk, so
+it sees details a vector misses ("Probe-33" vs "Probe-30", "not", "before").
+The price: it must run once PER (question, chunk) pair, at question time.
+So we use it only on a short list:
+
+    hybrid search -> best 20 candidates -> cross-encoder scores 20 pairs -> best 4
+
+Model: cross-encoder/ms-marco-MiniLM-L-6-v2 (88 MB), trained on MS MARCO,
+a large set of real Bing search questions with the passages that answer them.
+Its scores are "logits": any number, higher = better (about -11 for an
+unrelated chunk, +1 or more for a good match). They are NOT 0-1 similarities.
+"""
+
+import os
+
+RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+RERANK_CANDIDATES = 20     # how many search results the reranker re-sorts
+
+_model = None
+
+
+def rerank_enabled():
+    """On by default; RAG_RERANK=off switches it off (to compare)."""
+    value = os.environ.get("RAG_RERANK", "on").lower()
+    if value not in ("on", "off"):
+        raise ValueError(f"RAG_RERANK must be 'on' or 'off', not {value!r}")
+    return value == "on"
+
+
+def get_reranker():
+    """Load the cross-encoder once (the first call takes a few seconds), on the GPU if there is one."""
+    global _model
+    if _model is None:
+        from sentence_transformers import CrossEncoder
+        _model = CrossEncoder(RERANK_MODEL)
+    return _model
+
+
+def rerank(question, results, k):
+    """
+    Re-sort search results by the cross-encoder's score; keep the best k.
+    Each result gets .rerank_score; its .score (the cosine similarity used by
+    MIN_SCORE) is unchanged.
+    """
+    if not results:
+        return []
+    scores = get_reranker().predict([(question, r.text) for r in results])
+    for r, s in zip(results, scores):
+        r.rerank_score = float(s)
+    return sorted(results, key=lambda r: r.rerank_score, reverse=True)[:k]
+```
+
 ### `rag/retriever.py`
 
 ```python
@@ -3105,6 +3253,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from rag.embeddings import embed_query
+from rag.reranker import RERANK_CANDIDATES, rerank, rerank_enabled
 from rag.vector_store import sync_index
 
 
@@ -3113,6 +3262,7 @@ class SearchResult:
     text: str
     metadata: dict
     score: float  # cosine similarity: higher = closer in meaning
+    rerank_score: float | None = None   # Phase 4.3: the cross-encoder's score (None if not reranked)
 
 
 def search(store, question, k=3, min_score=0.0):
@@ -3127,17 +3277,24 @@ def search(store, question, k=3, min_score=0.0):
     # 1. Turn the question into a vector with the SAME model used for the chunks.
     q_vec = embed_query(question)                    # shape (384,)
 
-    # 2. Ask the store for the k best chunks, best first. HOW it finds them
+    # 2. Ask the store for the best chunks, best first. HOW it finds them
     #    depends on the backend: numpy scores every chunk with one matrix
     #    multiplication; ChromaDB walks its HNSW index (Phase 4.1); Qdrant
     #    also uses the question's exact WORDS (hybrid search, Phase 4.2).
-    hits = store.search_vector(q_vec, min(k, len(store)), query_text=question)
+    #    With reranking (Phase 4.3) we take more CANDIDATES (20) than we need.
+    reranking = rerank_enabled()
+    n = max(k, RERANK_CANDIDATES) if reranking else k
+    hits = store.search_vector(q_vec, min(n, len(store)), query_text=question)
 
     # 3. Drop weak matches (score = cosine similarity to the question).
     #    Not "stop at the first weak one": in hybrid search the order comes from
-    #    RRF, so a weak chunk can sit above a stronger one.
-    return [SearchResult(text=text, metadata=metadata, score=score)
-            for text, metadata, score in hits if score >= min_score]
+    #    fusion, so a weak chunk can sit above a stronger one.
+    results = [SearchResult(text=text, metadata=metadata, score=score)
+               for text, metadata, score in hits if score >= min_score]
+
+    # 4. Phase 4.3: the cross-encoder reads (question, chunk) together and
+    #    re-sorts the candidates; keep the best k.
+    return rerank(question, results, k) if reranking else results[:k]
 
 
 def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True, backend=None):
@@ -3371,11 +3528,14 @@ Each start syncs the index with data/ (Phase 2.4): new and changed files are
 indexed, deleted files removed, unchanged files skipped. Nothing to delete by hand.
 The index lives in Qdrant (Phase 4.1b). To use ChromaDB or the hand-built numpy
 store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
+Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 20
+(Phase 4.3); $env:RAG_RERANK="off" switches the reranker off.
 """
 
 from rag.generator import generate_answer
 from rag.retriever import format_source, load_or_build_store, search
 from rag.qdrant_store import search_mode
+from rag.reranker import rerank_enabled
 from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
@@ -3393,7 +3553,8 @@ def main():
     print("Loading index...")
     store = load_or_build_store()
     search = search_mode() if backend_name() == "qdrant" else "dense"
-    print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search). "
+    rerank = " + reranking" if rerank_enabled() else ""
+    print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search{rerank}). "
           f"Ask a question (or 'exit').\n")
 
     while True:
@@ -3413,7 +3574,8 @@ def main():
         if results:
             print("Sources:")
             for n, r in enumerate(results, start=1):
-                print(f"  [{n}] {format_source(r.metadata)}  (score {r.score:.2f})")
+                rerank = f", rerank {r.rerank_score:.2f}" if r.rerank_score is not None else ""
+                print(f"  [{n}] {format_source(r.metadata)}  (score {r.score:.2f}{rerank})")
         print()
 
 
