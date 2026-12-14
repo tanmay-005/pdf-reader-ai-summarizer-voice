@@ -1439,6 +1439,7 @@ You: What does telescopes.docx say about Hubble's mirror?
 | `/only pdf`, `/only csv`, `/only image` | every file of that type or extension |
 | a full file name in the question ("... in telescopes.docx?") | this question only |
 | `/files` | lists the indexed files and their types |
+| a question after a command: `/only pdf How many moons does Mars have?` | sets the filter, then asks the question |
 
 ### Filter INSIDE the search, not after it
 Wrong way: search the 20 best chunks of all files, then keep those from `space_report.pdf`. If none of the 20 is from that file, the result is empty, although the file has the answer.
@@ -1464,6 +1465,24 @@ On the **Qdrant server**, a **payload index** on `metadata.source` (like a datab
 5 better, 0 worse: q12 and q13 (rank 2 → 1), q16 (3 → 2), **q17 found** (miss → 4), q39 (4 → 1). Same on the Qdrant server.
 
 **Read this result carefully:** it is an **upper bound**. It assumes the user knows which file has the answer. q17 ("closest to the Sun") is found only because `planets.csv` has just 5 rows, so 4 results are almost the whole table. That is not a real fix for comparison questions (Phase 5).
+
+### Fix after the first real use: a question on the same line as a command
+The first real run showed three problems:
+
+```
+You: /only pdf How many moons does Mars have?
+No file or type matches ['How', 'many', 'moons', 'does', 'Mars', 'have?']
+You: /files How many moons does Mars have?
+(no file list: the whole line went to Gemini as a question; Gemini was slow, Ctrl+C crashed the app)
+```
+
+1. `/only` read **every** word as a file name. Now `run_command()` in `pipeline.py` reads names **until the first word that is not a file or type**; the rest of the line is the question. The filter stays on for the next questions.
+2. `/files` and `/all` matched only the **exact** line. Now the command is the first word, and text after it is asked as a question. An unknown command (`/help`) prints the command list and is never sent to Gemini.
+3. A slow Gemini call could block for **about 5 minutes** (60 s timeout × 5 tries), and Ctrl+C ended the app with a traceback. Now: 30 s timeout × 3 tries (about 1.5 minutes at worst); Ctrl+C while waiting cancels **only that question**; Ctrl+C at the `You:` prompt quits cleanly.
+
+Tested with Gemini replaced by a stub (9 lines: each command alone, with a question, unknown names, `/help`, and a Ctrl+C during the answer): all correct, and the app exits cleanly.
+
+Small catch: a question whose first word is a file type (`/only pdf image of Mars?`) reads `image` as a type. Rare; write the question on its own line in that case.
 
 ### Limits
 - Filters use **file name and type** only. Dates, authors or page ranges would need more metadata from the loaders.
@@ -1530,6 +1549,7 @@ On the **Qdrant server**, a **payload index** on `metadata.source` (like a datab
 | "olympus mons vs everest" returned no correct chunk | `MIN_SCORE` checks the cosine only (0.27); keyword search had ranked the chunk first | Phase 4.2b: a distinctive keyword match (BM25 ≥ 2× the second) passes `MIN_SCORE` |
 | Rewriting looked useless, but all test questions were clean | The test had no cases that rewriting is for | Phase 4.4b: 8 messy questions; still no rank changed, so it stays off |
 | No way to ask about one document only | Search always looked at every file | Phase 4.5: `/only`, file names in the question; the filter runs inside the database so it never returns too few chunks |
+| `/only pdf How many moons ...?` said "No file or type matches ['How', ...]"; `/files <question>` sent the whole line to Gemini, which hung, and Ctrl+C crashed the app | Commands matched only exact lines and read every word as a file name; Gemini waited up to ~5 min (60 s × 5 tries); `KeyboardInterrupt` was not caught | `run_command()`: names end at the first word that is not a file or type, the rest is the question; unknown commands are never sent to Gemini; 30 s × 3 tries; Ctrl+C cancels one question, or quits cleanly at the prompt |
 
 ---
 
@@ -1593,6 +1613,7 @@ $env:RAG_FUSION="rrf"          # Phase 4.2: RRF instead of DBSF fusion (default:
 $env:RAG_RERANK="off"          # Phase 4.3: no reranking (default: on)
 $env:RAG_REWRITE="on"          # Phase 4.4: LLM query rewriting (default: off; uses Gemini quota)
 # In the app (Phase 4.5): /files   /only space_report.pdf   /only pdf   /all
+# A question can follow a command:  /only pdf How many moons does Mars have?
 python -m rag.eval_retrieval --filter-expected   # each question only in its answer's file
 python -m rag.query_rewriter "What did India send to the Moon?"   # show the rewrites
 ```
@@ -1623,6 +1644,7 @@ python -m rag.query_rewriter "What did India send to the Moon?"   # show the rew
 | `1ef4075` | Rerank search results with a cross-encoder |
 | `1224d88` | Rewrite questions into search queries with Gemini |
 | `b558da5` | Keep distinctive keyword matches below MIN_SCORE and test messy questions |
+| `fa074de` | Filter searches by file name or file type |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
@@ -3933,13 +3955,13 @@ def get_client():
         _client = genai.Client(
             api_key=api_key,
             # Automatically retry when Google is busy (503), too slow (504) or
-            # we hit the free-tier rate limit (429): wait 2s, then 4s, 8s...
-            # up to 5 tries. Give up on a single attempt after 60 seconds
-            # instead of waiting forever.
+            # we hit the free-tier rate limit (429): wait 2s, then 4s...
+            # up to 3 tries. Give up on a single attempt after 30 seconds, so
+            # the worst case is about 1.5 minutes, not 5 (60 s x 5 tries before).
             http_options=types.HttpOptions(
-                timeout=60_000,  # milliseconds
+                timeout=30_000,  # milliseconds
                 retry_options=types.HttpRetryOptions(
-                    attempts=5,
+                    attempts=3,
                     initial_delay=2.0,
                     max_delay=30.0,
                     http_status_codes=[429, 500, 503, 504],
@@ -4069,6 +4091,46 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
     return answer, results
 
 
+HELP = ("Commands: /files (list files), /only <file or type> (search only there), "
+        "/all (search everything). A question can follow a command: /only pdf How many moons ...?")
+
+
+def run_command(line, files, only):
+    """
+    Phase 4.5: handle a line that starts with '/'.
+    Returns (only, question, message):
+      only      the new /only filter (list of stored sources, or None = all files)
+      question  the text after the command, to ask next ('' = nothing to ask)
+      message   what to print
+    /only reads file names and types until the first word that is neither;
+    the rest of the line is the question. So '/only pdf How many moons?' sets
+    the filter to the PDFs, then asks 'How many moons?'.
+    """
+    command, _, rest = line.partition(" ")
+    command, rest = command.lower(), rest.strip()
+
+    if command == "/files":
+        names = "\n".join(f"  {Path(s).name:<28} {kind}" for s, kind in sorted(files.items()))
+        return only, rest, names
+    if command == "/all":
+        return None, rest, "Searching all files."
+    if command == "/only":
+        words = rest.split()
+        names = []
+        for word in words:                       # take words while they name a file or type
+            if resolve_files(files, [word])[1]:  # [1] = unknown names: this word is not one
+                break
+            names.append(word)
+        if not names:
+            if words:
+                return only, "", f"No file or type matches '{words[0]}'. Type /files to see them."
+            return only, "", "Usage: /only space_report.pdf   or   /only pdf   (several are allowed)"
+        chosen, _ = resolve_files(files, names)
+        question = " ".join(words[len(names):])
+        return chosen, question, f"Searching only in: {', '.join(Path(s).name for s in chosen)}  (/all to undo)"
+    return only, "", f"Unknown command '{command}'. {HELP}"
+
+
 def main():
     print("Loading index...")
     store = load_or_build_store()
@@ -4076,40 +4138,28 @@ def main():
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
     print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
-    print("Commands: /files (list files), /only <file or type> (search only there), /all (search everything)\n")
+    print(HELP + "\n")
 
     files = list_files(store)   # Phase 4.5: {stored source: type}, for the filters
     only = None                 # the /only filter: a list of stored sources, or None = all files
 
     while True:
-        question = input("You: ").strip()
+        try:
+            question = input("You: ").strip()
+        except (KeyboardInterrupt, EOFError):    # Ctrl+C or Ctrl+Z at the prompt: quit cleanly
+            print()
+            break
         if question.lower() in {"exit", "quit", "q"}:
             break
         if not question:
             continue
 
-        # Phase 4.5: filter commands.
-        if question.lower() == "/files":
-            for source, kind in sorted(files.items()):
-                print(f"  {Path(source).name:<28} {kind}")
-            print()
-            continue
-        if question.lower() == "/all":
-            only = None
-            print("Searching all files.\n")
-            continue
-        if question.lower().startswith("/only"):
-            names = question.split()[1:]
-            if not names:
-                print("Usage: /only space_report.pdf   or   /only pdf   (several are allowed)\n")
+        # Phase 4.5: filter commands. A question can follow the command on the same line.
+        if question.startswith("/"):
+            only, question, message = run_command(question, files, only)
+            print(message + "\n")
+            if not question:
                 continue
-            chosen, unknown = resolve_files(files, names)
-            if unknown:
-                print(f"No file or type matches {unknown or names}. Type /files to see them.\n")
-                continue
-            only = chosen
-            print(f"Searching only in: {', '.join(Path(s).name for s in only)}  (/all to undo)\n")
-            continue
 
         # A file named in the question ("... in space_report.pdf?") filters this
         # question only; otherwise the /only filter (if any) applies.
@@ -4119,6 +4169,9 @@ def main():
 
         try:
             answer, results = ask(store, question, sources=sources)
+        except KeyboardInterrupt:  # Ctrl+C while waiting for Gemini: stop this question only
+            print("\n(Cancelled. Ask again, or type 'exit'.)\n")
+            continue
         except Exception as e:  # e.g. no API key, no internet, rate limit hit
             print(f"Error: {e}\n")
             continue

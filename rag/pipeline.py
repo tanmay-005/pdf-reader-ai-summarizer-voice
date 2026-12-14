@@ -45,6 +45,46 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
     return answer, results
 
 
+HELP = ("Commands: /files (list files), /only <file or type> (search only there), "
+        "/all (search everything). A question can follow a command: /only pdf How many moons ...?")
+
+
+def run_command(line, files, only):
+    """
+    Phase 4.5: handle a line that starts with '/'.
+    Returns (only, question, message):
+      only      the new /only filter (list of stored sources, or None = all files)
+      question  the text after the command, to ask next ('' = nothing to ask)
+      message   what to print
+    /only reads file names and types until the first word that is neither;
+    the rest of the line is the question. So '/only pdf How many moons?' sets
+    the filter to the PDFs, then asks 'How many moons?'.
+    """
+    command, _, rest = line.partition(" ")
+    command, rest = command.lower(), rest.strip()
+
+    if command == "/files":
+        names = "\n".join(f"  {Path(s).name:<28} {kind}" for s, kind in sorted(files.items()))
+        return only, rest, names
+    if command == "/all":
+        return None, rest, "Searching all files."
+    if command == "/only":
+        words = rest.split()
+        names = []
+        for word in words:                       # take words while they name a file or type
+            if resolve_files(files, [word])[1]:  # [1] = unknown names: this word is not one
+                break
+            names.append(word)
+        if not names:
+            if words:
+                return only, "", f"No file or type matches '{words[0]}'. Type /files to see them."
+            return only, "", "Usage: /only space_report.pdf   or   /only pdf   (several are allowed)"
+        chosen, _ = resolve_files(files, names)
+        question = " ".join(words[len(names):])
+        return chosen, question, f"Searching only in: {', '.join(Path(s).name for s in chosen)}  (/all to undo)"
+    return only, "", f"Unknown command '{command}'. {HELP}"
+
+
 def main():
     print("Loading index...")
     store = load_or_build_store()
@@ -52,40 +92,28 @@ def main():
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
     print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
-    print("Commands: /files (list files), /only <file or type> (search only there), /all (search everything)\n")
+    print(HELP + "\n")
 
     files = list_files(store)   # Phase 4.5: {stored source: type}, for the filters
     only = None                 # the /only filter: a list of stored sources, or None = all files
 
     while True:
-        question = input("You: ").strip()
+        try:
+            question = input("You: ").strip()
+        except (KeyboardInterrupt, EOFError):    # Ctrl+C or Ctrl+Z at the prompt: quit cleanly
+            print()
+            break
         if question.lower() in {"exit", "quit", "q"}:
             break
         if not question:
             continue
 
-        # Phase 4.5: filter commands.
-        if question.lower() == "/files":
-            for source, kind in sorted(files.items()):
-                print(f"  {Path(source).name:<28} {kind}")
-            print()
-            continue
-        if question.lower() == "/all":
-            only = None
-            print("Searching all files.\n")
-            continue
-        if question.lower().startswith("/only"):
-            names = question.split()[1:]
-            if not names:
-                print("Usage: /only space_report.pdf   or   /only pdf   (several are allowed)\n")
+        # Phase 4.5: filter commands. A question can follow the command on the same line.
+        if question.startswith("/"):
+            only, question, message = run_command(question, files, only)
+            print(message + "\n")
+            if not question:
                 continue
-            chosen, unknown = resolve_files(files, names)
-            if unknown:
-                print(f"No file or type matches {unknown or names}. Type /files to see them.\n")
-                continue
-            only = chosen
-            print(f"Searching only in: {', '.join(Path(s).name for s in only)}  (/all to undo)\n")
-            continue
 
         # A file named in the question ("... in space_report.pdf?") filters this
         # question only; otherwise the /only filter (if any) applies.
@@ -95,6 +123,9 @@ def main():
 
         try:
             answer, results = ask(store, question, sources=sources)
+        except KeyboardInterrupt:  # Ctrl+C while waiting for Gemini: stop this question only
+            print("\n(Cancelled. Ask again, or type 'exit'.)\n")
+            continue
         except Exception as e:  # e.g. no API key, no internet, rate limit hit
             print(f"Error: {e}\n")
             continue

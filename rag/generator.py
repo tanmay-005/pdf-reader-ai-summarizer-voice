@@ -68,13 +68,13 @@ def get_client():
         _client = genai.Client(
             api_key=api_key,
             # Automatically retry when Google is busy (503), too slow (504) or
-            # we hit the free-tier rate limit (429): wait 2s, then 4s, 8s...
-            # up to 5 tries. Give up on a single attempt after 60 seconds
-            # instead of waiting forever.
+            # we hit the free-tier rate limit (429): wait 2s, then 4s...
+            # up to 3 tries. Give up on a single attempt after 30 seconds, so
+            # the worst case is about 1.5 minutes, not 5 (60 s x 5 tries before).
             http_options=types.HttpOptions(
-                timeout=60_000,  # milliseconds
+                timeout=30_000,  # milliseconds
                 retry_options=types.HttpRetryOptions(
-                    attempts=5,
+                    attempts=3,
                     initial_delay=2.0,
                     max_delay=30.0,
                     http_status_codes=[429, 500, 503, 504],
