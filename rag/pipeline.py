@@ -21,6 +21,8 @@ Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 20
 $env:RAG_REWRITE="on" lets an LLM add search queries first (Phase 4.4, off by default).
 Phase 4.6b (off by default): $env:RAG_GENERAL_KNOWLEDGE="on" lets a short,
 labelled general-knowledge answer follow when the documents have no answer.
+Phase 5.1: /table <question> answers from the CSV/Excel tables with SQL
+(for counting, comparing, sums and averages that search cannot do).
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
@@ -34,6 +36,7 @@ from rag.retriever import (files_named_in, format_source, list_files, load_or_bu
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
+from rag.table_qa import TableDB, ask_tables
 from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
@@ -49,7 +52,8 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
 
 
 HELP = ("Commands: /files (list files), /only <file or type> (search only there), "
-        "/all (search everything). A question can follow a command: /only pdf How many moons ...?")
+        "/all (search everything), /table <question> (count, compare, sum or average "
+        "over CSV/Excel tables). A question can follow a command: /only pdf How many moons ...?")
 
 
 def run_command(line, files, only):
@@ -88,6 +92,29 @@ def run_command(line, files, only):
     return only, "", f"Unknown command '{command}'. {HELP}"
 
 
+def ask_table_question(tables, question):
+    """Phase 5.1: answer with a SQL query over the tables, and show the query."""
+    if not question:
+        print(f"Usage: /table Which planet has the most moons?   ({len(tables)} tables: "
+              f"{', '.join(tables.sources)})\n")
+        return
+    try:
+        answer, results, sql = ask_tables(tables, question)
+    except KeyboardInterrupt:
+        print("\n(Cancelled. Ask again, or type 'exit'.)\n")
+        return
+    except Exception as e:  # no API key, no internet, rate limit hit
+        print(f"Error: {e}\n")
+        return
+    print(f"\nSQL: {sql or '(the tables cannot answer this)'}")
+    print(f"\nAI: {answer}\n")
+    if results:
+        print("Sources:")
+        for n, r in enumerate(results, start=1):
+            print(f"  [{n}] {format_source(r.metadata)}")
+    print()
+
+
 def main():
     print("Loading index...")
     store = load_or_build_store()
@@ -99,6 +126,7 @@ def main():
     print(HELP + "\n")
 
     files = list_files(store)   # Phase 4.5: {stored source: type}, for the filters
+    tables = TableDB()          # Phase 5.1: every CSV file and Excel sheet as a SQL table
     only = None                 # the /only filter: a list of stored sources, or None = all files
 
     while True:
@@ -110,6 +138,11 @@ def main():
         if question.lower() in {"exit", "quit", "q"}:
             break
         if not question:
+            continue
+
+        # Phase 5.1: /table <question> asks the tables with SQL instead of searching.
+        if question.lower().startswith("/table"):
+            ask_table_question(tables, question[len("/table"):].strip())
             continue
 
         # Phase 4.5: filter commands. A question can follow the command on the same line.

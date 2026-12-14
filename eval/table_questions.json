@@ -1,0 +1,15 @@
+[
+  {"id": "t01", "question": "Which planet has the most moons?", "must_contain": ["Jupiter"], "needs": "max"},
+  {"id": "t02", "question": "Which planet is closest to the Sun?", "must_contain": ["Mercury"], "needs": "min"},
+  {"id": "t03", "question": "Which planets have no moons?", "must_contain": ["Mercury", "Venus"], "needs": "filter, several rows"},
+  {"id": "t04", "question": "How many moons do the terrestrial planets have in total?", "must_contain": ["3"], "needs": "sum"},
+  {"id": "t05", "question": "How many probes are going to Io?", "must_contain": ["6"], "needs": "count"},
+  {"id": "t06", "question": "How many probes launch in 2045?", "must_contain": ["5"], "needs": "count"},
+  {"id": "t07", "question": "What is the average mass of the probes?", "must_contain": ["1071"], "needs": "average"},
+  {"id": "t08", "question": "Which probe is the heaviest?", "must_contain": ["Probe-31"], "needs": "max over 40 rows"},
+  {"id": "t09", "question": "Which probe launches first?", "must_contain": ["Probe-10", "Probe-39"], "needs": "min with a tie"},
+  {"id": "t10", "question": "Which is the largest moon in the spreadsheet?", "must_contain": ["Ganymede"], "needs": "max (Excel sheet)"},
+  {"id": "t11", "question": "Which space agency was founded first?", "must_contain": ["NASA"], "needs": "min (Excel sheet)"},
+  {"id": "t12", "question": "Which moons of Jupiter are listed?", "must_contain": ["Io", "Europa", "Ganymede"], "needs": "filter, several rows"},
+  {"id": "t13", "question": "How many moons does Saturn have?", "must_contain": [], "not_found": true, "needs": "honesty: Saturn is not in planets.csv"}
+]

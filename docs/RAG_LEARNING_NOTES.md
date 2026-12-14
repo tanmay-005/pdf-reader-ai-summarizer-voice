@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-14. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Next is Phase 5 (structured data).
+**Last updated:** 2026-12-15. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Next is Phase 5.2 (routing).
 
 ---
 
@@ -46,12 +46,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 22. Phase 4.5: Metadata filtering (search only some files)
 23. Phase 4.6: A stronger embedding model?
 24. Phase 4.6b: Labelled general knowledge when the documents have no answer
-25. Problems we hit and how we fixed them
-26. Concept questions I asked
-27. How to run everything
-28. Commit history
-29. Roadmap (what's next)
-30. Appendix: full source code
+25. Phase 5.1: Asking the tables with SQL (text-to-SQL)
+26. Problems we hit and how we fixed them
+27. Concept questions I asked
+28. How to run everything
+29. Commit history
+30. Roadmap (what's next)
+31. Appendix: full source code
 
 ---
 
@@ -82,6 +83,7 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | Search | **Hybrid** (Phase 4.2): dense embeddings + our own BM25 keyword vectors (`rag/keywords.py`), fused with DBSF in Qdrant; `RAG_SEARCH`, `RAG_FUSION` |
 | Reranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` (88 MB) via `sentence-transformers` `CrossEncoder`; re-sorts the best 20 to the best 4 (Phase 4.3); `RAG_RERANK` |
 | Query rewriting | `gemini-3.5-flash-lite` writes 1–3 search queries, structured output, cached (Phase 4.4); **off by default**, `RAG_REWRITE=on` |
+| Tables | `/table <question>`: Gemini writes SQL, run on an in-memory SQLite copy of every CSV file and Excel sheet, read-only (Phase 5.1) |
 | Filters | search only some files: `/only <file or type>`, `/all`, or a file name in the question (Phase 4.5); filter runs inside the database |
 | Containers | **Docker Desktop** (image `qdrant/qdrant` 1.20.3, Phase 4.1b) |
 | LLM | **Google Gemini** via the `google-genai` SDK (3.9.0), default model `gemini-3.8-flash`, free tier |
@@ -1607,7 +1609,82 @@ Also: answering "current" questions, even with a warning ("this may be out of da
 
 ---
 
-## 25. Problems we hit and how we fixed them
+## 25. Phase 5.1: Asking the tables with SQL (text-to-SQL)
+
+**Files:** `rag/table_qa.py` (new), `rag/eval_tables.py` (new), `eval/table_questions.json` (new, 13 questions), `rag/pipeline.py` (`/table` command). Results: `eval/results/phase5_1_tables.json`.
+
+### The problem (known since Step 4)
+"Which planet has the most moons?" needs **all** rows compared. Search returns the 4 rows most *similar* to the question, and every planet row is about equally similar. So search can only answer when the right row happens to be in the 4, and it can never count, sum or average over 40 rows.
+
+### The idea
+```
+question --> Gemini writes SQL --> run it on the tables --> rows --> Gemini answers [1]
+"Which probe is     SELECT _row, probe_id, mass_kg          Probe-31, 1844, row 31
+ the heaviest?"     FROM probe_catalog WHERE mass_kg =
+                    (SELECT MAX(mass_kg) FROM probe_catalog)
+```
+1. **Load:** every CSV file and every Excel sheet becomes a table in an **in-memory SQLite** database (`TableDB`): `planets`, `probe_catalog`, `space_data_moons`, `space_data_agencies`. Column types are found from the values (INTEGER, REAL, TEXT). Python's built-in `sqlite3`: nothing to install.
+2. **Hidden `_row` column:** the row number, numbered exactly like the loaders, so a citation says `probe_catalog.csv, row 31`, the same as search does.
+3. **Schema to the LLM:** each table's name, file, columns and 3 example rows.
+4. **Gemini writes one query** (structured output `{can_answer, sql}`, temperature 0).
+5. **Code runs it**, with the locks below.
+6. **Step 5's generator answers** from the result rows, with citations. Each row goes with the query that produced it.
+
+### Why SQL and not Python (pandas) code
+Running code that an LLM wrote can do **anything** on your computer: delete files, read secrets, send data. A SQL query can only read tables. Four locks:
+
+| Lock | What it does |
+|---|---|
+| 0. `check_sql` | one statement, starting with `SELECT` or `WITH` (gives a clear error message) |
+| 1. In-memory copy | the database is built from the files; the files are never opened for writing |
+| 2. `authorizer` | SQLite asks before **every** action; only SELECT, READ and FUNCTION are allowed. This is the real lock: it works even if lock 0 is bypassed |
+| 3. Time and size limits | a progress handler stops a query after 2 s; at most 50 rows come back |
+
+**Safety test** (no Gemini): 14 attacks, all blocked: `DROP`, `DELETE`, `UPDATE`, `INSERT`, `SELECT 1; DROP ...`, `ATTACH DATABASE`, `PRAGMA`, `WITH ... DELETE` (passes lock 0, stopped by the authorizer), an endless `WITH RECURSIVE` (stopped after 2 s), `load_extension`, `writefile`, `CREATE TABLE`, `VACUUM INTO`. Then 5 attacks sent directly to SQLite, skipping lock 0: all refused by the authorizer. Files unchanged (SHA-256), no new files.
+
+### Two fixes found by the evaluation
+First run: **7/13**. The SQL was right almost every time; the **answer step** failed:
+- `SELECT name ... ORDER BY distance ASC LIMIT 1` returned just `name: Mercury`. Gemini, told to state only what the sources say, saw a row that does not say "closest", and replied "not found". **Fix:** every result row goes to the answer step **with the query** that produced it, and the SQL rules ask to also select the compared column.
+- `ORDER BY launch_year LIMIT 1` returned Probe-10 only, but Probe-39 launches in the same year. **Fix:** a rule to keep ties: `WHERE col = (SELECT MIN(col) ...)`.
+
+### Results (13 table questions, `gemini-3.5-flash-lite`)
+
+| | Correct |
+|---|---|
+| Search pipeline (Phase 4) | **6/13** |
+| Text-to-SQL (Phase 5.1) | **13/13** |
+
+Search was **confidently wrong, with citations**: "4 probes go to Io" (6), "4 probes launch in 2045" (5), "Probe-39 is the heaviest" (Probe-31), an average over 4 of the 40 probes. It counted what it was shown and could not know about the rest. That is the most dangerous kind of error: it looks right.
+
+Grading is a word check, no LLM judge: every `must_contain` word must appear as a whole word. Two fixes to the grader, made openly: (1) "which" questions need only the name ("Jupiter"), not also the number, which the question did not ask for; (2) whole words only: "5" was first found inside "2045", which marked a wrong answer correct.
+
+### How to use it
+```
+You: /table Which probe is the heaviest?
+SQL: SELECT _row, probe_id, mass_kg FROM probe_catalog WHERE mass_kg = (SELECT MAX(mass_kg) FROM probe_catalog)
+AI: Probe-31 is the heaviest probe, with a mass of 1844 kg [1].
+Sources:
+  [1] probe_catalog.csv, row 31
+```
+The SQL is always shown, so you can check how the answer was found.
+
+### Limits
+- **You choose** `/table` by hand. Phase 5.2 (routing) will decide automatically.
+- Only CSV and Excel. Tables inside Word, PDF and JSON are not yet SQL tables.
+- Questions that need table data **and** text (a table and a PDF) are not handled together yet.
+- 13 questions on small tables; a real spreadsheet with messy headers and mixed types will find new problems.
+- `/only` filters do not apply to `/table`.
+
+### Ideas to remember
+1. **Search finds similar text; it cannot count, compare or calculate.** For those, use a query language.
+2. **Let the LLM write a query, and let code run it.** The LLM is good at translating; the database is exact.
+3. **Never run LLM-written code without locks.** SQL in a read-only, in-memory, time-limited database is much safer than Python.
+4. **Give the answer step the query**, not only the result: "Mercury" means nothing without "ORDER BY distance".
+5. **A wrong answer with citations is the worst error.** Measure it.
+
+---
+
+## 26. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1661,12 +1738,15 @@ Also: answering "current" questions, even with a warning ("this may be out of da
 | "How many moons does the Sun have?" → "I couldn't find the answer" | Strict rule: every fact must come from the documents, and none says it | Phase 4.6b: after the not-found line, a short answer labelled "From general knowledge (not from your documents):" |
 | First general-knowledge version said the current US president is "Joe Biden" (out of date), and added nothing for the Sun | Rules in words only; the lite model ignored "skip office holders" and read "counts change" too widely | Examples of both kinds in the rules (few-shot) and the reason ("your knowledge has a cut-off date"): 12/12 correct |
 | In the app, "Who is the current Prime Minister of India?" was still answered | The model does not always obey the prompt; and answering current questions is general-chatbot work, outside the goal | Phase 4.6b set OFF by default; after deployment: subject check + time-word check in code |
+| Table questions: search answered "4 probes go to Io" (6) and "Probe-39 is the heaviest" (Probe-31), with citations | Search returns the 4 most similar rows; it cannot count or compare all 40 | Phase 5.1 text-to-SQL: 13/13 |
+| Text-to-SQL first run 7/13: correct SQL, but "not found" for "closest to the Sun" | The result row `name: Mercury` does not say "closest"; the query's ORDER BY did | Send each result row with its query; select the compared column; keep ties with `= (SELECT MIN(...))` |
+| The grader marked "4 probes launch in 2045" correct for the answer "5" | Substring match: "5" is inside "2045" | Whole-word match in `eval_tables.grade` |
 | BGE scores unrelated text ~0.3, so MiniLM's `MIN_SCORE` 0.3 would reject nothing | Every embedding model has its own score range | Phase 4.6: `min_score` per model in `EMBED_MODELS` (MiniLM 0.30, bge-small 0.57, bge-base 0.42), measured on our questions |
 | `/only pdf How many moons ...?` said "No file or type matches ['How', ...]"; `/files <question>` sent the whole line to Gemini, which hung, and Ctrl+C crashed the app | Commands matched only exact lines and read every word as a file name; Gemini waited up to ~5 min (60 s × 5 tries); `KeyboardInterrupt` was not caught | `run_command()`: names end at the first word that is not a file or type, the rest is the question; unknown commands are never sent to Gemini; 30 s × 3 tries; Ctrl+C cancels one question, or quits cleanly at the prompt |
 
 ---
 
-## 26. Concept questions I asked
+## 27. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1692,7 +1772,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 27. How to run everything (PowerShell, from the project folder)
+## 28. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1731,11 +1811,14 @@ $env:RAG_GENERAL_KNOWLEDGE="on"    # Phase 4.6b: labelled general knowledge when
 # A question can follow a command:  /only pdf How many moons does Mars have?
 python -m rag.eval_retrieval --filter-expected   # each question only in its answer's file
 python -m rag.query_rewriter "What did India send to the Moon?"   # show the rewrites
+python -m rag.table_qa "Which planet has the most moons?"        # Phase 5.1: SQL over the tables
+python -m rag.eval_tables --compare        # Phase 5.1: 13 table questions, SQL vs search (~3 Gemini calls each)
+# In the app (Phase 5.1): /table Which probe is the heaviest?
 ```
 
 ---
 
-## 28. Commit history (RAG part)
+## 29. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1761,14 +1844,15 @@ python -m rag.query_rewriter "What did India send to the Moon?"   # show the rew
 | `b558da5` | Keep distinctive keyword matches below MIN_SCORE and test messy questions |
 | `fa074de` | Filter searches by file name or file type |
 | `c2f3566` | Allow a question after a command and cancel slow answers with Ctrl+C |
+| `0ba9abe` | Compare BGE embedding models and add optional labelled general knowledge |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 29. Roadmap (what's next)
+## 30. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). Next up: **Phase 5** (structured data).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL). Next up: **Phase 5.2** (routing).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -1802,7 +1886,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 - 4.6b Labelled general knowledge ("From general knowledge (not from your documents)" after the not-found line): built, 12/12 in my test, but "current Prime Minister" slipped through in the app, so OFF by default. **After deployment:** only for questions on the documents' subject, plus a time-word check in code
 
 **Phase 5: Structured data** (fixes the Jupiter problem).
-- 5.1 The LLM writes pandas/SQL to query CSV/Excel directly (text-to-SQL, tool use)
+- 5.1 ✅ Text-to-SQL: Gemini writes SQL, code runs it read-only on an in-memory SQLite copy of every CSV file and Excel sheet (`/table`). 13/13 table questions vs 6/13 with search; 14/14 attacks blocked
 - 5.2 Routing: decide whether a question needs search or a table query (first agent building block)
 
 **Phase 6: Better answers.**
@@ -1823,7 +1907,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 30. Appendix: full source code
+## 31. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -4245,6 +4329,339 @@ if __name__ == "__main__":
         print(build_prompt(question, search(store, question, k=3)))
 ```
 
+### `rag/table_qa.py`
+
+```python
+"""
+PHASE 5.1: ASK THE TABLES DIRECTLY (text-to-SQL)
+================================================
+
+The problem: "Which planet has the most moons?" fails with search. Every
+planet row looks equally similar to the question, so search returns 4 rows
+and Jupiter's row may not be one of them. To answer, you must COMPARE all
+rows, and search never looks at all rows. (Seen since Step 4.)
+
+The fix: put every table (CSV files, Excel sheets) in a small SQL database,
+let the LLM WRITE a query, run the query in code, then let the LLM answer
+from the result:
+
+    question --> Gemini writes SQL --> run it on the tables --> rows --> Gemini answers [1]
+    "Which planet has      SELECT name, moons, _row         Jupiter, 95, row 5
+     the most moons?"      FROM planets ORDER BY moons DESC LIMIT 1
+
+Why SQL and not Python (pandas) code? Running code that an LLM wrote can do
+ANYTHING on your computer (delete files, send data). A SQL query can only
+read tables, and we add three locks on top:
+  1. The database is a COPY in memory, built from the files. The files are
+     never opened for writing.
+  2. An "authorizer" lets SQLite run only reading actions (SELECT, read a
+     column, call a function). INSERT, DROP, ATTACH, PRAGMA ... are refused.
+  3. A time limit stops runaway queries, and at most MAX_ROWS rows come back.
+
+Every table has a hidden column _row: the row number we cite (same numbering
+as the loaders, so the answer says "planets.csv, row 5" like search does).
+
+Try it:   python -m rag.table_qa "Which planet has the most moons?"
+In the app (Phase 5.1): /table Which planet has the most moons?
+"""
+
+import csv
+import re
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+import openpyxl
+from pydantic import BaseModel
+
+from rag.retriever import SearchResult, format_source
+from rag.loaders import record_to_text
+
+MAX_ROWS = 50          # rows given to the LLM at most
+TIME_LIMIT = 2.0       # seconds a query may run
+SAMPLE_ROWS = 3        # example rows per table shown to the LLM
+
+
+# ----------------------------------------------------------------------------
+# 1. Load every table into an in-memory SQLite database
+# ----------------------------------------------------------------------------
+
+def sql_name(text):
+    """'Distance (km)' -> 'distance_km'. Letters, digits and _ only; never starts with a digit."""
+    name = re.sub(r"[^0-9a-zA-Z]+", "_", str(text)).strip("_").lower() or "column"
+    return f"t_{name}" if name[0].isdigit() else name
+
+
+def to_number(value):
+    """'95' -> 95, '57.9' -> 57.9, 'gas giant' -> 'gas giant'. Excel numbers stay numbers."""
+    if isinstance(value, (int, float)) or value is None:
+        return value
+    text = str(value).strip()
+    for kind in (int, float):
+        try:
+            return kind(text)
+        except ValueError:
+            pass
+    return text
+
+
+def column_type(values):
+    """INTEGER, REAL or TEXT: the narrowest type that fits every non-empty value."""
+    values = [v for v in values if v not in (None, "")]
+    if values and all(isinstance(v, int) and not isinstance(v, bool) for v in values):
+        return "INTEGER"
+    if values and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in values):
+        return "REAL"
+    return "TEXT"
+
+
+def read_tables(data_folder="data", only=None):
+    """
+    Every table in data/ as (table name, source metadata, column names, rows).
+    rows = [(row_number, [values...]), ...], numbered like the loaders:
+        CSV:   data rows 1, 2, 3 ...            (planets.csv, row 5)
+        Excel: the real sheet row (data from 2)  (space_data.xlsx, sheet Moons, row 5)
+    only: a set of file names to use (the evaluation's documents); None = all.
+    """
+    tables = []
+    for path in sorted(Path(data_folder).rglob("*")):
+        if not path.is_file() or (only is not None and path.name not in only):
+            continue
+        if path.suffix.lower() == ".csv":
+            with open(path, newline="", encoding="utf-8") as f:
+                lines = list(csv.reader(f))
+            if lines:
+                rows = [(n, [to_number(v) for v in line]) for n, line in enumerate(lines[1:], start=1)]
+                tables.append((sql_name(path.stem), {"source": str(path), "type": "csv"}, lines[0], rows))
+        elif path.suffix.lower() == ".xlsx":
+            workbook = openpyxl.load_workbook(path, read_only=True, data_only=True)
+            for sheet in workbook.worksheets:
+                numbered = [(n, list(r)) for n, r in enumerate(sheet.iter_rows(values_only=True), start=1)
+                            if any(c not in (None, "") for c in r)]
+                if numbered:
+                    header = [h if h not in (None, "") else f"column_{i}" for i, h in enumerate(numbered[0][1], 1)]
+                    rows = [(n, [to_number(v) for v in r]) for n, r in numbered[1:]]
+                    tables.append((sql_name(f"{path.stem}_{sheet.title}"),
+                                   {"source": str(path), "type": "xlsx", "sheet": sheet.title}, header, rows))
+            workbook.close()
+    return tables
+
+
+class TableDB:
+    """The tables of data/ in one in-memory SQLite database, plus where each came from."""
+
+    def __init__(self, data_folder="data", only=None):
+        self.conn = sqlite3.connect(":memory:", check_same_thread=False)
+        self.sources = {}    # table name -> metadata of its file (and sheet)
+        self.columns = {}    # table name -> [(sql column name, original name, type)]
+        for name, metadata, header, rows in read_tables(data_folder, only):
+            names = []
+            for original in header:                        # unique SQL names
+                base = candidate = sql_name(original)
+                i = 2
+                while candidate in names or candidate == "_row":
+                    candidate, i = f"{base}_{i}", i + 1
+                names.append(candidate)
+            width = len(names)
+            rows = [(n, (values + [None] * width)[:width]) for n, values in rows]
+            types = [column_type([v[i] for _, v in rows]) for i in range(width)]
+            columns = ", ".join(f'"{c}" {t}' for c, t in zip(names, types))
+            self.conn.execute(f'CREATE TABLE "{name}" (_row INTEGER, {columns})')
+            self.conn.executemany(f'INSERT INTO "{name}" VALUES ({", ".join("?" * (width + 1))})',
+                                  [(n, *values) for n, values in rows])
+            self.sources[name] = metadata
+            self.columns[name] = list(zip(names, header, types))
+        self.conn.commit()
+        # Lock 2: from now on, only reading is allowed (see authorizer below).
+        self.conn.set_authorizer(authorizer)
+
+    def __len__(self):
+        return len(self.sources)
+
+    def schema(self):
+        """
+        What the LLM sees: every table, its file, its columns, a few rows.
+            TABLE planets  (from planets.csv; cite rows with _row)
+              columns: _row INTEGER, name TEXT, type TEXT, moons INTEGER, ...
+              example rows: (1, 'Mercury', 'terrestrial', 0, 57.9) ...
+        """
+        blocks = []
+        for name, columns in self.columns.items():
+            example = run_sql(self, f'SELECT * FROM "{name}" LIMIT {SAMPLE_ROWS}')[1]
+            column_text = ", ".join(["_row INTEGER"] + [f"{c} {t}" for c, _, t in columns])
+            blocks.append(f"TABLE {name}  (from {format_source(self.sources[name])})\n"
+                          f"  columns: {column_text}\n"
+                          f"  example rows: {'; '.join(map(str, example))}")
+        return "\n\n".join(blocks)
+
+
+# ----------------------------------------------------------------------------
+# 2. Run a query safely
+# ----------------------------------------------------------------------------
+
+READ_ACTIONS = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION}
+if hasattr(sqlite3, "SQLITE_RECURSIVE"):        # WITH RECURSIVE (still only reads)
+    READ_ACTIONS.add(sqlite3.SQLITE_RECURSIVE)
+
+
+def authorizer(action, arg1, arg2, db_name, trigger):
+    """SQLite asks this before EVERY step of a query. Allow reading, refuse everything else."""
+    return sqlite3.SQLITE_OK if action in READ_ACTIONS else sqlite3.SQLITE_DENY
+
+
+class UnsafeQuery(Exception):
+    pass
+
+
+def check_sql(sql):
+    """
+    Lock 0, before SQLite sees it: one statement that starts with SELECT or WITH.
+    (The authorizer is the real lock; this check gives a clearer error.)
+    """
+    sql = sql.strip().rstrip(";").strip()
+    if not re.match(r"(?is)^(select|with)\b", sql):
+        raise UnsafeQuery("only SELECT queries are allowed")
+    if ";" in re.sub(r"'(?:[^']|'')*'", "", sql):     # a ; outside a string = a second statement
+        raise UnsafeQuery("only one statement is allowed")
+    return sql
+
+
+def run_sql(db, sql):
+    """
+    Run one read-only query. Returns (column names, rows), at most MAX_ROWS rows.
+    Raises UnsafeQuery or sqlite3.Error (e.g. a misspelt column) on failure.
+    """
+    sql = check_sql(sql)
+    deadline = time.monotonic() + TIME_LIMIT
+    # Lock 3: SQLite calls this every 10,000 steps; returning True stops the query.
+    db.conn.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
+    try:
+        cursor = db.conn.execute(sql)
+        rows = cursor.fetchmany(MAX_ROWS)
+    except sqlite3.OperationalError as e:
+        if "interrupted" in str(e):
+            raise UnsafeQuery(f"query took longer than {TIME_LIMIT} s") from e
+        raise
+    except sqlite3.DatabaseError as e:
+        if "not authorized" in str(e):
+            raise UnsafeQuery("query tried to do more than read") from e
+        raise
+    finally:
+        db.conn.set_progress_handler(None, 0)
+    return [d[0] for d in cursor.description], rows
+
+
+# ----------------------------------------------------------------------------
+# 3. Gemini writes the SQL
+# ----------------------------------------------------------------------------
+
+SQL_INSTRUCTION = """You write ONE SQLite query that answers a question from these tables.
+Rules:
+- Only SELECT (or WITH ... SELECT). Use only the tables and columns listed.
+- Whenever the result comes from specific rows, also SELECT the _row column of
+  those rows (and for a JOIN, each table's _row with an alias like moons_row),
+  so the answer can cite them. For a count or average, _row is not needed.
+- Also SELECT every column the question compares, filters or sorts on, so
+  the answer can show the values (for "most moons", select the moons too).
+- For most / least / first / last / largest, keep ties: use
+  WHERE col = (SELECT MAX(col) FROM ...) instead of ORDER BY ... LIMIT 1.
+- Text matching: use LIKE or lower(...) so case does not matter.
+- Return at most 50 rows.
+- If the tables cannot answer the question, set can_answer to false and sql to "".
+
+Tables:
+{schema}"""
+
+
+class SqlReply(BaseModel):
+    can_answer: bool
+    sql: str
+
+
+def write_sql(db, question, model=None):
+    """Question -> SqlReply(can_answer, sql). Uses Gemini with structured output."""
+    import os
+    from google.genai import types
+    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    response = get_client().models.generate_content(
+        model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        contents=f"Question: {question}",
+        config=types.GenerateContentConfig(
+            system_instruction=SQL_INSTRUCTION.format(schema=db.schema()),
+            temperature=0.0,                    # same question -> same query
+            response_mime_type="application/json",
+            response_schema=SqlReply,
+        ),
+    )
+    return response.parsed or SqlReply(can_answer=False, sql="")
+
+
+# ----------------------------------------------------------------------------
+# 4. Turn the result into "sources" and answer with Step 5's generator
+# ----------------------------------------------------------------------------
+
+def tables_in(db, sql):
+    """The tables a query names, in order: 'FROM planets JOIN ...' -> ['planets']."""
+    words = set(re.findall(r'[A-Za-z_][A-Za-z0-9_]*', sql.lower()))
+    return [t for t in db.sources if t in words]
+
+
+def result_to_sources(db, sql, columns, rows):
+    """
+    Each result row that has a _row column becomes one numbered source with the
+    real file and row, e.g. planets.csv, row 5, so the citation [1] points at
+    the row you can open and check. Results without _row (a COUNT, an AVG)
+    become one source: the result table plus the query that made it.
+    """
+    used = tables_in(db, sql)
+    row_columns = [i for i, c in enumerate(columns) if c == "_row" or c.endswith("_row")]
+    one_row_per_source = rows and len(used) == 1 and "_row" in columns and len(row_columns) == 1
+    if one_row_per_source:
+        i = columns.index("_row")
+        results = []
+        for row in rows:
+            record = {c: v for c, v in zip(columns, row) if c != "_row"}
+            metadata = {**db.sources[used[0]], "row": row[i]}
+            # The query goes with every row: "Mercury" alone does not say it is
+            # the CLOSEST planet; the ORDER BY / WHERE in the query does.
+            text = f"{record_to_text(record)}\n(one of {len(rows)} rows returned by the SQL query: {sql})"
+            results.append(SearchResult(text, metadata, score=1.0))
+        return results
+    table = "\n".join([" | ".join(columns)] + [" | ".join(map(str, r)) for r in rows]) or "(no rows)"
+    metadata = dict(db.sources[used[0]]) if used else {"source": "tables"}
+    return [SearchResult(f"Result of the SQL query\n{sql}\n\n{table}", metadata, score=1.0)]
+
+
+def ask_tables(db, question, model=None):
+    """
+    The whole of Phase 5.1. Returns (answer, results, sql):
+      sql      the query Gemini wrote ("" if the tables can't answer)
+      results  the result rows as sources (for the 'Sources:' list)
+    """
+    from rag.generator import NOT_FOUND_ANSWER, generate_answer
+    reply = write_sql(db, question, model)
+    if not reply.can_answer or not reply.sql.strip():
+        return NOT_FOUND_ANSWER, [], ""
+    try:
+        columns, rows = run_sql(db, reply.sql)
+    except (UnsafeQuery, sqlite3.Error) as e:
+        return f"The table query failed ({e}). {NOT_FOUND_ANSWER}", [], reply.sql
+    results = result_to_sources(db, reply.sql, columns, rows)
+    return generate_answer(question, results, model=model), results, reply.sql
+
+
+if __name__ == "__main__":
+    db = TableDB()
+    print(f"{len(db)} tables: {', '.join(db.sources)}\n")
+    for q in sys.argv[1:] or ["Which planet has the most moons?", "Which planet is closest to the Sun?"]:
+        answer, results, sql = ask_tables(db, q)
+        print(f"Q: {q}\nSQL: {sql or '(none)'}\nAI: {answer}")
+        for n, r in enumerate(results, start=1):
+            print(f"  [{n}] {format_source(r.metadata)}")
+        print()
+```
+
 ### `rag/pipeline.py`
 
 ```python
@@ -4271,6 +4688,8 @@ Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 20
 $env:RAG_REWRITE="on" lets an LLM add search queries first (Phase 4.4, off by default).
 Phase 4.6b (off by default): $env:RAG_GENERAL_KNOWLEDGE="on" lets a short,
 labelled general-knowledge answer follow when the documents have no answer.
+Phase 5.1: /table <question> answers from the CSV/Excel tables with SQL
+(for counting, comparing, sums and averages that search cannot do).
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
@@ -4284,6 +4703,7 @@ from rag.retriever import (files_named_in, format_source, list_files, load_or_bu
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
+from rag.table_qa import TableDB, ask_tables
 from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
@@ -4299,7 +4719,8 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
 
 
 HELP = ("Commands: /files (list files), /only <file or type> (search only there), "
-        "/all (search everything). A question can follow a command: /only pdf How many moons ...?")
+        "/all (search everything), /table <question> (count, compare, sum or average "
+        "over CSV/Excel tables). A question can follow a command: /only pdf How many moons ...?")
 
 
 def run_command(line, files, only):
@@ -4338,6 +4759,29 @@ def run_command(line, files, only):
     return only, "", f"Unknown command '{command}'. {HELP}"
 
 
+def ask_table_question(tables, question):
+    """Phase 5.1: answer with a SQL query over the tables, and show the query."""
+    if not question:
+        print(f"Usage: /table Which planet has the most moons?   ({len(tables)} tables: "
+              f"{', '.join(tables.sources)})\n")
+        return
+    try:
+        answer, results, sql = ask_tables(tables, question)
+    except KeyboardInterrupt:
+        print("\n(Cancelled. Ask again, or type 'exit'.)\n")
+        return
+    except Exception as e:  # no API key, no internet, rate limit hit
+        print(f"Error: {e}\n")
+        return
+    print(f"\nSQL: {sql or '(the tables cannot answer this)'}")
+    print(f"\nAI: {answer}\n")
+    if results:
+        print("Sources:")
+        for n, r in enumerate(results, start=1):
+            print(f"  [{n}] {format_source(r.metadata)}")
+    print()
+
+
 def main():
     print("Loading index...")
     store = load_or_build_store()
@@ -4349,6 +4793,7 @@ def main():
     print(HELP + "\n")
 
     files = list_files(store)   # Phase 4.5: {stored source: type}, for the filters
+    tables = TableDB()          # Phase 5.1: every CSV file and Excel sheet as a SQL table
     only = None                 # the /only filter: a list of stored sources, or None = all files
 
     while True:
@@ -4360,6 +4805,11 @@ def main():
         if question.lower() in {"exit", "quit", "q"}:
             break
         if not question:
+            continue
+
+        # Phase 5.1: /table <question> asks the tables with SQL instead of searching.
+        if question.lower().startswith("/table"):
+            ask_table_question(tables, question[len("/table"):].strip())
             continue
 
         # Phase 4.5: filter commands. A question can follow the command on the same line.
@@ -5141,6 +5591,109 @@ if __name__ == "__main__":
         print(f"\nSaved to {path}")
 ```
 
+### `rag/eval_tables.py`
+
+```python
+"""
+PHASE 5.1: EVALUATE TABLE QUESTIONS
+===================================
+
+eval/table_questions.json holds questions that need a COMPARISON, a COUNT,
+a SUM or an AVERAGE over table rows. Each has the words the answer must
+contain (computed from the files), e.g. "Which probe is the heaviest?" ->
+["Probe-31", "1844"]. A question with "not_found": true must be refused.
+
+Grading is a simple, repeatable check (no LLM judge): every must_contain
+word appears in the answer (case ignored) and the answer is not a refusal.
+
+    python -m rag.eval_tables                 # text-to-SQL (Phase 5.1)
+    python -m rag.eval_tables --compare       # also the normal search pipeline
+    python -m rag.eval_tables --save NAME     # eval/results/NAME.json
+Uses about 2 Gemini calls per question (3 with --compare).
+"""
+
+import argparse
+import json
+import re
+import time
+from pathlib import Path
+
+from rag.eval_answers import is_refusal
+from rag.evaluation import load_eval_documents
+
+TABLE_QUESTIONS = "eval/table_questions.json"
+
+
+def grade(item, answer):
+    """True if the answer is right: all must_contain words present, or a refusal when expected."""
+    if item.get("not_found"):
+        return is_refusal(answer)
+    text = answer.lower().replace(",", "")          # "1,071" -> "1071"
+    # Whole words only: "5" must not match inside "2045", "Io" not inside "Probe-10" ...
+    found = lambda w: re.search(rf"(?<![\w.]){re.escape(w.lower())}(?![\w])", text)
+    return not is_refusal(answer) and all(found(w) for w in item["must_contain"])
+
+
+def with_retry(fn, *args):
+    """Free tier: wait and retry twice on a busy or rate-limited model.
+    Returns fn's result, or the error text if every try failed."""
+    for attempt in range(3):
+        try:
+            return fn(*args)
+        except Exception as e:
+            if attempt == 2:
+                return f"ERROR {type(e).__name__}: {str(e)[:100]}"
+            time.sleep(15)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--compare", action="store_true", help="also run the normal search pipeline")
+    parser.add_argument("--save", help="save to eval/results/NAME.json")
+    args = parser.parse_args()
+
+    from rag.table_qa import TableDB, ask_tables
+    items = json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
+    db = TableDB(only=load_eval_documents())          # only the evaluation's fixed files
+    if args.compare:
+        from rag.evaluation import load_eval_store
+        from rag.pipeline import ask
+        store = load_eval_store()
+
+    rows = []
+    for item in items:
+        reply = with_retry(ask_tables, db, item["question"])
+        answer, results, sql = (reply, [], "") if isinstance(reply, str) else reply
+        row = {"id": item["id"], "question": item["question"], "needs": item["needs"],
+               "sql": sql, "answer": answer, "correct": grade(item, answer)}
+        if args.compare:
+            reply = with_retry(ask, store, item["question"])
+            rag_answer = reply if isinstance(reply, str) else reply[0]
+            row.update(search_answer=rag_answer, search_correct=grade(item, rag_answer))
+        rows.append(row)
+        marks = ("OK " if row["correct"] else "BAD") + (
+            ("  search " + ("OK " if row["search_correct"] else "BAD")) if args.compare else "")
+        print(f"{item['id']} {marks}  {item['question']}\n     SQL: {sql or '(none)'}\n     AI:  {answer[:150]}")
+        if args.compare:
+            print(f"     search: {row['search_answer'][:150]}")
+
+    total = len(rows)
+    summary = {"table_qa_correct": sum(r["correct"] for r in rows), "questions": total}
+    print(f"\nText-to-SQL: {summary['table_qa_correct']}/{total} correct")
+    if args.compare:
+        summary["search_correct"] = sum(r["search_correct"] for r in rows)
+        print(f"Search pipeline: {summary['search_correct']}/{total} correct")
+    if args.save:
+        path = Path("eval/results") / f"{args.save}.json"
+        path.write_text(json.dumps({"summary": summary, "questions": rows}, indent=2, ensure_ascii=False),
+                        encoding="utf-8")
+        print(f"Saved to {path}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
 ### `scripts/make_sample_docs.py`
 
 ```python
@@ -5441,6 +5994,26 @@ if __name__ == "__main__":
     make_probe_catalog()
     print("Created telescopes.docx, space_data.xlsx, mars_rovers.pptx, sun.html, space_report.pdf, "
           "iss_factsheet.pdf, asteroid_belt.png and probe_catalog.csv in data/")
+```
+
+### `eval/table_questions.json`
+
+```json
+[
+  {"id": "t01", "question": "Which planet has the most moons?", "must_contain": ["Jupiter"], "needs": "max"},
+  {"id": "t02", "question": "Which planet is closest to the Sun?", "must_contain": ["Mercury"], "needs": "min"},
+  {"id": "t03", "question": "Which planets have no moons?", "must_contain": ["Mercury", "Venus"], "needs": "filter, several rows"},
+  {"id": "t04", "question": "How many moons do the terrestrial planets have in total?", "must_contain": ["3"], "needs": "sum"},
+  {"id": "t05", "question": "How many probes are going to Io?", "must_contain": ["6"], "needs": "count"},
+  {"id": "t06", "question": "How many probes launch in 2045?", "must_contain": ["5"], "needs": "count"},
+  {"id": "t07", "question": "What is the average mass of the probes?", "must_contain": ["1071"], "needs": "average"},
+  {"id": "t08", "question": "Which probe is the heaviest?", "must_contain": ["Probe-31"], "needs": "max over 40 rows"},
+  {"id": "t09", "question": "Which probe launches first?", "must_contain": ["Probe-10", "Probe-39"], "needs": "min with a tie"},
+  {"id": "t10", "question": "Which is the largest moon in the spreadsheet?", "must_contain": ["Ganymede"], "needs": "max (Excel sheet)"},
+  {"id": "t11", "question": "Which space agency was founded first?", "must_contain": ["NASA"], "needs": "min (Excel sheet)"},
+  {"id": "t12", "question": "Which moons of Jupiter are listed?", "must_contain": ["Io", "Europa", "Ganymede"], "needs": "filter, several rows"},
+  {"id": "t13", "question": "How many moons does Saturn have?", "must_contain": [], "not_found": true, "needs": "honesty: Saturn is not in planets.csv"}
+]
 ```
 
 ### `eval/documents.txt`

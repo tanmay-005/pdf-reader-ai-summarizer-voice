@@ -1,0 +1,328 @@
+"""
+PHASE 5.1: ASK THE TABLES DIRECTLY (text-to-SQL)
+================================================
+
+The problem: "Which planet has the most moons?" fails with search. Every
+planet row looks equally similar to the question, so search returns 4 rows
+and Jupiter's row may not be one of them. To answer, you must COMPARE all
+rows, and search never looks at all rows. (Seen since Step 4.)
+
+The fix: put every table (CSV files, Excel sheets) in a small SQL database,
+let the LLM WRITE a query, run the query in code, then let the LLM answer
+from the result:
+
+    question --> Gemini writes SQL --> run it on the tables --> rows --> Gemini answers [1]
+    "Which planet has      SELECT name, moons, _row         Jupiter, 95, row 5
+     the most moons?"      FROM planets ORDER BY moons DESC LIMIT 1
+
+Why SQL and not Python (pandas) code? Running code that an LLM wrote can do
+ANYTHING on your computer (delete files, send data). A SQL query can only
+read tables, and we add three locks on top:
+  1. The database is a COPY in memory, built from the files. The files are
+     never opened for writing.
+  2. An "authorizer" lets SQLite run only reading actions (SELECT, read a
+     column, call a function). INSERT, DROP, ATTACH, PRAGMA ... are refused.
+  3. A time limit stops runaway queries, and at most MAX_ROWS rows come back.
+
+Every table has a hidden column _row: the row number we cite (same numbering
+as the loaders, so the answer says "planets.csv, row 5" like search does).
+
+Try it:   python -m rag.table_qa "Which planet has the most moons?"
+In the app (Phase 5.1): /table Which planet has the most moons?
+"""
+
+import csv
+import re
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+import openpyxl
+from pydantic import BaseModel
+
+from rag.retriever import SearchResult, format_source
+from rag.loaders import record_to_text
+
+MAX_ROWS = 50          # rows given to the LLM at most
+TIME_LIMIT = 2.0       # seconds a query may run
+SAMPLE_ROWS = 3        # example rows per table shown to the LLM
+
+
+# ----------------------------------------------------------------------------
+# 1. Load every table into an in-memory SQLite database
+# ----------------------------------------------------------------------------
+
+def sql_name(text):
+    """'Distance (km)' -> 'distance_km'. Letters, digits and _ only; never starts with a digit."""
+    name = re.sub(r"[^0-9a-zA-Z]+", "_", str(text)).strip("_").lower() or "column"
+    return f"t_{name}" if name[0].isdigit() else name
+
+
+def to_number(value):
+    """'95' -> 95, '57.9' -> 57.9, 'gas giant' -> 'gas giant'. Excel numbers stay numbers."""
+    if isinstance(value, (int, float)) or value is None:
+        return value
+    text = str(value).strip()
+    for kind in (int, float):
+        try:
+            return kind(text)
+        except ValueError:
+            pass
+    return text
+
+
+def column_type(values):
+    """INTEGER, REAL or TEXT: the narrowest type that fits every non-empty value."""
+    values = [v for v in values if v not in (None, "")]
+    if values and all(isinstance(v, int) and not isinstance(v, bool) for v in values):
+        return "INTEGER"
+    if values and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in values):
+        return "REAL"
+    return "TEXT"
+
+
+def read_tables(data_folder="data", only=None):
+    """
+    Every table in data/ as (table name, source metadata, column names, rows).
+    rows = [(row_number, [values...]), ...], numbered like the loaders:
+        CSV:   data rows 1, 2, 3 ...            (planets.csv, row 5)
+        Excel: the real sheet row (data from 2)  (space_data.xlsx, sheet Moons, row 5)
+    only: a set of file names to use (the evaluation's documents); None = all.
+    """
+    tables = []
+    for path in sorted(Path(data_folder).rglob("*")):
+        if not path.is_file() or (only is not None and path.name not in only):
+            continue
+        if path.suffix.lower() == ".csv":
+            with open(path, newline="", encoding="utf-8") as f:
+                lines = list(csv.reader(f))
+            if lines:
+                rows = [(n, [to_number(v) for v in line]) for n, line in enumerate(lines[1:], start=1)]
+                tables.append((sql_name(path.stem), {"source": str(path), "type": "csv"}, lines[0], rows))
+        elif path.suffix.lower() == ".xlsx":
+            workbook = openpyxl.load_workbook(path, read_only=True, data_only=True)
+            for sheet in workbook.worksheets:
+                numbered = [(n, list(r)) for n, r in enumerate(sheet.iter_rows(values_only=True), start=1)
+                            if any(c not in (None, "") for c in r)]
+                if numbered:
+                    header = [h if h not in (None, "") else f"column_{i}" for i, h in enumerate(numbered[0][1], 1)]
+                    rows = [(n, [to_number(v) for v in r]) for n, r in numbered[1:]]
+                    tables.append((sql_name(f"{path.stem}_{sheet.title}"),
+                                   {"source": str(path), "type": "xlsx", "sheet": sheet.title}, header, rows))
+            workbook.close()
+    return tables
+
+
+class TableDB:
+    """The tables of data/ in one in-memory SQLite database, plus where each came from."""
+
+    def __init__(self, data_folder="data", only=None):
+        self.conn = sqlite3.connect(":memory:", check_same_thread=False)
+        self.sources = {}    # table name -> metadata of its file (and sheet)
+        self.columns = {}    # table name -> [(sql column name, original name, type)]
+        for name, metadata, header, rows in read_tables(data_folder, only):
+            names = []
+            for original in header:                        # unique SQL names
+                base = candidate = sql_name(original)
+                i = 2
+                while candidate in names or candidate == "_row":
+                    candidate, i = f"{base}_{i}", i + 1
+                names.append(candidate)
+            width = len(names)
+            rows = [(n, (values + [None] * width)[:width]) for n, values in rows]
+            types = [column_type([v[i] for _, v in rows]) for i in range(width)]
+            columns = ", ".join(f'"{c}" {t}' for c, t in zip(names, types))
+            self.conn.execute(f'CREATE TABLE "{name}" (_row INTEGER, {columns})')
+            self.conn.executemany(f'INSERT INTO "{name}" VALUES ({", ".join("?" * (width + 1))})',
+                                  [(n, *values) for n, values in rows])
+            self.sources[name] = metadata
+            self.columns[name] = list(zip(names, header, types))
+        self.conn.commit()
+        # Lock 2: from now on, only reading is allowed (see authorizer below).
+        self.conn.set_authorizer(authorizer)
+
+    def __len__(self):
+        return len(self.sources)
+
+    def schema(self):
+        """
+        What the LLM sees: every table, its file, its columns, a few rows.
+            TABLE planets  (from planets.csv; cite rows with _row)
+              columns: _row INTEGER, name TEXT, type TEXT, moons INTEGER, ...
+              example rows: (1, 'Mercury', 'terrestrial', 0, 57.9) ...
+        """
+        blocks = []
+        for name, columns in self.columns.items():
+            example = run_sql(self, f'SELECT * FROM "{name}" LIMIT {SAMPLE_ROWS}')[1]
+            column_text = ", ".join(["_row INTEGER"] + [f"{c} {t}" for c, _, t in columns])
+            blocks.append(f"TABLE {name}  (from {format_source(self.sources[name])})\n"
+                          f"  columns: {column_text}\n"
+                          f"  example rows: {'; '.join(map(str, example))}")
+        return "\n\n".join(blocks)
+
+
+# ----------------------------------------------------------------------------
+# 2. Run a query safely
+# ----------------------------------------------------------------------------
+
+READ_ACTIONS = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION}
+if hasattr(sqlite3, "SQLITE_RECURSIVE"):        # WITH RECURSIVE (still only reads)
+    READ_ACTIONS.add(sqlite3.SQLITE_RECURSIVE)
+
+
+def authorizer(action, arg1, arg2, db_name, trigger):
+    """SQLite asks this before EVERY step of a query. Allow reading, refuse everything else."""
+    return sqlite3.SQLITE_OK if action in READ_ACTIONS else sqlite3.SQLITE_DENY
+
+
+class UnsafeQuery(Exception):
+    pass
+
+
+def check_sql(sql):
+    """
+    Lock 0, before SQLite sees it: one statement that starts with SELECT or WITH.
+    (The authorizer is the real lock; this check gives a clearer error.)
+    """
+    sql = sql.strip().rstrip(";").strip()
+    if not re.match(r"(?is)^(select|with)\b", sql):
+        raise UnsafeQuery("only SELECT queries are allowed")
+    if ";" in re.sub(r"'(?:[^']|'')*'", "", sql):     # a ; outside a string = a second statement
+        raise UnsafeQuery("only one statement is allowed")
+    return sql
+
+
+def run_sql(db, sql):
+    """
+    Run one read-only query. Returns (column names, rows), at most MAX_ROWS rows.
+    Raises UnsafeQuery or sqlite3.Error (e.g. a misspelt column) on failure.
+    """
+    sql = check_sql(sql)
+    deadline = time.monotonic() + TIME_LIMIT
+    # Lock 3: SQLite calls this every 10,000 steps; returning True stops the query.
+    db.conn.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
+    try:
+        cursor = db.conn.execute(sql)
+        rows = cursor.fetchmany(MAX_ROWS)
+    except sqlite3.OperationalError as e:
+        if "interrupted" in str(e):
+            raise UnsafeQuery(f"query took longer than {TIME_LIMIT} s") from e
+        raise
+    except sqlite3.DatabaseError as e:
+        if "not authorized" in str(e):
+            raise UnsafeQuery("query tried to do more than read") from e
+        raise
+    finally:
+        db.conn.set_progress_handler(None, 0)
+    return [d[0] for d in cursor.description], rows
+
+
+# ----------------------------------------------------------------------------
+# 3. Gemini writes the SQL
+# ----------------------------------------------------------------------------
+
+SQL_INSTRUCTION = """You write ONE SQLite query that answers a question from these tables.
+Rules:
+- Only SELECT (or WITH ... SELECT). Use only the tables and columns listed.
+- Whenever the result comes from specific rows, also SELECT the _row column of
+  those rows (and for a JOIN, each table's _row with an alias like moons_row),
+  so the answer can cite them. For a count or average, _row is not needed.
+- Also SELECT every column the question compares, filters or sorts on, so
+  the answer can show the values (for "most moons", select the moons too).
+- For most / least / first / last / largest, keep ties: use
+  WHERE col = (SELECT MAX(col) FROM ...) instead of ORDER BY ... LIMIT 1.
+- Text matching: use LIKE or lower(...) so case does not matter.
+- Return at most 50 rows.
+- If the tables cannot answer the question, set can_answer to false and sql to "".
+
+Tables:
+{schema}"""
+
+
+class SqlReply(BaseModel):
+    can_answer: bool
+    sql: str
+
+
+def write_sql(db, question, model=None):
+    """Question -> SqlReply(can_answer, sql). Uses Gemini with structured output."""
+    import os
+    from google.genai import types
+    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    response = get_client().models.generate_content(
+        model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        contents=f"Question: {question}",
+        config=types.GenerateContentConfig(
+            system_instruction=SQL_INSTRUCTION.format(schema=db.schema()),
+            temperature=0.0,                    # same question -> same query
+            response_mime_type="application/json",
+            response_schema=SqlReply,
+        ),
+    )
+    return response.parsed or SqlReply(can_answer=False, sql="")
+
+
+# ----------------------------------------------------------------------------
+# 4. Turn the result into "sources" and answer with Step 5's generator
+# ----------------------------------------------------------------------------
+
+def tables_in(db, sql):
+    """The tables a query names, in order: 'FROM planets JOIN ...' -> ['planets']."""
+    words = set(re.findall(r'[A-Za-z_][A-Za-z0-9_]*', sql.lower()))
+    return [t for t in db.sources if t in words]
+
+
+def result_to_sources(db, sql, columns, rows):
+    """
+    Each result row that has a _row column becomes one numbered source with the
+    real file and row, e.g. planets.csv, row 5, so the citation [1] points at
+    the row you can open and check. Results without _row (a COUNT, an AVG)
+    become one source: the result table plus the query that made it.
+    """
+    used = tables_in(db, sql)
+    row_columns = [i for i, c in enumerate(columns) if c == "_row" or c.endswith("_row")]
+    one_row_per_source = rows and len(used) == 1 and "_row" in columns and len(row_columns) == 1
+    if one_row_per_source:
+        i = columns.index("_row")
+        results = []
+        for row in rows:
+            record = {c: v for c, v in zip(columns, row) if c != "_row"}
+            metadata = {**db.sources[used[0]], "row": row[i]}
+            # The query goes with every row: "Mercury" alone does not say it is
+            # the CLOSEST planet; the ORDER BY / WHERE in the query does.
+            text = f"{record_to_text(record)}\n(one of {len(rows)} rows returned by the SQL query: {sql})"
+            results.append(SearchResult(text, metadata, score=1.0))
+        return results
+    table = "\n".join([" | ".join(columns)] + [" | ".join(map(str, r)) for r in rows]) or "(no rows)"
+    metadata = dict(db.sources[used[0]]) if used else {"source": "tables"}
+    return [SearchResult(f"Result of the SQL query\n{sql}\n\n{table}", metadata, score=1.0)]
+
+
+def ask_tables(db, question, model=None):
+    """
+    The whole of Phase 5.1. Returns (answer, results, sql):
+      sql      the query Gemini wrote ("" if the tables can't answer)
+      results  the result rows as sources (for the 'Sources:' list)
+    """
+    from rag.generator import NOT_FOUND_ANSWER, generate_answer
+    reply = write_sql(db, question, model)
+    if not reply.can_answer or not reply.sql.strip():
+        return NOT_FOUND_ANSWER, [], ""
+    try:
+        columns, rows = run_sql(db, reply.sql)
+    except (UnsafeQuery, sqlite3.Error) as e:
+        return f"The table query failed ({e}). {NOT_FOUND_ANSWER}", [], reply.sql
+    results = result_to_sources(db, reply.sql, columns, rows)
+    return generate_answer(question, results, model=model), results, reply.sql
+
+
+if __name__ == "__main__":
+    db = TableDB()
+    print(f"{len(db)} tables: {', '.join(db.sources)}\n")
+    for q in sys.argv[1:] or ["Which planet has the most moons?", "Which planet is closest to the Sun?"]:
+        answer, results, sql = ask_tables(db, q)
+        print(f"Q: {q}\nSQL: {sql or '(none)'}\nAI: {answer}")
+        for n, r in enumerate(results, start=1):
+            print(f"  [{n}] {format_source(r.metadata)}")
+        print()
