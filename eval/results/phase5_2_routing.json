@@ -1,0 +1,550 @@
+{
+  "summary": {
+    "scored": 50,
+    "correct": 46,
+    "table_expected": 14,
+    "table_found": 13,
+    "search_expected": 36,
+    "search_kept": 33,
+    "either_to_table": 15,
+    "either_total": 17
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "question": "How old is the Solar System?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q02",
+      "question": "Why is Venus so hot?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q03",
+      "question": "What is the largest volcano in the Solar System?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q04",
+      "question": "How tall is Olympus Mons compared to Mount Everest?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q05",
+      "question": "What kind of planets are Uranus and Neptune?",
+      "expected": "search",
+      "route": "table",
+      "detail": "SELECT _row, name, type FROM planets WHERE lower(name) = 'uranus' OR lower(name) = 'neptune'",
+      "correct": false
+    },
+    {
+      "id": "q06",
+      "question": "Where is most of the Solar System's mass?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q07",
+      "question": "How many moons does Mars have?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, name, moons FROM planets WHERE lower(name) = 'mars'",
+      "correct": null
+    },
+    {
+      "id": "q08",
+      "question": "How far is Jupiter from the Sun?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, name, distance_from_sun_million_km FROM planets WHERE lower(name) = 'jupiter'",
+      "correct": null
+    },
+    {
+      "id": "q09",
+      "question": "Does Mercury have any moons?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, name, moons FROM planets WHERE lower(name) = 'mercury'",
+      "correct": null
+    },
+    {
+      "id": "q10",
+      "question": "What type of planet is Jupiter?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, name, type FROM planets WHERE lower(name) = 'jupiter'",
+      "correct": null
+    },
+    {
+      "id": "q11",
+      "question": "When was Voyager 1 launched?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q12",
+      "question": "What did India send to the Moon?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q13",
+      "question": "Which spacecraft has left the Solar System?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q14",
+      "question": "Which probe is currently circling Jupiter?",
+      "expected": "search",
+      "route": "table",
+      "detail": "SELECT _row, probe_id, target, launch_year, mass_kg, instrument FROM probe_catalog WHERE lower(target) = 'jupiter'",
+      "correct": false
+    },
+    {
+      "id": "q15",
+      "question": "Which planets have a rocky surface?",
+      "expected": "search",
+      "route": "table",
+      "detail": "SELECT _row, name, type FROM planets WHERE lower(type) LIKE '%terrestrial%'",
+      "correct": false
+    },
+    {
+      "id": "q16",
+      "question": "Which planet has the most moons?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT _row, name, moons FROM planets WHERE moons = (SELECT MAX(moons) FROM planets)",
+      "correct": true
+    },
+    {
+      "id": "q17",
+      "question": "Which planet is closest to the Sun?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT _row, name, distance_from_sun_million_km FROM planets WHERE distance_from_sun_million_km = (SELECT MIN(distance_from_sun_million_km) FROM planets)",
+      "correct": true
+    },
+    {
+      "id": "q18",
+      "question": "Which NASA missions went to Jupiter?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q19",
+      "question": "What is the capital of France?",
+      "expected": "either",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": null
+    },
+    {
+      "id": "q20",
+      "question": "Who was the first person to walk on the Moon?",
+      "expected": "either",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": null
+    },
+    {
+      "id": "q21",
+      "question": "When was the James Webb Space Telescope launched?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q22",
+      "question": "How wide is Hubble's mirror?",
+      "expected": "search",
+      "route": "search",
+      "detail": "router failed (ClientError)",
+      "correct": true
+    },
+    {
+      "id": "q23",
+      "question": "Which telescope has the bigger mirror, Hubble or James Webb?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q24",
+      "question": "What is the diameter of Titan?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, moon, planet, diameter_km, notable_for FROM space_data_moons WHERE moon = 'Titan'",
+      "correct": null
+    },
+    {
+      "id": "q25",
+      "question": "Which moon may have liquid water hidden beneath its surface?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, moon, planet, diameter_km, notable_for FROM space_data_moons WHERE lower(notable_for) LIKE '%liquid water%'",
+      "correct": null
+    },
+    {
+      "id": "q26",
+      "question": "In which year was ISRO founded?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, founded FROM space_data_agencies WHERE agency = 'ISRO'",
+      "correct": null
+    },
+    {
+      "id": "q27",
+      "question": "Where did the Perseverance rover land?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q28",
+      "question": "What was the first aircraft to fly on another planet?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q29",
+      "question": "How long does sunlight take to reach Earth?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q30",
+      "question": "How hot is the core of the Sun?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q31",
+      "question": "How many Earth-sized planets does TRAPPIST-1 have?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q32",
+      "question": "How many exoplanets did the Kepler telescope discover?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q33",
+      "question": "How tall is the Saturn V rocket?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q34",
+      "question": "When did the PSLV rocket first fly?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q35",
+      "question": "Why did the Kepler telescope stop working?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q36",
+      "question": "At what altitude does the International Space Station orbit?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q37",
+      "question": "How many times a day do the astronauts on the ISS see the Sun come up?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q38",
+      "question": "Since when have astronauts lived on the ISS without a break?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q39",
+      "question": "How big is Ceres?",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q40",
+      "question": "Where in the Solar System is the asteroid belt found?",
+      "expected": "search",
+      "route": "search",
+      "detail": "router failed (ClientError)",
+      "correct": true
+    },
+    {
+      "id": "q41",
+      "question": "Which world is Probe-33 going to study?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, probe_id, target FROM probe_catalog WHERE probe_id = 'Probe-33'",
+      "correct": null
+    },
+    {
+      "id": "q42",
+      "question": "What is the mass of Probe-17?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, probe_id, mass_kg FROM probe_catalog WHERE probe_id = 'Probe-17'",
+      "correct": null
+    },
+    {
+      "id": "q43",
+      "question": "Which instrument does Probe-08 carry?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, probe_id, instrument FROM probe_catalog WHERE probe_id = 'Probe-08'",
+      "correct": null
+    },
+    {
+      "id": "q44",
+      "question": "Which probe carries the instrument MAG-3490?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, probe_id, target, instrument FROM probe_catalog WHERE instrument = 'MAG-3490'",
+      "correct": null
+    },
+    {
+      "id": "q45",
+      "question": "In what year will Probe-26 launch?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, launch_year FROM probe_catalog WHERE probe_id = 'Probe-26'",
+      "correct": null
+    },
+    {
+      "id": "q46",
+      "question": "Which probe carries CAM-8986?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, probe_id, target, instrument FROM probe_catalog WHERE instrument = 'CAM-8986'",
+      "correct": null
+    },
+    {
+      "id": "q47",
+      "question": "how many moons dose mars hav",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, name, moons FROM planets WHERE lower(name) = 'mars'",
+      "correct": null
+    },
+    {
+      "id": "q48",
+      "question": "wy is venus so hott",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q49",
+      "question": "olympus mons vs everest",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q50",
+      "question": "that indian moon landing thing, what was it called",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q51",
+      "question": "the telescope that broke cuz no fuel",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q52",
+      "question": "jwst launch date",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q53",
+      "question": "how long sunlite take to get here",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "q54",
+      "question": "the helicopter on mars, which rover brought it",
+      "expected": "search",
+      "route": "search",
+      "detail": "the tables do not fit",
+      "correct": true
+    },
+    {
+      "id": "t01",
+      "question": "Which planet has the most moons?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT _row, name, moons FROM planets WHERE moons = (SELECT MAX(moons) FROM planets)",
+      "correct": true
+    },
+    {
+      "id": "t02",
+      "question": "Which planet is closest to the Sun?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT _row, name, distance_from_sun_million_km FROM planets WHERE distance_from_sun_million_km = (SELECT MIN(distance_from_sun_million_km) FROM planets)",
+      "correct": true
+    },
+    {
+      "id": "t03",
+      "question": "Which planets have no moons?",
+      "expected": "table",
+      "route": "search",
+      "detail": "router failed (ClientError)",
+      "correct": false
+    },
+    {
+      "id": "t04",
+      "question": "How many moons do the terrestrial planets have in total?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT SUM(moons) FROM planets WHERE lower(type) = 'terrestrial'",
+      "correct": true
+    },
+    {
+      "id": "t05",
+      "question": "How many probes are going to Io?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT COUNT(*) FROM probe_catalog WHERE lower(target) = 'io'",
+      "correct": true
+    },
+    {
+      "id": "t06",
+      "question": "How many probes launch in 2045?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT count(*) FROM probe_catalog WHERE launch_year = 2045",
+      "correct": true
+    },
+    {
+      "id": "t07",
+      "question": "What is the average mass of the probes?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT avg(mass_kg) FROM probe_catalog",
+      "correct": true
+    },
+    {
+      "id": "t08",
+      "question": "Which probe is the heaviest?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT _row, probe_id, mass_kg FROM probe_catalog WHERE mass_kg = (SELECT MAX(mass_kg) FROM probe_catalog)",
+      "correct": true
+    },
+    {
+      "id": "t09",
+      "question": "Which probe launches first?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT _row, probe_id, target, launch_year, mass_kg, instrument FROM probe_catalog WHERE launch_year = (SELECT MIN(launch_year) FROM probe_catalog)",
+      "correct": true
+    },
+    {
+      "id": "t10",
+      "question": "Which is the largest moon in the spreadsheet?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT _row, moon, planet, diameter_km, notable_for FROM space_data_moons WHERE diameter_km = (SELECT MAX(diameter_km) FROM space_data_moons)",
+      "correct": true
+    },
+    {
+      "id": "t11",
+      "question": "Which space agency was founded first?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT _row, agency, country, founded FROM space_data_agencies WHERE founded = (SELECT MIN(founded) FROM space_data_agencies)",
+      "correct": true
+    },
+    {
+      "id": "t12",
+      "question": "Which moons of Jupiter are listed?",
+      "expected": "table",
+      "route": "table",
+      "detail": "SELECT _row, moon, planet FROM space_data_moons WHERE lower(planet) = 'jupiter'",
+      "correct": true
+    },
+    {
+      "id": "t13",
+      "question": "How many moons does Saturn have?",
+      "expected": "either",
+      "route": "table",
+      "detail": "SELECT _row, name, moons FROM planets WHERE lower(name) = 'saturn'",
+      "correct": null
+    }
+  ]
+}

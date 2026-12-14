@@ -23,10 +23,13 @@ Phase 4.6b (off by default): $env:RAG_GENERAL_KNOWLEDGE="on" lets a short,
 labelled general-knowledge answer follow when the documents have no answer.
 Phase 5.1: /table <question> answers from the CSV/Excel tables with SQL
 (for counting, comparing, sums and averages that search cannot do).
+Phase 5.2: the app routes by itself: table questions go to SQL, the rest to
+search. $env:RAG_ROUTING="off" always searches.
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
 
+import sqlite3
 from pathlib import Path
 
 from rag.embeddings import MODEL, embed_model_key
@@ -36,7 +39,8 @@ from rag.retriever import (files_named_in, format_source, list_files, load_or_bu
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
-from rag.table_qa import TableDB, ask_tables
+from rag.router import choose_route, routing_enabled
+from rag.table_qa import TableDB, UnsafeQuery, ask_tables, result_to_sources, run_sql
 from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
@@ -51,9 +55,40 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
     return answer, results
 
 
+def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
+    """
+    Phase 5.2: route first, then answer. Returns (answer, results, route, sql):
+      route  "table" (answered with SQL) or "search"
+      sql    the query for a table answer; for search, why the tables were not used
+    Falls back to search when the table query fails, returns no rows, or its
+    rows do not answer the question (then the answer step says "not found"). No
+    rows usually means "not in the tables" (Uranus is in solar_system.txt,
+    not in planets.csv), and the text documents may still have the answer.
+    (A COUNT that finds nothing returns one row, 0, so it is not affected.)
+    """
+    route, sql = choose_route(tables, question, sources)
+    if route == "table":
+        try:
+            columns, rows = run_sql(tables, sql)
+            if rows:
+                results = result_to_sources(tables, sql, columns, rows)
+                answer = generate_answer(question, results)
+                if NOT_FOUND_ANSWER not in answer:
+                    return answer, results, "table", sql
+                # The rows did not answer it ("rocky" planets: the table says
+                # "terrestrial"). The text documents may; one more try.
+                sql = f"table rows did not answer ({sql}), searched instead"
+            else:
+                sql = f"table query found no rows ({sql}), searched instead"
+        except (UnsafeQuery, sqlite3.Error) as e:
+            sql = f"table query failed ({e}), searched instead"
+    answer, results = ask(store, question, k, min_score, sources)
+    return answer, results, "search", sql
+
+
 HELP = ("Commands: /files (list files), /only <file or type> (search only there), "
-        "/all (search everything), /table <question> (count, compare, sum or average "
-        "over CSV/Excel tables). A question can follow a command: /only pdf How many moons ...?")
+        "/all (search everything), /table <question> (always use the CSV/Excel tables). "
+        "Table questions (count, compare, sum, average) are sent to the tables automatically. A question can follow a command: /only pdf How many moons ...?")
 
 
 def run_command(line, files, only):
@@ -120,6 +155,7 @@ def main():
     store = load_or_build_store()
     search = search_mode() if backend_name() == "qdrant" else "dense"
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
+    extras += " + routing to tables" if routing_enabled() else ""
     extras += "; general knowledge allowed, labelled" if general_knowledge_enabled() else "; documents only"
     print(f"Ready: {len(store)} chunks indexed in {backend_name()} with {embed_model_key()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
@@ -159,7 +195,7 @@ def main():
             print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
 
         try:
-            answer, results = ask(store, question, sources=sources)
+            answer, results, route, sql = answer_question(store, tables, question, sources=sources)
         except KeyboardInterrupt:  # Ctrl+C while waiting for Gemini: stop this question only
             print("\n(Cancelled. Ask again, or type 'exit'.)\n")
             continue
@@ -167,6 +203,15 @@ def main():
             print(f"Error: {e}\n")
             continue
 
+        if route == "table":    # Phase 5.2: the router chose the tables
+            print(f"\n(answered from the tables) SQL: {sql}")
+            print(f"\nAI: {answer}\n")
+            if results:
+                print("Sources:")
+                for n, r in enumerate(results, start=1):
+                    print(f"  [{n}] {format_source(r.metadata)}")
+            print()
+            continue
         if rewrite_enabled():   # already cached by search(), so no extra LLM call
             print(f"\nSearch queries: {[question] + rewrite_query(question)}")
         print(f"\nAI: {answer}\n")

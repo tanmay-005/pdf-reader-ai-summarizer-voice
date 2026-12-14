@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-15. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Next is Phase 5.2 (routing).
+**Last updated:** 2026-12-15. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Next is Phase 3 (smarter chunking).
 
 ---
 
@@ -47,12 +47,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 23. Phase 4.6: A stronger embedding model?
 24. Phase 4.6b: Labelled general knowledge when the documents have no answer
 25. Phase 5.1: Asking the tables with SQL (text-to-SQL)
-26. Problems we hit and how we fixed them
-27. Concept questions I asked
-28. How to run everything
-29. Commit history
-30. Roadmap (what's next)
-31. Appendix: full source code
+26. Phase 5.2: Routing (search or tables?)
+27. Problems we hit and how we fixed them
+28. Concept questions I asked
+29. How to run everything
+30. Commit history
+31. Roadmap (what's next)
+32. Appendix: full source code
 
 ---
 
@@ -83,7 +84,7 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | Search | **Hybrid** (Phase 4.2): dense embeddings + our own BM25 keyword vectors (`rag/keywords.py`), fused with DBSF in Qdrant; `RAG_SEARCH`, `RAG_FUSION` |
 | Reranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` (88 MB) via `sentence-transformers` `CrossEncoder`; re-sorts the best 20 to the best 4 (Phase 4.3); `RAG_RERANK` |
 | Query rewriting | `gemini-3.5-flash-lite` writes 1–3 search queries, structured output, cached (Phase 4.4); **off by default**, `RAG_REWRITE=on` |
-| Tables | `/table <question>`: Gemini writes SQL, run on an in-memory SQLite copy of every CSV file and Excel sheet, read-only (Phase 5.1) |
+| Tables | `/table <question>`: Gemini writes SQL, run on an in-memory SQLite copy of every CSV file and Excel sheet, read-only (Phase 5.1); the router sends table questions there automatically (Phase 5.2) |
 | Filters | search only some files: `/only <file or type>`, `/all`, or a file name in the question (Phase 4.5); filter runs inside the database |
 | Containers | **Docker Desktop** (image `qdrant/qdrant` 1.20.3, Phase 4.1b) |
 | LLM | **Google Gemini** via the `google-genai` SDK (3.9.0), default model `gemini-3.8-flash`, free tier |
@@ -1684,7 +1685,67 @@ The SQL is always shown, so you can check how the answer was found.
 
 ---
 
-## 26. Problems we hit and how we fixed them
+## 26. Phase 5.2: Routing (search or tables?)
+
+**Files:** `rag/router.py` (new), `rag/eval_routing.py` (new), `rag/pipeline.py` (`answer_question`), `rag/table_qa.py` (shared `SQL_RULES`), `rag/eval_tables.py` (`--routed`). Results: `eval/results/phase5_2_routing.json`, `phase5_2_tables_routed.json`.
+
+### The idea
+Phase 5.1 gave a second way to answer, but **you** had to choose it with `/table`. Now the app chooses:
+```
+question --> router --> "table":  SQL over the tables  (count, compare, sum, average ...)
+                   \--> "search": hybrid search + rerank (explanations, text, PDFs ...)
+```
+The router is **one Gemini call with two jobs**: decide whether the tables fit, and if they do, write the SQL (structured output `{can_answer, sql}`, the same SQL rules as `/table`).
+- A table question costs **no extra call** (the SQL was needed anyway).
+- A text question costs **one extra call** before the search.
+
+This is the first building block of an **agent**: the LLM picks a **tool** (SQL or search) instead of always running the same steps.
+
+### Safe fallbacks: when in doubt, search
+| Situation | What happens |
+|---|---|
+| Router fails (no internet, quota, rate limit) | search, as before Phase 5.2 |
+| The SQL fails (bad column, blocked by a lock) | search |
+| The query returns **no rows** | search: "Uranus" is in `solar_system.txt`, not in `planets.csv` |
+| The rows do not answer it (answer step says "not found") | search: "rocky" planets; the table only says "terrestrial" |
+| `/only` filter without any table file | search, with no router call |
+| `$env:RAG_ROUTING="off"` | always search (`/table` still works) |
+
+A `COUNT` that finds nothing returns one row (`0`), so a real "zero" answer is not lost.
+
+### Test 1: routing decisions (67 questions, one Gemini call each)
+The expected route comes from a fixed rule, not from new labels:
+- **table** (14): the 12 table questions, plus the comparison questions whose answer is in a CSV/Excel file (q16, q17)
+- **search** (36): answer not in a CSV/Excel file (text, PDF, Word, slides, HTML, JSON, image)
+- **either** (17): one-fact look-ups in a table ("How many moons does Mars have?"), out-of-scope questions, and t13: both ways give the same answer, so they are not scored
+
+**Result: 46/50.** Table questions sent to the tables: 13/14. Text questions kept on search: 33/36.
+- t03: the router call **failed** (a Gemini error); the app searched, as designed.
+- q05 (Uranus and Neptune), q14 (probe circling Jupiter): the router chose the tables, but the rows are not there → **found the no-rows fallback**.
+- q15 (rocky planets): the query selected the "terrestrial" planets; the answer step said "not found" → **found the not-answered fallback**.
+
+### Test 2: answers through the router
+- **13/13 table questions** correct (t13, Saturn: no rows → search → "not found", correct).
+- The 17 questions the router sent to the tables, plus q05, q14, q15: **all correct** after the two fallbacks (q05, q14 and q15 answered by search; exact IDs like Probe-33 answered by SQL with the right row cited).
+
+### Cost
+The router call takes **1 to 5.5 s** (about 2.5 s typical) on the free tier, before every text question. This is the price of choosing automatically. A future improvement: a cheap check in code first (skip the router when the question names nothing in the tables).
+
+### Limits
+- One route per question: a question that needs a table **and** a text passage gets only one of them.
+- The decision is an LLM decision: it can be wrong, and the fallbacks only catch the cases that end in "no rows" or "not found". A confident wrong table answer is not caught.
+- Each routed table answer can cost 3 calls in the worst case (router + answer + search fallback).
+
+### Ideas to remember
+1. **Routing = the LLM picks a tool.** It is the first step from a fixed pipeline to an agent.
+2. **One call, two jobs**: deciding and writing the SQL together saves a call on every table question.
+3. **Fallbacks make a router safe**: when in doubt (failure, no rows, "not found"), use the old path.
+4. **Score only what is clear**: "either" questions are not counted for or against the router.
+5. **Every automatic decision costs time.** Measure it (here ~2.5 s per text question).
+
+---
+
+## 27. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1738,6 +1799,8 @@ The SQL is always shown, so you can check how the answer was found.
 | "How many moons does the Sun have?" → "I couldn't find the answer" | Strict rule: every fact must come from the documents, and none says it | Phase 4.6b: after the not-found line, a short answer labelled "From general knowledge (not from your documents):" |
 | First general-knowledge version said the current US president is "Joe Biden" (out of date), and added nothing for the Sun | Rules in words only; the lite model ignored "skip office holders" and read "counts change" too widely | Examples of both kinds in the rules (few-shot) and the reason ("your knowledge has a cut-off date"): 12/12 correct |
 | In the app, "Who is the current Prime Minister of India?" was still answered | The model does not always obey the prompt; and answering current questions is general-chatbot work, outside the goal | Phase 4.6b set OFF by default; after deployment: subject check + time-word check in code |
+| The router sent "What kind of planets are Uranus and Neptune?" to the tables; no rows, so "not found" | Uranus is in `solar_system.txt`, not in `planets.csv`; the router cannot see which rows exist | If a table query returns no rows, search instead |
+| "Which planets have a rocky surface?" went to the tables and got "not found" | The table says "terrestrial", not "rocky"; the answer step cannot connect them | If the table answer is "not found", search instead |
 | Table questions: search answered "4 probes go to Io" (6) and "Probe-39 is the heaviest" (Probe-31), with citations | Search returns the 4 most similar rows; it cannot count or compare all 40 | Phase 5.1 text-to-SQL: 13/13 |
 | Text-to-SQL first run 7/13: correct SQL, but "not found" for "closest to the Sun" | The result row `name: Mercury` does not say "closest"; the query's ORDER BY did | Send each result row with its query; select the compared column; keep ties with `= (SELECT MIN(...))` |
 | The grader marked "4 probes launch in 2045" correct for the answer "5" | Substring match: "5" is inside "2045" | Whole-word match in `eval_tables.grade` |
@@ -1746,7 +1809,7 @@ The SQL is always shown, so you can check how the answer was found.
 
 ---
 
-## 27. Concept questions I asked
+## 28. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1772,7 +1835,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 28. How to run everything (PowerShell, from the project folder)
+## 29. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1814,11 +1877,14 @@ python -m rag.query_rewriter "What did India send to the Moon?"   # show the rew
 python -m rag.table_qa "Which planet has the most moons?"        # Phase 5.1: SQL over the tables
 python -m rag.eval_tables --compare        # Phase 5.1: 13 table questions, SQL vs search (~3 Gemini calls each)
 # In the app (Phase 5.1): /table Which probe is the heaviest?
+python -m rag.eval_routing                # Phase 5.2: 67 routing decisions (1 Gemini call each)
+python -m rag.eval_tables --routed        # Phase 5.2: table questions through the router
+$env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 ```
 
 ---
 
-## 29. Commit history (RAG part)
+## 30. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1845,14 +1911,15 @@ python -m rag.eval_tables --compare        # Phase 5.1: 13 table questions, SQL 
 | `fa074de` | Filter searches by file name or file type |
 | `c2f3566` | Allow a question after a command and cancel slow answers with Ctrl+C |
 | `0ba9abe` | Compare BGE embedding models and add optional labelled general knowledge |
+| `2f0f93c` | Answer table questions with read-only SQL over CSV and Excel files |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 30. Roadmap (what's next)
+## 31. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL). Next up: **Phase 5.2** (routing).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. Next up: **Phase 3** (smarter chunking).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -1887,7 +1954,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 
 **Phase 5: Structured data** (fixes the Jupiter problem).
 - 5.1 ✅ Text-to-SQL: Gemini writes SQL, code runs it read-only on an in-memory SQLite copy of every CSV file and Excel sheet (`/table`). 13/13 table questions vs 6/13 with search; 14/14 attacks blocked
-- 5.2 Routing: decide whether a question needs search or a table query (first agent building block)
+- 5.2 ✅ Routing: one Gemini call decides tables or search and writes the SQL; falls back to search on failure, no rows or "not found". Routing 46/50; table questions 13/13 through the router; +~2.5 s per text question
 
 **Phase 6: Better answers.**
 - 6.1 Show only the sources actually cited
@@ -1907,7 +1974,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 31. Appendix: full source code
+## 32. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -4556,8 +4623,7 @@ def run_sql(db, sql):
 # 3. Gemini writes the SQL
 # ----------------------------------------------------------------------------
 
-SQL_INSTRUCTION = """You write ONE SQLite query that answers a question from these tables.
-Rules:
+SQL_RULES = """Rules:
 - Only SELECT (or WITH ... SELECT). Use only the tables and columns listed.
 - Whenever the result comes from specific rows, also SELECT the _row column of
   those rows (and for a JOIN, each table's _row with an alias like moons_row),
@@ -4567,7 +4633,10 @@ Rules:
 - For most / least / first / last / largest, keep ties: use
   WHERE col = (SELECT MAX(col) FROM ...) instead of ORDER BY ... LIMIT 1.
 - Text matching: use LIKE or lower(...) so case does not matter.
-- Return at most 50 rows.
+- Return at most 50 rows."""
+
+SQL_INSTRUCTION = """You write ONE SQLite query that answers a question from these tables.
+""" + SQL_RULES + """
 - If the tables cannot answer the question, set can_answer to false and sql to "".
 
 Tables:
@@ -4579,8 +4648,10 @@ class SqlReply(BaseModel):
     sql: str
 
 
-def write_sql(db, question, model=None):
-    """Question -> SqlReply(can_answer, sql). Uses Gemini with structured output."""
+def write_sql(db, question, model=None, instruction=SQL_INSTRUCTION):
+    """Question -> SqlReply(can_answer, sql). Uses Gemini with structured output.
+    instruction: SQL_INSTRUCTION (/table: always try the tables) or, for
+    Phase 5.2 routing, rag.router.ROUTE_INSTRUCTION (first decide IF tables fit)."""
     import os
     from google.genai import types
     from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
@@ -4588,7 +4659,7 @@ def write_sql(db, question, model=None):
         model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
         contents=f"Question: {question}",
         config=types.GenerateContentConfig(
-            system_instruction=SQL_INSTRUCTION.format(schema=db.schema()),
+            system_instruction=instruction.format(schema=db.schema()),
             temperature=0.0,                    # same question -> same query
             response_mime_type="application/json",
             response_schema=SqlReply,
@@ -4662,6 +4733,85 @@ if __name__ == "__main__":
         print()
 ```
 
+### `rag/router.py`
+
+```python
+"""
+PHASE 5.2: ROUTING (search or tables?)
+======================================
+
+Phase 5.1 added a second way to answer: a SQL query over the CSV/Excel
+tables. But YOU had to choose it with /table. Routing lets the app choose:
+
+    question --> router --> "table":  SQL over the tables  (count, compare, sum, average ...)
+                       \\-> "search": hybrid search + rerank (explanations, text, PDFs ...)
+
+The router is ONE Gemini call that does two jobs at once: it decides whether
+the tables fit the question, and if they do, it writes the SQL. So:
+  - a table question costs no extra call (the SQL was needed anyway);
+  - a text question costs one extra call (~1 s) before the search.
+
+This is the first building block of an AGENT: the LLM picks a TOOL (search
+or SQL) instead of always running the same steps.
+
+Safe defaults: if the router fails (no internet, quota) or the SQL fails,
+the app searches, exactly as before Phase 5.2. $env:RAG_ROUTING="off" always searches
+(/table still works).
+"""
+
+import os
+
+from rag.table_qa import SQL_RULES, SqlReply, tables_in, write_sql
+
+ROUTE_INSTRUCTION = """You decide how a question about the user's documents is answered.
+There are two ways:
+  1. A SQL query over the tables below.
+  2. A text search over all the documents (text files, PDFs, Word, slides, web pages,
+     and these tables too). Search finds passages; it cannot count or compare rows.
+
+Choose the tables (can_answer = true, and write the query) when the question needs:
+  - counting rows, comparing or ranking rows (most, least, largest, first, closest),
+    sums, averages, or a list of ALL rows that match a condition,
+  and the columns it needs are in the tables below.
+Otherwise choose search (can_answer = false, sql = ""): explanations ("why", "how does"),
+descriptions, anything that is not in these columns, and simple look-ups of one
+fact, which search finds well.
+
+When you choose the tables, the query must follow these:
+""" + SQL_RULES + """
+
+Tables:
+{schema}"""
+
+
+def routing_enabled():
+    return os.environ.get("RAG_ROUTING", "on").lower() != "off"
+
+
+def choose_route(tables, question, sources=None, model=None):
+    """
+    Returns ("table", sql) or ("search", reason).
+    sources: the /only filter (stored sources), or None = all files. A query may
+    use only tables from files inside the filter; otherwise the app searches.
+    """
+    if not routing_enabled():
+        return "search", "routing off"
+    if len(tables) == 0:
+        return "search", "no tables"
+    if sources is not None and not any(m["source"] in sources for m in tables.sources.values()):
+        return "search", "filter has no tables"         # skip the Gemini call
+    try:
+        reply = write_sql(tables, question, model, instruction=ROUTE_INSTRUCTION)
+    except Exception as e:                               # no key, no internet, quota ...
+        return "search", f"router failed ({type(e).__name__})"
+    if not reply.can_answer or not reply.sql.strip():
+        return "search", "the tables do not fit"
+    if sources is not None and any(tables.sources[t]["source"] not in sources
+                                   for t in tables_in(tables, reply.sql)):
+        return "search", "query uses a table outside the filter"
+    return "table", reply.sql
+```
+
 ### `rag/pipeline.py`
 
 ```python
@@ -4690,10 +4840,13 @@ Phase 4.6b (off by default): $env:RAG_GENERAL_KNOWLEDGE="on" lets a short,
 labelled general-knowledge answer follow when the documents have no answer.
 Phase 5.1: /table <question> answers from the CSV/Excel tables with SQL
 (for counting, comparing, sums and averages that search cannot do).
+Phase 5.2: the app routes by itself: table questions go to SQL, the rest to
+search. $env:RAG_ROUTING="off" always searches.
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
 
+import sqlite3
 from pathlib import Path
 
 from rag.embeddings import MODEL, embed_model_key
@@ -4703,7 +4856,8 @@ from rag.retriever import (files_named_in, format_source, list_files, load_or_bu
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
-from rag.table_qa import TableDB, ask_tables
+from rag.router import choose_route, routing_enabled
+from rag.table_qa import TableDB, UnsafeQuery, ask_tables, result_to_sources, run_sql
 from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
@@ -4718,9 +4872,40 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
     return answer, results
 
 
+def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
+    """
+    Phase 5.2: route first, then answer. Returns (answer, results, route, sql):
+      route  "table" (answered with SQL) or "search"
+      sql    the query for a table answer; for search, why the tables were not used
+    Falls back to search when the table query fails, returns no rows, or its
+    rows do not answer the question (then the answer step says "not found"). No
+    rows usually means "not in the tables" (Uranus is in solar_system.txt,
+    not in planets.csv), and the text documents may still have the answer.
+    (A COUNT that finds nothing returns one row, 0, so it is not affected.)
+    """
+    route, sql = choose_route(tables, question, sources)
+    if route == "table":
+        try:
+            columns, rows = run_sql(tables, sql)
+            if rows:
+                results = result_to_sources(tables, sql, columns, rows)
+                answer = generate_answer(question, results)
+                if NOT_FOUND_ANSWER not in answer:
+                    return answer, results, "table", sql
+                # The rows did not answer it ("rocky" planets: the table says
+                # "terrestrial"). The text documents may; one more try.
+                sql = f"table rows did not answer ({sql}), searched instead"
+            else:
+                sql = f"table query found no rows ({sql}), searched instead"
+        except (UnsafeQuery, sqlite3.Error) as e:
+            sql = f"table query failed ({e}), searched instead"
+    answer, results = ask(store, question, k, min_score, sources)
+    return answer, results, "search", sql
+
+
 HELP = ("Commands: /files (list files), /only <file or type> (search only there), "
-        "/all (search everything), /table <question> (count, compare, sum or average "
-        "over CSV/Excel tables). A question can follow a command: /only pdf How many moons ...?")
+        "/all (search everything), /table <question> (always use the CSV/Excel tables). "
+        "Table questions (count, compare, sum, average) are sent to the tables automatically. A question can follow a command: /only pdf How many moons ...?")
 
 
 def run_command(line, files, only):
@@ -4787,6 +4972,7 @@ def main():
     store = load_or_build_store()
     search = search_mode() if backend_name() == "qdrant" else "dense"
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
+    extras += " + routing to tables" if routing_enabled() else ""
     extras += "; general knowledge allowed, labelled" if general_knowledge_enabled() else "; documents only"
     print(f"Ready: {len(store)} chunks indexed in {backend_name()} with {embed_model_key()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
@@ -4826,7 +5012,7 @@ def main():
             print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
 
         try:
-            answer, results = ask(store, question, sources=sources)
+            answer, results, route, sql = answer_question(store, tables, question, sources=sources)
         except KeyboardInterrupt:  # Ctrl+C while waiting for Gemini: stop this question only
             print("\n(Cancelled. Ask again, or type 'exit'.)\n")
             continue
@@ -4834,6 +5020,15 @@ def main():
             print(f"Error: {e}\n")
             continue
 
+        if route == "table":    # Phase 5.2: the router chose the tables
+            print(f"\n(answered from the tables) SQL: {sql}")
+            print(f"\nAI: {answer}\n")
+            if results:
+                print("Sources:")
+                for n, r in enumerate(results, start=1):
+                    print(f"  [{n}] {format_source(r.metadata)}")
+            print()
+            continue
         if rewrite_enabled():   # already cached by search(), so no extra LLM call
             print(f"\nSearch queries: {[question] + rewrite_query(question)}")
         print(f"\nAI: {answer}\n")
@@ -5608,6 +5803,7 @@ word appears in the answer (case ignored) and the answer is not a refusal.
 
     python -m rag.eval_tables                 # text-to-SQL (Phase 5.1)
     python -m rag.eval_tables --compare       # also the normal search pipeline
+    python -m rag.eval_tables --routed        # Phase 5.2: through the router, as the app does
     python -m rag.eval_tables --save NAME     # eval/results/NAME.json
 Uses about 2 Gemini calls per question (3 with --compare).
 """
@@ -5649,20 +5845,25 @@ def with_retry(fn, *args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--compare", action="store_true", help="also run the normal search pipeline")
+    parser.add_argument("--routed", action="store_true", help="Phase 5.2: let the router choose, as the app does")
     parser.add_argument("--save", help="save to eval/results/NAME.json")
     args = parser.parse_args()
 
     from rag.table_qa import TableDB, ask_tables
     items = json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
     db = TableDB(only=load_eval_documents())          # only the evaluation's fixed files
-    if args.compare:
+    if args.compare or args.routed:
         from rag.evaluation import load_eval_store
-        from rag.pipeline import ask
+        from rag.pipeline import answer_question, ask
         store = load_eval_store()
 
     rows = []
     for item in items:
-        reply = with_retry(ask_tables, db, item["question"])
+        if args.routed:
+            reply = with_retry(answer_question, store, db, item["question"])
+            reply = reply if isinstance(reply, str) else (reply[0], reply[1], f"[{reply[2]}] {reply[3]}")
+        else:
+            reply = with_retry(ask_tables, db, item["question"])
         answer, results, sql = (reply, [], "") if isinstance(reply, str) else reply
         row = {"id": item["id"], "question": item["question"], "needs": item["needs"],
                "sql": sql, "answer": answer, "correct": grade(item, answer)}
@@ -5683,6 +5884,98 @@ def main():
     if args.compare:
         summary["search_correct"] = sum(r["search_correct"] for r in rows)
         print(f"Search pipeline: {summary['search_correct']}/{total} correct")
+    if args.save:
+        path = Path("eval/results") / f"{args.save}.json"
+        path.write_text(json.dumps({"summary": summary, "questions": rows}, indent=2, ensure_ascii=False),
+                        encoding="utf-8")
+        print(f"Saved to {path}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### `rag/eval_routing.py`
+
+```python
+"""
+PHASE 5.2: EVALUATE THE ROUTER
+==============================
+
+Does the router send each question the right way? 67 questions: the 54 of
+eval/sample_questions.json and the 13 of eval/table_questions.json.
+
+The expected route comes from a fixed rule, not from new labels:
+  "table"   every table question (t01-t12) and the comparison questions
+            whose answer is in a CSV/Excel file (q16, q17): search cannot
+            do these
+  "search"  questions whose answer is NOT in a CSV/Excel file (text, PDF,
+            Word, slides, HTML, JSON, image): the tables cannot answer them
+  "either"  one-fact look-ups in a CSV/Excel file ("How many moons does Mars
+            have?"), out-of-scope questions and t13: both ways give the
+            same answer, so both are correct
+
+Only "table" and "search" questions are scored. One Gemini call per question.
+
+    python -m rag.eval_routing                # print every decision
+    python -m rag.eval_routing --save NAME    # eval/results/NAME.json
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+from rag.eval_tables import TABLE_QUESTIONS, with_retry
+from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_documents, load_eval_set
+from rag.router import choose_route
+from rag.table_qa import TableDB
+
+TABLE_FILES = (".csv", ".xlsx")
+
+
+def expected_route(item):
+    if item["id"].startswith("t"):
+        return "either" if item.get("not_found") else "table"
+    in_table = [s for s in item["sources"] if s.split(",")[0].lower().endswith(TABLE_FILES)]
+    if not item["sources"] or (in_table and item["category"] != "comparison"):
+        return "either"
+    return "table" if in_table else "search"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--save", help="save to eval/results/NAME.json")
+    args = parser.parse_args()
+
+    tables = TableDB(only=load_eval_documents())
+    items = load_eval_set(DEFAULT_EVAL_FILE) + json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
+    rows = []
+    for item in items:
+        reply = with_retry(choose_route, tables, item["question"])
+        route, detail = ("search", reply) if isinstance(reply, str) else reply
+        expected = expected_route(item)
+        ok = None if expected == "either" else route == expected
+        rows.append({"id": item["id"], "question": item["question"], "expected": expected,
+                     "route": route, "detail": detail, "correct": ok})
+        mark = {True: "OK ", False: "BAD", None: " - "}[ok]
+        print(f"{mark} {item['id']:<4} expected {expected:<6} got {route:<6} {item['question'][:55]}"
+              + (f"\n          {detail}" if route == "table" or ok is False else ""))
+
+    scored = [r for r in rows if r["correct"] is not None]
+    summary = {
+        "scored": len(scored),
+        "correct": sum(r["correct"] for r in scored),
+        "table_expected": sum(r["expected"] == "table" for r in rows),
+        "table_found": sum(r["expected"] == "table" and r["route"] == "table" for r in rows),
+        "search_expected": sum(r["expected"] == "search" for r in rows),
+        "search_kept": sum(r["expected"] == "search" and r["route"] == "search" for r in rows),
+        "either_to_table": sum(r["expected"] == "either" and r["route"] == "table" for r in rows),
+        "either_total": sum(r["expected"] == "either" for r in rows),
+    }
+    print(f"\nRouting: {summary['correct']}/{summary['scored']} correct "
+          f"(table questions sent to tables {summary['table_found']}/{summary['table_expected']}, "
+          f"text questions kept on search {summary['search_kept']}/{summary['search_expected']}; "
+          f"'either' sent to tables {summary['either_to_table']}/{summary['either_total']})")
     if args.save:
         path = Path("eval/results") / f"{args.save}.json"
         path.write_text(json.dumps({"summary": summary, "questions": rows}, indent=2, ensure_ascii=False),

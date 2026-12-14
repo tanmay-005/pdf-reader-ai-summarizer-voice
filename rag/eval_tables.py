@@ -12,6 +12,7 @@ word appears in the answer (case ignored) and the answer is not a refusal.
 
     python -m rag.eval_tables                 # text-to-SQL (Phase 5.1)
     python -m rag.eval_tables --compare       # also the normal search pipeline
+    python -m rag.eval_tables --routed        # Phase 5.2: through the router, as the app does
     python -m rag.eval_tables --save NAME     # eval/results/NAME.json
 Uses about 2 Gemini calls per question (3 with --compare).
 """
@@ -53,20 +54,25 @@ def with_retry(fn, *args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--compare", action="store_true", help="also run the normal search pipeline")
+    parser.add_argument("--routed", action="store_true", help="Phase 5.2: let the router choose, as the app does")
     parser.add_argument("--save", help="save to eval/results/NAME.json")
     args = parser.parse_args()
 
     from rag.table_qa import TableDB, ask_tables
     items = json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
     db = TableDB(only=load_eval_documents())          # only the evaluation's fixed files
-    if args.compare:
+    if args.compare or args.routed:
         from rag.evaluation import load_eval_store
-        from rag.pipeline import ask
+        from rag.pipeline import answer_question, ask
         store = load_eval_store()
 
     rows = []
     for item in items:
-        reply = with_retry(ask_tables, db, item["question"])
+        if args.routed:
+            reply = with_retry(answer_question, store, db, item["question"])
+            reply = reply if isinstance(reply, str) else (reply[0], reply[1], f"[{reply[2]}] {reply[3]}")
+        else:
+            reply = with_retry(ask_tables, db, item["question"])
         answer, results, sql = (reply, [], "") if isinstance(reply, str) else reply
         row = {"id": item["id"], "question": item["question"], "needs": item["needs"],
                "sql": sql, "answer": answer, "correct": grade(item, answer)}

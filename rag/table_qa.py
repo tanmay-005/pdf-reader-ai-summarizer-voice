@@ -222,8 +222,7 @@ def run_sql(db, sql):
 # 3. Gemini writes the SQL
 # ----------------------------------------------------------------------------
 
-SQL_INSTRUCTION = """You write ONE SQLite query that answers a question from these tables.
-Rules:
+SQL_RULES = """Rules:
 - Only SELECT (or WITH ... SELECT). Use only the tables and columns listed.
 - Whenever the result comes from specific rows, also SELECT the _row column of
   those rows (and for a JOIN, each table's _row with an alias like moons_row),
@@ -233,7 +232,10 @@ Rules:
 - For most / least / first / last / largest, keep ties: use
   WHERE col = (SELECT MAX(col) FROM ...) instead of ORDER BY ... LIMIT 1.
 - Text matching: use LIKE or lower(...) so case does not matter.
-- Return at most 50 rows.
+- Return at most 50 rows."""
+
+SQL_INSTRUCTION = """You write ONE SQLite query that answers a question from these tables.
+""" + SQL_RULES + """
 - If the tables cannot answer the question, set can_answer to false and sql to "".
 
 Tables:
@@ -245,8 +247,10 @@ class SqlReply(BaseModel):
     sql: str
 
 
-def write_sql(db, question, model=None):
-    """Question -> SqlReply(can_answer, sql). Uses Gemini with structured output."""
+def write_sql(db, question, model=None, instruction=SQL_INSTRUCTION):
+    """Question -> SqlReply(can_answer, sql). Uses Gemini with structured output.
+    instruction: SQL_INSTRUCTION (/table: always try the tables) or, for
+    Phase 5.2 routing, rag.router.ROUTE_INSTRUCTION (first decide IF tables fit)."""
     import os
     from google.genai import types
     from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
@@ -254,7 +258,7 @@ def write_sql(db, question, model=None):
         model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
         contents=f"Question: {question}",
         config=types.GenerateContentConfig(
-            system_instruction=SQL_INSTRUCTION.format(schema=db.schema()),
+            system_instruction=instruction.format(schema=db.schema()),
             temperature=0.0,                    # same question -> same query
             response_mime_type="application/json",
             response_schema=SqlReply,
