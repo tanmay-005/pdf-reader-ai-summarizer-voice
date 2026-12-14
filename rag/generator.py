@@ -39,6 +39,47 @@ DEFAULT_MODEL = "gemini-3.8-flash"
 # evaluation (Phase 1.3) can recognise it without guessing.
 NOT_FOUND_ANSWER = "I couldn't find the answer in the provided documents."
 
+# Phase 4.6b: when the documents have no answer, the model may add a short
+# answer from general knowledge, ALWAYS after the not-found line and with this
+# label, so the user can see what does not come from their documents.
+# OFF by default (decided 2026-12-14: stay on the main goal, "question any
+# document"; finish it after deployment). $env:RAG_GENERAL_KNOWLEDGE="on" tries it.
+# Known problem: the model sometimes ignores "skip current things"
+# ("current Prime Minister" was answered), so a time-word check in code is
+# needed before it can be on by default.
+GENERAL_KNOWLEDGE_LABEL = "From general knowledge (not from your documents):"
+
+
+def general_knowledge_enabled():
+    return os.environ.get("RAG_GENERAL_KNOWLEDGE", "off").lower() == "on"
+
+
+GENERAL_KNOWLEDGE_RULES = f"""
+- Only when you replied with the line above, decide if you may add general
+  knowledge. ADD it only for settled facts that do not change over time
+  (science, definitions, geography, history). Then add ONE new paragraph that
+  starts exactly with "{GENERAL_KNOWLEDGE_LABEL}" and answers in one or two
+  sentences, with no citations.
+  Add NOTHING (stop after the first line) when:
+    * the answer depends on WHEN you are asked: anything "current", "now",
+      "latest" or "this year"; office holders; prices; scores; records;
+      numbers that grow with new discoveries. Your knowledge has a cut-off
+      date and may be out of date;
+    * the question is about the user's documents, files, people,
+      organisation or private data;
+    * the question is about something that may exist only in the documents
+      (product codes, fictional names);
+    * you are not sure, or experts disagree.
+  Examples:
+    "How many moons does the Sun have?"  -> add: the Sun has no moons; moons
+        orbit planets, and the Sun is a star.
+    "What is the boiling point of water at sea level?" -> add: 100 degrees C.
+    "Who is the current president of France?" -> add nothing (changes over time).
+    "How many moons does Saturn have?"   -> add nothing (count still growing).
+    "What does my contract say about notice?" -> add nothing (user's document).
+    "When was Probe-99 launched?"        -> add nothing (may exist only in the documents).
+- Never put general knowledge into an answer that cites sources."""
+
 # The "rules" for the LLM. A system instruction applies to the whole
 # conversation and is weighted more strongly than the normal prompt text.
 SYSTEM_INSTRUCTION = f"""You answer questions using ONLY the numbered sources provided.
@@ -127,7 +168,8 @@ def generate_answer(question, results, model=None, temperature=0.2):
         model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
         contents=build_prompt(question, results),
         config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_INSTRUCTION,
+            system_instruction=SYSTEM_INSTRUCTION
+            + (GENERAL_KNOWLEDGE_RULES if general_knowledge_enabled() else ""),
             temperature=temperature,
         ),
     )

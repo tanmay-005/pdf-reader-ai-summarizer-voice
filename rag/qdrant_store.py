@@ -39,11 +39,10 @@ from pathlib import Path
 
 import numpy as np
 
-from rag.embeddings import embed_texts
+from rag.embeddings import DIMENSIONS, embed_texts
 from rag.keywords import bm25_document_vector, bm25_query_vector
 from rag.vector_store import Hit
 
-DIMENSIONS = 384             # all-MiniLM-L6-v2 vectors
 BATCH = 256                  # points per upload request
 DENSE, KEYWORDS = "dense", "keywords"    # the names of the two vectors in every point
 PREFETCH = 20

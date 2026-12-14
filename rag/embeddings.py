@@ -23,9 +23,21 @@ Model: all-MiniLM-L6-v2
   - outputs 384 numbers per text
   - reads at most 256 tokens (~190 words) per text; anything longer is
     silently cut off. That's why Step 2 keeps chunks <= 200 words-ish.
+
+Phase 4.6: the model is switchable, to compare stronger ones:
+    $env:RAG_EMBED_MODEL="bge-small"     (PowerShell; default "minilm")
+Each model has its own index folder (vector_db/qdrant-bge-small/ ...), so
+switching back and forth never rebuilds anything.
+Two things change with the model and are kept in EMBED_MODELS:
+  - prefixes: BGE models were trained with an instruction in front of the
+    QUESTION (not the documents). Leaving it out costs accuracy.
+  - min_score: every model has its own score range. MiniLM gives unrelated
+    text ~0.0-0.2; BGE gives it ~0.4-0.6. So MIN_SCORE must be set per model.
 """
 
+import os
 import warnings
+from typing import NamedTuple
 
 import numpy as np
 import torch
@@ -35,7 +47,35 @@ from sentence_transformers import SentenceTransformer
 # changes in later versions. Hide it so it doesn't clutter the app's output.
 warnings.filterwarnings("ignore", message=".*clean_up_tokenization_spaces.*")
 
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+
+class EmbedModel(NamedTuple):
+    name: str               # the Hugging Face model id
+    dimensions: int         # numbers per vector
+    query_prefix: str       # put in front of every QUESTION before embedding
+    min_score: float        # cosine below this = "not about the question" (MIN_SCORE)
+
+
+BGE_QUERY = "Represent this sentence for searching relevant passages: "
+
+EMBED_MODELS = {
+    "minilm":    EmbedModel("sentence-transformers/all-MiniLM-L6-v2", 384, "", 0.3),
+    "bge-small": EmbedModel("BAAI/bge-small-en-v1.5", 384, BGE_QUERY, 0.57),  # min_score measured in Phase 4.6
+    "bge-base":  EmbedModel("BAAI/bge-base-en-v1.5", 768, BGE_QUERY, 0.42),   # min_score measured in Phase 4.6
+}
+DEFAULT_EMBED_MODEL = "minilm"
+
+
+def embed_model_key():
+    """The model to use: RAG_EMBED_MODEL, else the default."""
+    key = (os.environ.get("RAG_EMBED_MODEL") or DEFAULT_EMBED_MODEL).lower()
+    if key not in EMBED_MODELS:
+        raise ValueError(f"Unknown embedding model {key!r}; choose one of {list(EMBED_MODELS)}")
+    return key
+
+
+MODEL = EMBED_MODELS[embed_model_key()]   # read once, at start
+MODEL_NAME = MODEL.name
+DIMENSIONS = MODEL.dimensions
 
 _model = None  # loaded once, on first use (loading takes a few seconds)
 
@@ -50,7 +90,8 @@ def get_model():
 
 def embed_texts(texts, batch_size=32):
     """
-    List of strings  ->  2-D numpy array of shape (len(texts), 384).
+    List of strings  ->  2-D numpy array of shape (len(texts), DIMENSIONS).
+    Use it for DOCUMENTS (chunks); questions go through embed_query.
     Row i is the embedding of texts[i].
 
     normalize_embeddings=True scales every vector to length 1. Then the
@@ -68,8 +109,9 @@ def embed_texts(texts, batch_size=32):
 
 
 def embed_query(text):
-    """One string -> one vector of shape (384,)."""
-    return embed_texts([text])[0]
+    """One QUESTION -> one vector of shape (DIMENSIONS,). Adds the model's
+    query prefix (BGE: "Represent this sentence for searching ...")."""
+    return embed_texts([MODEL.query_prefix + text])[0]
 
 
 def cosine_similarity(a, b):

@@ -19,13 +19,16 @@ store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
 Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 20
 (Phase 4.3); $env:RAG_RERANK="off" switches the reranker off.
 $env:RAG_REWRITE="on" lets an LLM add search queries first (Phase 4.4, off by default).
+Phase 4.6b (off by default): $env:RAG_GENERAL_KNOWLEDGE="on" lets a short,
+labelled general-knowledge answer follow when the documents have no answer.
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
 
 from pathlib import Path
 
-from rag.generator import generate_answer
+from rag.embeddings import MODEL, embed_model_key
+from rag.generator import NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer
 from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
@@ -34,7 +37,7 @@ from rag.reranker import rerank_enabled
 from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
-MIN_SCORE = 0.3   # ignore chunks less similar than this (see Step 4)
+MIN_SCORE = MODEL.min_score   # ignore chunks less similar than this (Step 4); per model since Phase 4.6
 
 
 def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
@@ -90,7 +93,8 @@ def main():
     store = load_or_build_store()
     search = search_mode() if backend_name() == "qdrant" else "dense"
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
-    print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search{extras}). "
+    extras += "; general knowledge allowed, labelled" if general_knowledge_enabled() else "; documents only"
+    print(f"Ready: {len(store)} chunks indexed in {backend_name()} with {embed_model_key()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
     print(HELP + "\n")
 
@@ -134,7 +138,8 @@ def main():
             print(f"\nSearch queries: {[question] + rewrite_query(question)}")
         print(f"\nAI: {answer}\n")
         if results:
-            print("Sources:")
+            # Phase 4.6b: after a not-found reply, the chunks were searched but not used.
+            print("Searched (no answer in these):" if NOT_FOUND_ANSWER in answer else "Sources:")
             for n, r in enumerate(results, start=1):
                 rerank = f", rerank {r.rerank_score:.2f}" if r.rerank_score is not None else ""
                 print(f"  [{n}] {format_source(r.metadata)}  (score {r.score:.2f}{rerank})")

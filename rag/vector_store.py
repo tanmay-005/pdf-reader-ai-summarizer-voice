@@ -49,7 +49,7 @@ from typing import NamedTuple
 import numpy as np
 
 from rag.chunking import chunk_documents
-from rag.embeddings import MODEL_NAME, embed_texts
+from rag.embeddings import DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, embed_model_key, embed_texts
 from rag.loaders import LOADERS, load_file
 
 
@@ -65,7 +65,7 @@ class Hit(NamedTuple):
 class VectorStore:
     """The hand-built numpy store (backend "numpy")."""
 
-    def __init__(self, folder=None, dim=384):
+    def __init__(self, folder=None, dim=DIMENSIONS):
         self.folder = Path(folder) if folder else None
         self.dim = dim
         self.clear()
@@ -171,10 +171,14 @@ def index_folder_name(backend):
     (QDRANT_URL set) gets its own, "qdrant_server": if the local folder and the
     server shared one manifest, switching between them could leave the
     manifest describing the other one's contents.
+    Phase 4.6: a model other than the default gets its own folder too
+    ("qdrant-bge-small"): vectors of different models cannot be mixed, and
+    separate folders mean switching models never forces a rebuild.
     """
-    if backend == "qdrant" and os.environ.get("QDRANT_URL"):
-        return "qdrant_server"
-    return backend
+    name = "qdrant_server" if backend == "qdrant" and os.environ.get("QDRANT_URL") else backend
+    if embed_model_key() != DEFAULT_EMBED_MODEL:
+        name += "-" + embed_model_key()
+    return name
 
 
 def open_store(backend, folder):

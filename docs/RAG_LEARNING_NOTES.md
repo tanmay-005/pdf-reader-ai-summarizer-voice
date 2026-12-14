@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-15. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Next is Phase 4.6 (a stronger embedding model).
+**Last updated:** 2026-12-14. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Next is Phase 5 (structured data).
 
 ---
 
@@ -44,12 +44,14 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 20. Phase 4.4: Query rewriting
 21. Two checks after Phase 4.4: MIN_SCORE in hybrid search, and messy questions
 22. Phase 4.5: Metadata filtering (search only some files)
-23. Problems we hit and how we fixed them
-24. Concept questions I asked
-25. How to run everything
-26. Commit history
-27. Roadmap (what's next)
-28. Appendix: full source code
+23. Phase 4.6: A stronger embedding model?
+24. Phase 4.6b: Labelled general knowledge when the documents have no answer
+25. Problems we hit and how we fixed them
+26. Concept questions I asked
+27. How to run everything
+28. Commit history
+29. Roadmap (what's next)
+30. Appendix: full source code
 
 ---
 
@@ -74,7 +76,7 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | Sample PDF creation | `reportlab` (only used by `scripts/make_sample_docs.py`) |
 | OCR | `rapidocr-onnxruntime` 1.4.4 (onnxruntime, CPU, no PyTorch) (Phase 2.3) |
 | Word / Excel / PowerPoint / HTML | `python-docx`, `openpyxl`, `python-pptx`, `beautifulsoup4` (Phase 2.1) |
-| Embedding model | `sentence-transformers/all-MiniLM-L6-v2` via `sentence-transformers` **3.4.1** |
+| Embedding model | `sentence-transformers/all-MiniLM-L6-v2` via `sentence-transformers` **3.4.1**; `BAAI/bge-small-en-v1.5` and `bge-base-en-v1.5` switchable with `RAG_EMBED_MODEL` (Phase 4.6) |
 | `transformers` | pinned at **4.44.2** (the old summarizer relies on it) |
 | Vector store | **Qdrant** (`qdrant-client` 1.20.1; default, Phase 4.1b; local folder or a Docker server via `QDRANT_URL`), **ChromaDB** 1.5.9 (4.1a) or our own **numpy** store; pick with `RAG_VECTOR_DB` |
 | Search | **Hybrid** (Phase 4.2): dense embeddings + our own BM25 keyword vectors (`rag/keywords.py`), fused with DBSF in Qdrant; `RAG_SEARCH`, `RAG_FUSION` |
@@ -1498,7 +1500,114 @@ Small catch: a question whose first word is a file type (`/only pdf image of Mar
 
 ---
 
-## 23. Problems we hit and how we fixed them
+## 23. Phase 4.6: A stronger embedding model?
+
+**Files:** `rag/embeddings.py` (`EMBED_MODELS`, `RAG_EMBED_MODEL`, query prefix, `min_score` per model), `rag/vector_store.py` (one index folder per model), `rag/qdrant_store.py` (vector size from the model), `rag/pipeline.py` (`MIN_SCORE` from the model). Results: `eval/results/phase4_6_*.json`.
+
+### The question
+`all-MiniLM-L6-v2` (2021, 90 MB) is small and old. Newer models score higher on public retrieval benchmarks. Does a stronger one help **on our documents and questions**?
+
+| Key (`$env:RAG_EMBED_MODEL=`) | Model | Vector | Download | Embed speed (GPU) |
+|---|---|---|---|---|
+| `minilm` (default) | `sentence-transformers/all-MiniLM-L6-v2` | 384 | 90 MB | 0.25 ms per chunk |
+| `bge-small` | `BAAI/bge-small-en-v1.5` (MIT) | 384 | 134 MB | 0.42 ms per chunk |
+| `bge-base` | `BAAI/bge-base-en-v1.5` (MIT) | 768 | 439 MB | 1.02 ms per chunk |
+
+### Three things change with the model
+1. **Its own index folder.** Vectors of different models live in different "spaces": a MiniLM question vector compared with BGE chunk vectors gives nonsense. Each model gets `vector_db/<backend>-<model>/` (the default keeps `vector_db/qdrant/`), so switching never forces a rebuild, and a mix-up is impossible.
+2. **A query prefix.** BGE was trained with an instruction in front of the **question** only: `"Represent this sentence for searching relevant passages: "`. `embed_query` adds it; chunks are embedded without it. (Asymmetric search: a short question and a long passage are different kinds of text.)
+3. **`MIN_SCORE` per model.** Each model has its own score range:
+
+| Model | Unrelated text ("pizza on Fridays") | Lowest correct chunk | Out-of-scope questions (top score) | `MIN_SCORE` chosen |
+|---|---|---|---|---|
+| MiniLM | 0.04 | 0.27 | 0.28, 0.55 | 0.30 (unchanged) |
+| bge-small | **0.30** | 0.60 | 0.54, 0.64 | **0.57** |
+| bge-base | 0.24 | 0.45 | 0.36, 0.59 | **0.42** |
+
+With BGE, even unrelated text scores ~0.3, so MiniLM's 0.3 would reject nothing. Each value sits just below the lowest correct chunk and above one out-of-scope question. **Weak point:** only 2 out-of-scope questions; the margin for bge-small (0.54 vs 0.60) is thin.
+
+### Results (54 questions, 52 scored)
+
+| Model | Embeddings only (`RAG_SEARCH=dense`, `RAG_RERANK=off`) | Full app (hybrid + rerank) |
+|---|---|---|
+| MiniLM | 85% / MRR 0.78 | **98% / MRR 0.925** |
+| bge-small | 88% / MRR 0.84 | **98% / MRR 0.925** (identical) |
+| bge-base | **90% / MRR 0.85** | 96% / MRR 0.915 (q13 lost) |
+
+Clean rejections: 1 of 2 for every model (with its own `MIN_SCORE`).
+
+**Embeddings alone:** BGE is clearly better at exact IDs (`exact_id` MRR 0.22 → 0.83 → 1.00; e.g. q45 rank 10 → 1) and messy questions (0.62 → 0.73 → 0.76), but **worse at paraphrases** (0.94 → 0.83 → 0.78) and comparisons.
+
+**Full app:** the gain disappears. Hybrid search already finds the IDs (Phase 4.2) and the reranker re-sorts the top 20 (Phase 4.3). Our evaluation index has only ~77 chunks, so the top 20 is a quarter of everything: the reranker sees almost every candidate, whatever the first model found. With bge-base, q13 ("Which spacecraft has left the Solar System?") fell to rank 20 in the embedding list and out of the final 4.
+
+### Decision: keep MiniLM as the default
+Same quality as bge-small, better than bge-base, and the fastest. BGE stays one setting away. **This is a decision for our small collection:** with thousands of chunks, the first stage decides what the reranker ever sees, and a stronger embedding model would likely matter. Re-run this comparison when the library grows (the switch and the folders are ready).
+
+### Ideas to remember
+1. **Measure on your own data.** Public benchmark rankings did not hold for our questions (BGE worse on paraphrases).
+2. **Measure the part and the whole.** Alone, BGE wins clearly; inside the full pipeline, the reranker hides it.
+3. **Never mix models in one index**: a different model is a different vector space.
+4. **Scores are not comparable between models**: thresholds like `MIN_SCORE` must be set per model.
+5. **Asymmetric models need their prefix** on the question side.
+
+---
+
+## 24. Phase 4.6b: Labelled general knowledge when the documents have no answer
+
+**Status: built and tested, OFF by default** (`$env:RAG_GENERAL_KNOWLEDGE="on"` to try it). Decision 2026-12-14: stay on the main goal ("question any document") and finish this after deployment. See "After deployment" at the end of this section.
+
+**Files:** `rag/generator.py` (`GENERAL_KNOWLEDGE_LABEL`, `GENERAL_KNOWLEDGE_RULES`, `general_knowledge_enabled`), `rag/pipeline.py` (status line; "Searched (no answer in these):" after a not-found reply).
+
+### The question that started it
+"How many moons does the Sun have?" → "I couldn't find the answer in the provided documents." Correct by our rule (every fact must come from the sources, and no document says it), but unhelpful: everybody knows the Sun has no moons.
+
+### The trade-off
+- **Strict (documents only):** no hallucination, high faithfulness; but useless replies to obvious questions.
+- **Free general knowledge:** helpful, but the user cannot tell which facts come from their documents, the model can be wrong with confidence, and "always true" facts change (Pluto until 2006; Jupiter's known moons 79 → 95).
+- **Chosen middle:** documents first, with citations. Only when they have no answer: the not-found line first, then at most a short paragraph that starts with **"From general knowledge (not from your documents):"**, never mixed into a cited answer. `$env:RAG_GENERAL_KNOWLEDGE="off"` keeps documents only (for private or business documents).
+
+### The first version failed in an instructive way
+Rules in words only ("skip things that change over time, such as office holders"), `gemini-3.5-flash-lite`:
+- "Who is the current president of the United States?" → **"Joe Biden"**: out of date, in spite of the rule. The model's knowledge has a cut-off date; it does not know it is out of date.
+- "How many moons does the Sun have?" → nothing added (too careful: "counts change" was read too widely).
+
+**Fix: examples in the rules** (few-shot), both kinds: add (Sun's moons, boiling point) and add nothing (current president, Saturn's moon count, "my contract", Probe-99). Plus the reason in the rule: "your knowledge has a cut-off date".
+
+### Test (12 questions, real Gemini, `gemini-3.5-flash-lite`)
+| Question | Reply |
+|---|---|
+| How many moons does the Sun have? | not found + "The Sun has no moons; moons orbit planets, and the Sun is a star." |
+| How many moons does Mars have? | from the documents, cited, no general knowledge |
+| Capital of France / boiling point of water / symbol for gold | not found + labelled answer |
+| Does the Moon have its own moons? (not in the examples) | not found + "The Moon does not have its own moons ..." |
+| Current president of the US / current UK prime minister (not in the examples) / Bitcoin price | not found only |
+| Saturn's moon count / "my contract" / Probe-99 | not found only |
+
+12 of 12 as intended. Strict mode (`off`): only the not-found line. The Sun question is also an example in the rules, so the fair checks are the questions that are not (Moon, UK prime minister, gold): all correct.
+
+### Effect on the evaluation
+`is_refusal()` looks for the not-found sentence anywhere in the reply, so a labelled reply still counts as a refusal and is not judged for faithfulness. **Limit:** the general-knowledge part is therefore never graded; a wrong labelled fact would not show in the scores.
+
+### Ideas to remember
+1. **Faithfulness vs helpfulness** is a product decision; a **label** lets you have some of both.
+2. **Keep the boundary visible**: the user must always see which part comes from their documents.
+3. **LLM knowledge has a date.** "Current" questions are where general knowledge goes wrong first.
+4. **Rules in words are not enough for small models; examples work better** (few-shot prompting).
+5. **Test with questions that are not in the examples**, or you only test that the model can copy.
+
+### My own test in the app, and why it is off
+Correct: the Sun (labelled answer), "what is triton" (labelled; the documents only name it as Probe-40's target), India's 2025 launches and "satellites currently in space" (not found only), Earth and Probe 40 (from the documents). **Wrong:** "Who is the current Prime Minister of India?" was answered, although the rules and an example say to skip "current" questions. **A prompt is a request, not a guarantee**: what must never happen has to be checked in code.
+
+Also: answering "current" questions, even with a warning ("this may be out of date, verify it"), would turn the app into a **general chatbot**, which is not the project goal. Gemini already does that job.
+
+### After deployment (the plan)
+- General knowledge only for questions **on the subject of the documents** (give the model the file names), including absurd ones, answered with a correction ("No known moon has its own moon").
+- Only "not found" for other subjects.
+- A **time-word check in code** ("current", "now", "latest", "today", a year): no general knowledge for those questions.
+
+---
+
+## 25. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1549,11 +1658,15 @@ Small catch: a question whose first word is a file type (`/only pdf image of Mar
 | "olympus mons vs everest" returned no correct chunk | `MIN_SCORE` checks the cosine only (0.27); keyword search had ranked the chunk first | Phase 4.2b: a distinctive keyword match (BM25 ≥ 2× the second) passes `MIN_SCORE` |
 | Rewriting looked useless, but all test questions were clean | The test had no cases that rewriting is for | Phase 4.4b: 8 messy questions; still no rank changed, so it stays off |
 | No way to ask about one document only | Search always looked at every file | Phase 4.5: `/only`, file names in the question; the filter runs inside the database so it never returns too few chunks |
+| "How many moons does the Sun have?" → "I couldn't find the answer" | Strict rule: every fact must come from the documents, and none says it | Phase 4.6b: after the not-found line, a short answer labelled "From general knowledge (not from your documents):" |
+| First general-knowledge version said the current US president is "Joe Biden" (out of date), and added nothing for the Sun | Rules in words only; the lite model ignored "skip office holders" and read "counts change" too widely | Examples of both kinds in the rules (few-shot) and the reason ("your knowledge has a cut-off date"): 12/12 correct |
+| In the app, "Who is the current Prime Minister of India?" was still answered | The model does not always obey the prompt; and answering current questions is general-chatbot work, outside the goal | Phase 4.6b set OFF by default; after deployment: subject check + time-word check in code |
+| BGE scores unrelated text ~0.3, so MiniLM's `MIN_SCORE` 0.3 would reject nothing | Every embedding model has its own score range | Phase 4.6: `min_score` per model in `EMBED_MODELS` (MiniLM 0.30, bge-small 0.57, bge-base 0.42), measured on our questions |
 | `/only pdf How many moons ...?` said "No file or type matches ['How', ...]"; `/files <question>` sent the whole line to Gemini, which hung, and Ctrl+C crashed the app | Commands matched only exact lines and read every word as a file name; Gemini waited up to ~5 min (60 s × 5 tries); `KeyboardInterrupt` was not caught | `run_command()`: names end at the first word that is not a file or type, the rest is the question; unknown commands are never sent to Gemini; 30 s × 3 tries; Ctrl+C cancels one question, or quits cleanly at the prompt |
 
 ---
 
-## 24. Concept questions I asked
+## 26. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1579,7 +1692,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 25. How to run everything (PowerShell, from the project folder)
+## 27. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1612,6 +1725,8 @@ $env:RAG_SEARCH="dense"        # Phase 4.2: embeddings only (default: hybrid)
 $env:RAG_FUSION="rrf"          # Phase 4.2: RRF instead of DBSF fusion (default: dbsf)
 $env:RAG_RERANK="off"          # Phase 4.3: no reranking (default: on)
 $env:RAG_REWRITE="on"          # Phase 4.4: LLM query rewriting (default: off; uses Gemini quota)
+$env:RAG_EMBED_MODEL="bge-small"   # Phase 4.6: or "bge-base"; default "minilm" (own index folder each)
+$env:RAG_GENERAL_KNOWLEDGE="on"    # Phase 4.6b: labelled general knowledge when the documents have no answer (default: off)
 # In the app (Phase 4.5): /files   /only space_report.pdf   /only pdf   /all
 # A question can follow a command:  /only pdf How many moons does Mars have?
 python -m rag.eval_retrieval --filter-expected   # each question only in its answer's file
@@ -1620,7 +1735,7 @@ python -m rag.query_rewriter "What did India send to the Moon?"   # show the rew
 
 ---
 
-## 26. Commit history (RAG part)
+## 28. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1645,14 +1760,15 @@ python -m rag.query_rewriter "What did India send to the Moon?"   # show the rew
 | `1224d88` | Rewrite questions into search queries with Gemini |
 | `b558da5` | Keep distinctive keyword matches below MIN_SCORE and test messy questions |
 | `fa074de` | Filter searches by file name or file type |
+| `c2f3566` | Allow a question after a command and cancel slow answers with Ctrl+C |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 27. Roadmap (what's next)
+## 29. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering). Next up: **Phase 4.6** (a stronger embedding model).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). Next up: **Phase 5** (structured data).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -1682,7 +1798,8 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 - 4.2b ✅ A distinctive keyword match passes MIN_SCORE (found by a review: short questions lost their keyword-found chunk)
 - 4.4b ✅ 8 messy questions (typos, abbreviations, vague): 100% hit rate and 8/8 answers with rewriting off, so it stays off
 - 4.5 ✅ Metadata filtering: `/only <file or type>`, file names in the question; 0 leaks in 1,080 filtered searches per backend; with the right file 100% / MRR 0.97 (an upper bound)
-- 4.6 Try a stronger embedding model and compare
+- 4.6 ✅ Stronger embedding models (bge-small, bge-base): better alone (MRR 0.78 → 0.85), but identical or slightly worse inside the full pipeline on our 77 chunks, so MiniLM stays the default. Re-test when the library grows
+- 4.6b Labelled general knowledge ("From general knowledge (not from your documents)" after the not-found line): built, 12/12 in my test, but "current Prime Minister" slipped through in the app, so OFF by default. **After deployment:** only for questions on the documents' subject, plus a time-word check in code
 
 **Phase 5: Structured data** (fixes the Jupiter problem).
 - 5.1 The LLM writes pandas/SQL to query CSV/Excel directly (text-to-SQL, tool use)
@@ -1706,7 +1823,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 28. Appendix: full source code
+## 30. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -2511,9 +2628,21 @@ Model: all-MiniLM-L6-v2
   - outputs 384 numbers per text
   - reads at most 256 tokens (~190 words) per text; anything longer is
     silently cut off. That's why Step 2 keeps chunks <= 200 words-ish.
+
+Phase 4.6: the model is switchable, to compare stronger ones:
+    $env:RAG_EMBED_MODEL="bge-small"     (PowerShell; default "minilm")
+Each model has its own index folder (vector_db/qdrant-bge-small/ ...), so
+switching back and forth never rebuilds anything.
+Two things change with the model and are kept in EMBED_MODELS:
+  - prefixes: BGE models were trained with an instruction in front of the
+    QUESTION (not the documents). Leaving it out costs accuracy.
+  - min_score: every model has its own score range. MiniLM gives unrelated
+    text ~0.0-0.2; BGE gives it ~0.4-0.6. So MIN_SCORE must be set per model.
 """
 
+import os
 import warnings
+from typing import NamedTuple
 
 import numpy as np
 import torch
@@ -2523,7 +2652,35 @@ from sentence_transformers import SentenceTransformer
 # changes in later versions. Hide it so it doesn't clutter the app's output.
 warnings.filterwarnings("ignore", message=".*clean_up_tokenization_spaces.*")
 
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+
+class EmbedModel(NamedTuple):
+    name: str               # the Hugging Face model id
+    dimensions: int         # numbers per vector
+    query_prefix: str       # put in front of every QUESTION before embedding
+    min_score: float        # cosine below this = "not about the question" (MIN_SCORE)
+
+
+BGE_QUERY = "Represent this sentence for searching relevant passages: "
+
+EMBED_MODELS = {
+    "minilm":    EmbedModel("sentence-transformers/all-MiniLM-L6-v2", 384, "", 0.3),
+    "bge-small": EmbedModel("BAAI/bge-small-en-v1.5", 384, BGE_QUERY, 0.57),  # min_score measured in Phase 4.6
+    "bge-base":  EmbedModel("BAAI/bge-base-en-v1.5", 768, BGE_QUERY, 0.42),   # min_score measured in Phase 4.6
+}
+DEFAULT_EMBED_MODEL = "minilm"
+
+
+def embed_model_key():
+    """The model to use: RAG_EMBED_MODEL, else the default."""
+    key = (os.environ.get("RAG_EMBED_MODEL") or DEFAULT_EMBED_MODEL).lower()
+    if key not in EMBED_MODELS:
+        raise ValueError(f"Unknown embedding model {key!r}; choose one of {list(EMBED_MODELS)}")
+    return key
+
+
+MODEL = EMBED_MODELS[embed_model_key()]   # read once, at start
+MODEL_NAME = MODEL.name
+DIMENSIONS = MODEL.dimensions
 
 _model = None  # loaded once, on first use (loading takes a few seconds)
 
@@ -2538,7 +2695,8 @@ def get_model():
 
 def embed_texts(texts, batch_size=32):
     """
-    List of strings  ->  2-D numpy array of shape (len(texts), 384).
+    List of strings  ->  2-D numpy array of shape (len(texts), DIMENSIONS).
+    Use it for DOCUMENTS (chunks); questions go through embed_query.
     Row i is the embedding of texts[i].
 
     normalize_embeddings=True scales every vector to length 1. Then the
@@ -2556,8 +2714,9 @@ def embed_texts(texts, batch_size=32):
 
 
 def embed_query(text):
-    """One string -> one vector of shape (384,)."""
-    return embed_texts([text])[0]
+    """One QUESTION -> one vector of shape (DIMENSIONS,). Adds the model's
+    query prefix (BGE: "Represent this sentence for searching ...")."""
+    return embed_texts([MODEL.query_prefix + text])[0]
 
 
 def cosine_similarity(a, b):
@@ -2647,7 +2806,7 @@ from typing import NamedTuple
 import numpy as np
 
 from rag.chunking import chunk_documents
-from rag.embeddings import MODEL_NAME, embed_texts
+from rag.embeddings import DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, embed_model_key, embed_texts
 from rag.loaders import LOADERS, load_file
 
 
@@ -2663,7 +2822,7 @@ class Hit(NamedTuple):
 class VectorStore:
     """The hand-built numpy store (backend "numpy")."""
 
-    def __init__(self, folder=None, dim=384):
+    def __init__(self, folder=None, dim=DIMENSIONS):
         self.folder = Path(folder) if folder else None
         self.dim = dim
         self.clear()
@@ -2769,10 +2928,14 @@ def index_folder_name(backend):
     (QDRANT_URL set) gets its own, "qdrant_server": if the local folder and the
     server shared one manifest, switching between them could leave the
     manifest describing the other one's contents.
+    Phase 4.6: a model other than the default gets its own folder too
+    ("qdrant-bge-small"): vectors of different models cannot be mixed, and
+    separate folders mean switching models never forces a rebuild.
     """
-    if backend == "qdrant" and os.environ.get("QDRANT_URL"):
-        return "qdrant_server"
-    return backend
+    name = "qdrant_server" if backend == "qdrant" and os.environ.get("QDRANT_URL") else backend
+    if embed_model_key() != DEFAULT_EMBED_MODEL:
+        name += "-" + embed_model_key()
+    return name
 
 
 def open_store(backend, folder):
@@ -3251,11 +3414,10 @@ from pathlib import Path
 
 import numpy as np
 
-from rag.embeddings import embed_texts
+from rag.embeddings import DIMENSIONS, embed_texts
 from rag.keywords import bm25_document_vector, bm25_query_vector
 from rag.vector_store import Hit
 
-DIMENSIONS = 384             # all-MiniLM-L6-v2 vectors
 BATCH = 256                  # points per upload request
 DENSE, KEYWORDS = "dense", "keywords"    # the names of the two vectors in every point
 PREFETCH = 20
@@ -3926,6 +4088,47 @@ DEFAULT_MODEL = "gemini-3.8-flash"
 # evaluation (Phase 1.3) can recognise it without guessing.
 NOT_FOUND_ANSWER = "I couldn't find the answer in the provided documents."
 
+# Phase 4.6b: when the documents have no answer, the model may add a short
+# answer from general knowledge, ALWAYS after the not-found line and with this
+# label, so the user can see what does not come from their documents.
+# OFF by default (decided 2026-12-14: stay on the main goal, "question any
+# document"; finish it after deployment). $env:RAG_GENERAL_KNOWLEDGE="on" tries it.
+# Known problem: the model sometimes ignores "skip current things"
+# ("current Prime Minister" was answered), so a time-word check in code is
+# needed before it can be on by default.
+GENERAL_KNOWLEDGE_LABEL = "From general knowledge (not from your documents):"
+
+
+def general_knowledge_enabled():
+    return os.environ.get("RAG_GENERAL_KNOWLEDGE", "off").lower() == "on"
+
+
+GENERAL_KNOWLEDGE_RULES = f"""
+- Only when you replied with the line above, decide if you may add general
+  knowledge. ADD it only for settled facts that do not change over time
+  (science, definitions, geography, history). Then add ONE new paragraph that
+  starts exactly with "{GENERAL_KNOWLEDGE_LABEL}" and answers in one or two
+  sentences, with no citations.
+  Add NOTHING (stop after the first line) when:
+    * the answer depends on WHEN you are asked: anything "current", "now",
+      "latest" or "this year"; office holders; prices; scores; records;
+      numbers that grow with new discoveries. Your knowledge has a cut-off
+      date and may be out of date;
+    * the question is about the user's documents, files, people,
+      organisation or private data;
+    * the question is about something that may exist only in the documents
+      (product codes, fictional names);
+    * you are not sure, or experts disagree.
+  Examples:
+    "How many moons does the Sun have?"  -> add: the Sun has no moons; moons
+        orbit planets, and the Sun is a star.
+    "What is the boiling point of water at sea level?" -> add: 100 degrees C.
+    "Who is the current president of France?" -> add nothing (changes over time).
+    "How many moons does Saturn have?"   -> add nothing (count still growing).
+    "What does my contract say about notice?" -> add nothing (user's document).
+    "When was Probe-99 launched?"        -> add nothing (may exist only in the documents).
+- Never put general knowledge into an answer that cites sources."""
+
 # The "rules" for the LLM. A system instruction applies to the whole
 # conversation and is weighted more strongly than the normal prompt text.
 SYSTEM_INSTRUCTION = f"""You answer questions using ONLY the numbered sources provided.
@@ -4014,7 +4217,8 @@ def generate_answer(question, results, model=None, temperature=0.2):
         model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
         contents=build_prompt(question, results),
         config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_INSTRUCTION,
+            system_instruction=SYSTEM_INSTRUCTION
+            + (GENERAL_KNOWLEDGE_RULES if general_knowledge_enabled() else ""),
             temperature=temperature,
         ),
     )
@@ -4065,13 +4269,16 @@ store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
 Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 20
 (Phase 4.3); $env:RAG_RERANK="off" switches the reranker off.
 $env:RAG_REWRITE="on" lets an LLM add search queries first (Phase 4.4, off by default).
+Phase 4.6b (off by default): $env:RAG_GENERAL_KNOWLEDGE="on" lets a short,
+labelled general-knowledge answer follow when the documents have no answer.
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
 
 from pathlib import Path
 
-from rag.generator import generate_answer
+from rag.embeddings import MODEL, embed_model_key
+from rag.generator import NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer
 from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
@@ -4080,7 +4287,7 @@ from rag.reranker import rerank_enabled
 from rag.vector_store import backend_name
 
 TOP_K = 4         # how many chunks to give the LLM
-MIN_SCORE = 0.3   # ignore chunks less similar than this (see Step 4)
+MIN_SCORE = MODEL.min_score   # ignore chunks less similar than this (Step 4); per model since Phase 4.6
 
 
 def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
@@ -4136,7 +4343,8 @@ def main():
     store = load_or_build_store()
     search = search_mode() if backend_name() == "qdrant" else "dense"
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
-    print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search{extras}). "
+    extras += "; general knowledge allowed, labelled" if general_knowledge_enabled() else "; documents only"
+    print(f"Ready: {len(store)} chunks indexed in {backend_name()} with {embed_model_key()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
     print(HELP + "\n")
 
@@ -4180,7 +4388,8 @@ def main():
             print(f"\nSearch queries: {[question] + rewrite_query(question)}")
         print(f"\nAI: {answer}\n")
         if results:
-            print("Sources:")
+            # Phase 4.6b: after a not-found reply, the chunks were searched but not used.
+            print("Searched (no answer in these):" if NOT_FOUND_ANSWER in answer else "Sources:")
             for n, r in enumerate(results, start=1):
                 rerank = f", rerank {r.rerank_score:.2f}" if r.rerank_score is not None else ""
                 print(f"  [{n}] {format_source(r.metadata)}  (score {r.score:.2f}{rerank})")
