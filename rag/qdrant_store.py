@@ -128,6 +128,13 @@ class QdrantStore:
         self.name = collection_name(folder)
         if not self.client.collection_exists(self.name):
             self._create()
+        if os.environ.get("QDRANT_URL"):
+            # Phase 4.5: a payload INDEX on the file name, like a database index:
+            # the server finds a file's chunks without reading every point.
+            # (Local mode has no payload indexes, so only for a server. Creating
+            # an index that exists already does nothing.)
+            self.client.create_payload_index(self.name, "metadata.source",
+                                             field_schema=self.models.PayloadSchemaType.KEYWORD)
 
     def _create(self):
         # Two NAMED vectors per point. COSINE: Qdrant returns the cosine
@@ -176,9 +183,19 @@ class QdrantStore:
             self.client.delete(self.name, points_selector=m.FilterSelector(filter=doomed))
         return removed
 
-    def search_vector(self, q_vec, k, query_text=None):
+    def source_filter(self, sources):
+        """Phase 4.5: a Qdrant filter "metadata.source is one of these files" (None = no filter)."""
+        if sources is None:
+            return None
+        m = self.models
+        return m.Filter(must=[m.FieldCondition(key="metadata.source", match=m.MatchAny(any=list(sources)))])
+
+    def search_vector(self, q_vec, k, query_text=None, sources=None):
         """
         The k best points, best first, as Hits (text, metadata, score, keyword_match).
+        sources (Phase 4.5): search only chunks from these files (None = all).
+        The filter runs INSIDE the search (dense, keyword and distinctive-match
+        queries alike), not after it, so we still get k results from those files.
         With the question text (and RAG_SEARCH not "dense"): HYBRID search,
         the dense and keyword lists fused into one order. Otherwise dense only.
 
@@ -189,21 +206,24 @@ class QdrantStore:
         be sorted.
         """
         m = self.models
+        if sources == []:
+            return []
+        where = self.source_filter(sources)
         if query_text is None or search_mode() == "dense":
-            hits = self.client.query_points(self.name, query=q_vec.tolist(), using=DENSE,
+            hits = self.client.query_points(self.name, query=q_vec.tolist(), using=DENSE, query_filter=where,
                                             limit=k, with_payload=True).points
             return [Hit(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
 
         indices, values = bm25_query_vector(query_text)
-        prefetch = [m.Prefetch(query=q_vec.tolist(), using=DENSE, limit=max(PREFETCH, k))]
+        prefetch = [m.Prefetch(query=q_vec.tolist(), using=DENSE, filter=where, limit=max(PREFETCH, k))]
         if indices:   # a question with only stopwords has no keywords
             prefetch.append(m.Prefetch(query=m.SparseVector(indices=indices, values=values),
-                                       using=KEYWORDS, limit=max(PREFETCH, k)))
+                                       using=KEYWORDS, filter=where, limit=max(PREFETCH, k)))
         fusion = m.Fusion.RRF if fusion_mode() == "rrf" else m.Fusion.DBSF
         hits = self.client.query_points(self.name, prefetch=prefetch,
                                         query=m.FusionQuery(fusion=fusion), limit=k,
                                         with_payload=True, with_vectors=[DENSE]).points
-        distinctive = self._distinctive_keyword_match(indices, values)
+        distinctive = self._distinctive_keyword_match(indices, values, where)
         # Qdrant stores cosine vectors normalized, and q_vec is normalized, so
         # the dot product is the cosine similarity.
         return [Hit(h.payload["text"], h.payload["metadata"],
@@ -211,7 +231,7 @@ class QdrantStore:
                     keyword_match=(h.id == distinctive))
                 for h in hits]
 
-    def _distinctive_keyword_match(self, indices, values):
+    def _distinctive_keyword_match(self, indices, values, where=None):
         """
         The id of the best keyword chunk if it is a DISTINCTIVE match (at least
         DISTINCTIVE_RATIO times the second best keyword score), else None.
@@ -223,7 +243,7 @@ class QdrantStore:
         if not indices:
             return None
         top = self.client.query_points(self.name, query=self.models.SparseVector(indices=indices, values=values),
-                                       using=KEYWORDS, limit=2, with_payload=False).points
+                                       using=KEYWORDS, query_filter=where, limit=2, with_payload=False).points
         if top and (len(top) == 1 or top[0].score >= DISTINCTIVE_RATIO * top[1].score):
             return top[0].id
         return None

@@ -42,19 +42,19 @@ from pathlib import Path
 from rag import query_rewriter
 from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, load_eval_store, validate_eval_set
 from rag.pipeline import MIN_SCORE, TOP_K
-from rag.retriever import format_source, search
+from rag.retriever import format_source, list_files, resolve_files, search
 
 RESULTS_FOLDER = "eval/results"
 
 
-def retrieved_sources(store, question, k=TOP_K, min_score=MIN_SCORE):
+def retrieved_sources(store, question, k=TOP_K, min_score=MIN_SCORE, files=None):
     """
     Search, and return the sources best-first plus the top score.
         ["planets.csv, row 4", "planets.csv, row 5", ...], 0.71
     If two chunks come from the same source (e.g. two chunks of one text file)
     the source is kept once, at its best rank.
     """
-    results = search(store, question, k=k, min_score=min_score)
+    results = search(store, question, k=k, min_score=min_score, sources=files)
     sources = []
     for r in results:
         name = format_source(r.metadata)
@@ -98,11 +98,27 @@ def score_question(item, sources):
     }
 
 
-def evaluate_retrieval(store, eval_set, k=TOP_K, min_score=MIN_SCORE):
-    """Run every question through retrieval and score it. One dict per question."""
+def expected_files(item, files):
+    """
+    Phase 4.5: the stored sources of the files a question's answer is in,
+    e.g. "space_report.pdf, section Exoplanets, page 1" -> ["data\\space_report.pdf"].
+    None for out-of-scope questions (nothing to filter on).
+    """
+    names = {s.split(",")[0] for s in item["sources"]}
+    return resolve_files(files, sorted(names))[0] if names else None
+
+
+def evaluate_retrieval(store, eval_set, k=TOP_K, min_score=MIN_SCORE, filter_expected=False):
+    """
+    Run every question through retrieval and score it. One dict per question.
+    filter_expected (Phase 4.5): search each question ONLY in the files its
+    answer is in, as a user would with "/only space_report.pdf".
+    """
+    files = list_files(store) if filter_expected else None
     rows = []
     for item in eval_set:
-        sources, top_score = retrieved_sources(store, item["question"], k, min_score)
+        only = expected_files(item, files) if filter_expected else None
+        sources, top_score = retrieved_sources(store, item["question"], k, min_score, only)
         rows.append({
             "id": item["id"],
             "category": item["category"],
@@ -184,6 +200,8 @@ if __name__ == "__main__":
     parser.add_argument("--k", type=int, default=TOP_K, help=f"chunks to retrieve (default {TOP_K})")
     parser.add_argument("--min-score", type=float, default=MIN_SCORE, help=f"default {MIN_SCORE}")
     parser.add_argument("--save", metavar="NAME", help=f"also save results to {RESULTS_FOLDER}/NAME.json")
+    parser.add_argument("--filter-expected", action="store_true",
+                        help="Phase 4.5: search each question only in the files its answer is in")
     args = parser.parse_args()
 
     store = load_eval_store()   # fixed documents only (eval/documents.txt)
@@ -196,7 +214,8 @@ if __name__ == "__main__":
             print("  -", p)
         raise SystemExit(1)
 
-    rows = evaluate_retrieval(store, eval_set, k=args.k, min_score=args.min_score)
+    rows = evaluate_retrieval(store, eval_set, k=args.k, min_score=args.min_score,
+                              filter_expected=args.filter_expected)
     summary = summarize(rows)
     print_report(rows, summary, args.k, args.min_score)
     if query_rewriter.failures:
@@ -208,7 +227,8 @@ if __name__ == "__main__":
     # How the overall hit rate changes with k: is the answer just below the cut-off?
     print("\nHit rate / MRR at different k:")
     for k in range(1, 6):
-        s = summarize(evaluate_retrieval(store, eval_set, k=k, min_score=args.min_score))["overall"]
+        s = summarize(evaluate_retrieval(store, eval_set, k=k, min_score=args.min_score,
+                                         filter_expected=args.filter_expected))["overall"]
         print(f"  k={k}  hit rate {s['hit_rate']:.0%}  MRR {s['mrr']:.2f}")
 
     if args.save:

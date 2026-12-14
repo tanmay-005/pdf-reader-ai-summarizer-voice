@@ -36,13 +36,15 @@ class SearchResult:
     rerank_score: float | None = None   # Phase 4.3: the cross-encoder's score (None if not reranked)
 
 
-def search(store, question, k=3, min_score=0.0):
+def search(store, question, k=3, min_score=0.0, sources=None):
     """
     Return the k most similar chunks to `question`, best first.
     Chunks scoring below `min_score` are dropped, so a question about
     something not in your documents can return fewer than k (or zero) results.
+    sources (Phase 4.5): search only chunks from these files (stored "source"
+    values, from resolve_files); None = all files.
     """
-    if len(store) == 0:
+    if len(store) == 0 or sources == []:
         return []
 
     # 1. Phase 4.4: an LLM adds up to 3 search queries in the words a document
@@ -61,7 +63,7 @@ def search(store, question, k=3, min_score=0.0):
     n = max(k, RERANK_CANDIDATES) if reranking else k
     best = {}            # one entry per chunk, even if several queries found it
     for query in queries:
-        hits = store.search_vector(embed_query(query), min(n, len(store)), query_text=query)
+        hits = store.search_vector(embed_query(query), min(n, len(store)), query_text=query, sources=sources)
         for rank, (text, metadata, score, keyword_match) in enumerate(hits):
             key = (text, json.dumps(metadata, sort_keys=True, default=str))
             # 3. Drop weak matches (score = cosine similarity to the query that
@@ -102,6 +104,38 @@ def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True,
 # Where inside a file a chunk came from, from biggest to smallest unit.
 # A source can have several: an Excel row is "sheet Moons, row 4".
 LOCATION_KEYS = ("sheet", "section", "slide", "page", "table", "row", "record")
+
+
+def list_files(store):
+    """Phase 4.5: {stored source: file type} for every file in the store,
+    e.g. {'data\\space_report.pdf': 'pdf', 'data\\sun.html': 'html', ...}."""
+    return {m["source"]: m.get("type", "") for m in store.all_metadata()}
+
+
+def resolve_files(files, names):
+    """
+    Phase 4.5: turn what the user typed into stored sources to filter on.
+        'space_report.pdf'  -> that file (by name, any case)
+        'pdf' or '.pdf'     -> every file of that type or extension
+        'image'             -> every file of that type (png, jpg ...)
+    `files` is list_files(store). Returns (sorted sources, names that matched nothing).
+    """
+    chosen, unknown = set(), []
+    for name in names:
+        wanted = name.lower().lstrip(".")
+        found = {s for s, kind in files.items()
+                 if wanted in (Path(s).name.lower(), kind, Path(s).suffix.lower().lstrip("."))}
+        chosen |= found
+        if not found:
+            unknown.append(name)
+    return sorted(chosen), unknown
+
+
+def files_named_in(question, files):
+    """Phase 4.5: files whose full name is written in the question,
+    e.g. 'What does space_report.pdf say about Kepler?' -> ['data\\space_report.pdf']."""
+    q = question.lower()
+    return sorted(s for s in files if Path(s).name.lower() in q)
 
 
 def format_source(metadata):

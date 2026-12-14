@@ -27,7 +27,7 @@ doesn't care which one is used:
       len(store)                    how many chunks
       store.add_documents(chunks)   embed + add
       store.keep_only_sources(set)  delete chunks of all other files -> how many removed
-      store.search_vector(q, k, query_text)   k best Hits (text, metadata, score, keyword_match), best first
+      store.search_vector(q, k, query_text, sources)   k best Hits (text, metadata, score, keyword_match), best first
                                     (query_text: the question's words, used by
                                     Qdrant hybrid search, Phase 4.2; others ignore it)
       store.all_metadata()          metadata of every chunk
@@ -86,10 +86,12 @@ class VectorStore:
     def all_metadata(self):
         return list(self.metadata)
 
-    def search_vector(self, q_vec, k, query_text=None):
+    def search_vector(self, q_vec, k, query_text=None, sources=None):
         """
         query_text is ignored here: the numpy store has no keyword search (Phase 4.2
         hybrid search is Qdrant only).
+        sources (Phase 4.5): search only chunks whose metadata "source" is in this
+        list (None = every chunk; an empty list = nothing).
         Score EVERY chunk at once with one matrix multiplication:
         (N x 384) @ (384,) -> (N,), one dot product per row. Vectors are
         normalized, so each dot product IS the cosine similarity.
@@ -98,6 +100,11 @@ class VectorStore:
         if len(self) == 0:
             return []
         scores = self.vectors @ q_vec
+        if sources is not None:                  # filter: other files can never be returned
+            allowed = set(sources)
+            keep = np.array([m["source"] in allowed for m in self.metadata])
+            scores = np.where(keep, scores, -np.inf)
+            k = min(k, int(keep.sum()))
         top = np.argsort(scores)[::-1][:k]       # indices of the k highest, best first
         return [Hit(self.texts[i], self.metadata[i], float(scores[i])) for i in top]
 

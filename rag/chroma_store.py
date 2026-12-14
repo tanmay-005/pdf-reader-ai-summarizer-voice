@@ -98,14 +98,17 @@ class ChromaStore:
             self.collection.delete(ids=ids[i:i + batch])
         return len(ids)
 
-    def search_vector(self, q_vec, k, query_text=None):
+    def search_vector(self, q_vec, k, query_text=None, sources=None):
         """
         The k nearest chunks via the HNSW index, best first, as Hits (text, metadata, score).
         query_text is ignored: hybrid search (Phase 4.2) is built on Qdrant only.
+        sources (Phase 4.5): only chunks from these files, with Chroma's `where`
+        filter (None = every chunk; an empty list = nothing).
         """
-        if len(self) == 0:
+        if len(self) == 0 or sources == []:
             return []
-        result = self.collection.query(query_embeddings=[q_vec], n_results=k,
+        where = None if sources is None else {"source": {"$in": list(sources)}}
+        result = self.collection.query(query_embeddings=[q_vec], n_results=k, where=where,
                                        include=["documents", "metadatas", "distances"])
         # One question in -> lists of lists; [0] = the answers for our one question.
         return [Hit(text, meta, 1.0 - dist)         # cosine distance -> similarity score

@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-14. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Next is Phase 4.5 (metadata filtering).
+**Last updated:** 2026-12-15. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Next is Phase 4.6 (a stronger embedding model).
 
 ---
 
@@ -43,12 +43,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 19. Phase 4.3: Reranking with a cross-encoder
 20. Phase 4.4: Query rewriting
 21. Two checks after Phase 4.4: MIN_SCORE in hybrid search, and messy questions
-22. Problems we hit and how we fixed them
-23. Concept questions I asked
-24. How to run everything
-25. Commit history
-26. Roadmap (what's next)
-27. Appendix: full source code
+22. Phase 4.5: Metadata filtering (search only some files)
+23. Problems we hit and how we fixed them
+24. Concept questions I asked
+25. How to run everything
+26. Commit history
+27. Roadmap (what's next)
+28. Appendix: full source code
 
 ---
 
@@ -79,6 +80,7 @@ The project started as a **Tkinter desktop app**: upload a PDF, extract its text
 | Search | **Hybrid** (Phase 4.2): dense embeddings + our own BM25 keyword vectors (`rag/keywords.py`), fused with DBSF in Qdrant; `RAG_SEARCH`, `RAG_FUSION` |
 | Reranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` (88 MB) via `sentence-transformers` `CrossEncoder`; re-sorts the best 20 to the best 4 (Phase 4.3); `RAG_RERANK` |
 | Query rewriting | `gemini-3.5-flash-lite` writes 1–3 search queries, structured output, cached (Phase 4.4); **off by default**, `RAG_REWRITE=on` |
+| Filters | search only some files: `/only <file or type>`, `/all`, or a file name in the question (Phase 4.5); filter runs inside the database |
 | Containers | **Docker Desktop** (image `qdrant/qdrant` 1.20.3, Phase 4.1b) |
 | LLM | **Google Gemini** via the `google-genai` SDK (3.9.0), default model `gemini-3.8-flash`, free tier |
 | API key | stored in `.env` (gitignored), read with `python-dotenv`. `.env.example` is the committed template. |
@@ -131,6 +133,7 @@ eval/
   results/phase4_4_rewrite.json / phase4_4_rewrite_norerank.json  Phase 4.4: with query rewriting
   results/phase4_minscore_0.2/0.25/0.3.json  MIN_SCORE sweep (4.2b)
   results/phase4_4b_messy_off.json / _on.json  messy questions, rewriting off / on (4.4b)
+  results/phase4_5_filter.json  each question searched only in its answer's file (4.5)
   documents.txt        the FIXED sample documents the evaluation runs on
 vector_db/             generated index (gitignored, kept in sync automatically)
   qdrant/              Qdrant local mode (the default): storage.sqlite + collection + manifest.json
@@ -1416,7 +1419,67 @@ Code: every store now returns `Hit(text, metadata, score, keyword_match)` (a `Na
 
 ---
 
-## 22. Problems we hit and how we fixed them
+## 22. Phase 4.5: Metadata filtering (search only some files)
+
+**Files:** `rag/vector_store.py`, `rag/chroma_store.py`, `rag/qdrant_store.py` (`search_vector(..., sources=None)` on all three; Qdrant `source_filter` and a payload index on the server), `rag/retriever.py` (`search(..., sources=None)`, `list_files`, `resolve_files`, `files_named_in`), `rag/pipeline.py` (`/files`, `/only`, `/all`; a file named in the question filters that question), `rag/eval_retrieval.py` (`--filter-expected`).
+
+### The idea
+Every chunk carries **metadata** from its loader (Phase 2): `source` (the file), `type` (pdf, csv, docx ...), and where in the file (`page`, `row`, `section` ...). A **filter** limits the search to chunks whose metadata matches, for example "only `space_report.pdf`" or "only PDFs".
+
+```
+You: /only pdf
+Searching only in: iss_factsheet.pdf, space_report.pdf  (/all to undo)
+You: What does telescopes.docx say about Hubble's mirror?
+(searching only in: telescopes.docx)
+```
+
+| How | Scope |
+|---|---|
+| `/only space_report.pdf` (or several names) | every next question, until `/all` |
+| `/only pdf`, `/only csv`, `/only image` | every file of that type or extension |
+| a full file name in the question ("... in telescopes.docx?") | this question only |
+| `/files` | lists the indexed files and their types |
+
+### Filter INSIDE the search, not after it
+Wrong way: search the 20 best chunks of all files, then keep those from `space_report.pdf`. If none of the 20 is from that file, the result is empty, although the file has the answer.
+Right way: give the filter **to the database**, so it searches **only** those chunks and still returns 20 from that file:
+| Backend | How |
+|---|---|
+| numpy | scores of other files set to −∞ before sorting |
+| ChromaDB | `where={"source": {"$in": [...]}}` |
+| Qdrant | `Filter(must=[FieldCondition("metadata.source", MatchAny([...]))])`, in the dense query, the keyword query and the distinctive-match query |
+
+On the **Qdrant server**, a **payload index** on `metadata.source` (like a database index) lets it find a file's chunks without reading every point. Local Qdrant has no payload indexes (it reads all points anyway).
+
+### Tests
+- **Leak test:** 54 questions × 20 filters (each of the 11 files, each of the 9 types) = 1,080 filtered searches per backend. **0 chunks from another file** on Qdrant local, Qdrant server, ChromaDB and numpy. An empty filter returns nothing; no filter returns as before.
+- **Speed (with reranking):** all files 16.3 ms, one file 13.9 ms, one type 15.8 ms per question. The filter costs nothing at this size.
+- **Evaluation `--filter-expected`** (each question searched only in the file its answer is in, as a user with `/only` would):
+
+| | Hit rate | MRR |
+|---|---|---|
+| all files (default) | 98% | 0.92 |
+| **only the right file** | **100%** | **0.97** |
+
+5 better, 0 worse: q12 and q13 (rank 2 → 1), q16 (3 → 2), **q17 found** (miss → 4), q39 (4 → 1). Same on the Qdrant server.
+
+**Read this result carefully:** it is an **upper bound**. It assumes the user knows which file has the answer. q17 ("closest to the Sun") is found only because `planets.csv` has just 5 rows, so 4 results are almost the whole table. That is not a real fix for comparison questions (Phase 5).
+
+### Limits
+- Filters use **file name and type** only. Dates, authors or page ranges would need more metadata from the loaders.
+- A file name in the question must be **complete** ("space_report.pdf", not "the space report"). An LLM could detect vague references ("the PDF about rockets"): this is "self-querying", a possible later step.
+- The file list is read once at start; a file added while the app runs needs a restart (the index sync runs at start anyway).
+
+### Ideas to remember
+1. **Metadata** = facts about a chunk (file, type, page, row). **Filtering** = search only chunks whose metadata matches.
+2. **Filter inside the search, not after it**, or a filtered search can return nothing.
+3. **A payload index** makes filters fast on a server, like an index in a SQL database.
+4. **Test that a filter never leaks**: one wrong chunk from another file breaks the user's trust.
+5. **An upper bound is not a result**: filtering to the correct file gives 100%, but only when the user knows the file.
+
+---
+
+## 23. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1466,10 +1529,11 @@ Code: every store now returns `Hit(text, metadata, score, keyword_match)` (a `Na
 | 429 quota error during the evaluation; that rewrite was silently skipped | Free-tier request limit | `eval_retrieval` warns when a rewrite failed; rewrites are cached, so a re-run completes |
 | "olympus mons vs everest" returned no correct chunk | `MIN_SCORE` checks the cosine only (0.27); keyword search had ranked the chunk first | Phase 4.2b: a distinctive keyword match (BM25 ≥ 2× the second) passes `MIN_SCORE` |
 | Rewriting looked useless, but all test questions were clean | The test had no cases that rewriting is for | Phase 4.4b: 8 messy questions; still no rank changed, so it stays off |
+| No way to ask about one document only | Search always looked at every file | Phase 4.5: `/only`, file names in the question; the filter runs inside the database so it never returns too few chunks |
 
 ---
 
-## 23. Concept questions I asked
+## 24. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1495,7 +1559,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 24. How to run everything (PowerShell, from the project folder)
+## 25. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1528,12 +1592,14 @@ $env:RAG_SEARCH="dense"        # Phase 4.2: embeddings only (default: hybrid)
 $env:RAG_FUSION="rrf"          # Phase 4.2: RRF instead of DBSF fusion (default: dbsf)
 $env:RAG_RERANK="off"          # Phase 4.3: no reranking (default: on)
 $env:RAG_REWRITE="on"          # Phase 4.4: LLM query rewriting (default: off; uses Gemini quota)
+# In the app (Phase 4.5): /files   /only space_report.pdf   /only pdf   /all
+python -m rag.eval_retrieval --filter-expected   # each question only in its answer's file
 python -m rag.query_rewriter "What did India send to the Moon?"   # show the rewrites
 ```
 
 ---
 
-## 25. Commit history (RAG part)
+## 26. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1556,14 +1622,15 @@ python -m rag.query_rewriter "What did India send to the Moon?"   # show the rew
 | `200e274` | Combine keyword and embedding search in Qdrant |
 | `1ef4075` | Rerank search results with a cross-encoder |
 | `1224d88` | Rewrite questions into search queries with Gemini |
+| `b558da5` | Keep distinctive keyword matches below MIN_SCORE and test messy questions |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 26. Roadmap (what's next)
+## 27. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). Next up: **Phase 4.5** (metadata filtering).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering). Next up: **Phase 4.6** (a stronger embedding model).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -1592,7 +1659,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 - 4.4 ✅ Query rewriting: the LLM writes extra search queries. No gain with the reranker on (small collection), +1.3 s per question, so off by default
 - 4.2b ✅ A distinctive keyword match passes MIN_SCORE (found by a review: short questions lost their keyword-found chunk)
 - 4.4b ✅ 8 messy questions (typos, abbreviations, vague): 100% hit rate and 8/8 answers with rewriting off, so it stays off
-- 4.5 Metadata filtering ("search only in report.pdf")
+- 4.5 ✅ Metadata filtering: `/only <file or type>`, file names in the question; 0 leaks in 1,080 filtered searches per backend; with the right file 100% / MRR 0.97 (an upper bound)
 - 4.6 Try a stronger embedding model and compare
 
 **Phase 5: Structured data** (fixes the Jupiter problem).
@@ -1617,7 +1684,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 27. Appendix: full source code
+## 28. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -2536,7 +2603,7 @@ doesn't care which one is used:
       len(store)                    how many chunks
       store.add_documents(chunks)   embed + add
       store.keep_only_sources(set)  delete chunks of all other files -> how many removed
-      store.search_vector(q, k, query_text)   k best Hits (text, metadata, score, keyword_match), best first
+      store.search_vector(q, k, query_text, sources)   k best Hits (text, metadata, score, keyword_match), best first
                                     (query_text: the question's words, used by
                                     Qdrant hybrid search, Phase 4.2; others ignore it)
       store.all_metadata()          metadata of every chunk
@@ -2595,10 +2662,12 @@ class VectorStore:
     def all_metadata(self):
         return list(self.metadata)
 
-    def search_vector(self, q_vec, k, query_text=None):
+    def search_vector(self, q_vec, k, query_text=None, sources=None):
         """
         query_text is ignored here: the numpy store has no keyword search (Phase 4.2
         hybrid search is Qdrant only).
+        sources (Phase 4.5): search only chunks whose metadata "source" is in this
+        list (None = every chunk; an empty list = nothing).
         Score EVERY chunk at once with one matrix multiplication:
         (N x 384) @ (384,) -> (N,), one dot product per row. Vectors are
         normalized, so each dot product IS the cosine similarity.
@@ -2607,6 +2676,11 @@ class VectorStore:
         if len(self) == 0:
             return []
         scores = self.vectors @ q_vec
+        if sources is not None:                  # filter: other files can never be returned
+            allowed = set(sources)
+            keep = np.array([m["source"] in allowed for m in self.metadata])
+            scores = np.where(keep, scores, -np.inf)
+            k = min(k, int(keep.sum()))
         top = np.argsort(scores)[::-1][:k]       # indices of the k highest, best first
         return [Hit(self.texts[i], self.metadata[i], float(scores[i])) for i in top]
 
@@ -2985,14 +3059,17 @@ class ChromaStore:
             self.collection.delete(ids=ids[i:i + batch])
         return len(ids)
 
-    def search_vector(self, q_vec, k, query_text=None):
+    def search_vector(self, q_vec, k, query_text=None, sources=None):
         """
         The k nearest chunks via the HNSW index, best first, as Hits (text, metadata, score).
         query_text is ignored: hybrid search (Phase 4.2) is built on Qdrant only.
+        sources (Phase 4.5): only chunks from these files, with Chroma's `where`
+        filter (None = every chunk; an empty list = nothing).
         """
-        if len(self) == 0:
+        if len(self) == 0 or sources == []:
             return []
-        result = self.collection.query(query_embeddings=[q_vec], n_results=k,
+        where = None if sources is None else {"source": {"$in": list(sources)}}
+        result = self.collection.query(query_embeddings=[q_vec], n_results=k, where=where,
                                        include=["documents", "metadatas", "distances"])
         # One question in -> lists of lists; [0] = the answers for our one question.
         return [Hit(text, meta, 1.0 - dist)         # cosine distance -> similarity score
@@ -3241,6 +3318,13 @@ class QdrantStore:
         self.name = collection_name(folder)
         if not self.client.collection_exists(self.name):
             self._create()
+        if os.environ.get("QDRANT_URL"):
+            # Phase 4.5: a payload INDEX on the file name, like a database index:
+            # the server finds a file's chunks without reading every point.
+            # (Local mode has no payload indexes, so only for a server. Creating
+            # an index that exists already does nothing.)
+            self.client.create_payload_index(self.name, "metadata.source",
+                                             field_schema=self.models.PayloadSchemaType.KEYWORD)
 
     def _create(self):
         # Two NAMED vectors per point. COSINE: Qdrant returns the cosine
@@ -3289,9 +3373,19 @@ class QdrantStore:
             self.client.delete(self.name, points_selector=m.FilterSelector(filter=doomed))
         return removed
 
-    def search_vector(self, q_vec, k, query_text=None):
+    def source_filter(self, sources):
+        """Phase 4.5: a Qdrant filter "metadata.source is one of these files" (None = no filter)."""
+        if sources is None:
+            return None
+        m = self.models
+        return m.Filter(must=[m.FieldCondition(key="metadata.source", match=m.MatchAny(any=list(sources)))])
+
+    def search_vector(self, q_vec, k, query_text=None, sources=None):
         """
         The k best points, best first, as Hits (text, metadata, score, keyword_match).
+        sources (Phase 4.5): search only chunks from these files (None = all).
+        The filter runs INSIDE the search (dense, keyword and distinctive-match
+        queries alike), not after it, so we still get k results from those files.
         With the question text (and RAG_SEARCH not "dense"): HYBRID search,
         the dense and keyword lists fused into one order. Otherwise dense only.
 
@@ -3302,21 +3396,24 @@ class QdrantStore:
         be sorted.
         """
         m = self.models
+        if sources == []:
+            return []
+        where = self.source_filter(sources)
         if query_text is None or search_mode() == "dense":
-            hits = self.client.query_points(self.name, query=q_vec.tolist(), using=DENSE,
+            hits = self.client.query_points(self.name, query=q_vec.tolist(), using=DENSE, query_filter=where,
                                             limit=k, with_payload=True).points
             return [Hit(h.payload["text"], h.payload["metadata"], h.score) for h in hits]
 
         indices, values = bm25_query_vector(query_text)
-        prefetch = [m.Prefetch(query=q_vec.tolist(), using=DENSE, limit=max(PREFETCH, k))]
+        prefetch = [m.Prefetch(query=q_vec.tolist(), using=DENSE, filter=where, limit=max(PREFETCH, k))]
         if indices:   # a question with only stopwords has no keywords
             prefetch.append(m.Prefetch(query=m.SparseVector(indices=indices, values=values),
-                                       using=KEYWORDS, limit=max(PREFETCH, k)))
+                                       using=KEYWORDS, filter=where, limit=max(PREFETCH, k)))
         fusion = m.Fusion.RRF if fusion_mode() == "rrf" else m.Fusion.DBSF
         hits = self.client.query_points(self.name, prefetch=prefetch,
                                         query=m.FusionQuery(fusion=fusion), limit=k,
                                         with_payload=True, with_vectors=[DENSE]).points
-        distinctive = self._distinctive_keyword_match(indices, values)
+        distinctive = self._distinctive_keyword_match(indices, values, where)
         # Qdrant stores cosine vectors normalized, and q_vec is normalized, so
         # the dot product is the cosine similarity.
         return [Hit(h.payload["text"], h.payload["metadata"],
@@ -3324,7 +3421,7 @@ class QdrantStore:
                     keyword_match=(h.id == distinctive))
                 for h in hits]
 
-    def _distinctive_keyword_match(self, indices, values):
+    def _distinctive_keyword_match(self, indices, values, where=None):
         """
         The id of the best keyword chunk if it is a DISTINCTIVE match (at least
         DISTINCTIVE_RATIO times the second best keyword score), else None.
@@ -3336,7 +3433,7 @@ class QdrantStore:
         if not indices:
             return None
         top = self.client.query_points(self.name, query=self.models.SparseVector(indices=indices, values=values),
-                                       using=KEYWORDS, limit=2, with_payload=False).points
+                                       using=KEYWORDS, query_filter=where, limit=2, with_payload=False).points
         if top and (len(top) == 1 or top[0].score >= DISTINCTIVE_RATIO * top[1].score):
             return top[0].id
         return None
@@ -3628,13 +3725,15 @@ class SearchResult:
     rerank_score: float | None = None   # Phase 4.3: the cross-encoder's score (None if not reranked)
 
 
-def search(store, question, k=3, min_score=0.0):
+def search(store, question, k=3, min_score=0.0, sources=None):
     """
     Return the k most similar chunks to `question`, best first.
     Chunks scoring below `min_score` are dropped, so a question about
     something not in your documents can return fewer than k (or zero) results.
+    sources (Phase 4.5): search only chunks from these files (stored "source"
+    values, from resolve_files); None = all files.
     """
-    if len(store) == 0:
+    if len(store) == 0 or sources == []:
         return []
 
     # 1. Phase 4.4: an LLM adds up to 3 search queries in the words a document
@@ -3653,7 +3752,7 @@ def search(store, question, k=3, min_score=0.0):
     n = max(k, RERANK_CANDIDATES) if reranking else k
     best = {}            # one entry per chunk, even if several queries found it
     for query in queries:
-        hits = store.search_vector(embed_query(query), min(n, len(store)), query_text=query)
+        hits = store.search_vector(embed_query(query), min(n, len(store)), query_text=query, sources=sources)
         for rank, (text, metadata, score, keyword_match) in enumerate(hits):
             key = (text, json.dumps(metadata, sort_keys=True, default=str))
             # 3. Drop weak matches (score = cosine similarity to the query that
@@ -3694,6 +3793,38 @@ def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True,
 # Where inside a file a chunk came from, from biggest to smallest unit.
 # A source can have several: an Excel row is "sheet Moons, row 4".
 LOCATION_KEYS = ("sheet", "section", "slide", "page", "table", "row", "record")
+
+
+def list_files(store):
+    """Phase 4.5: {stored source: file type} for every file in the store,
+    e.g. {'data\\space_report.pdf': 'pdf', 'data\\sun.html': 'html', ...}."""
+    return {m["source"]: m.get("type", "") for m in store.all_metadata()}
+
+
+def resolve_files(files, names):
+    """
+    Phase 4.5: turn what the user typed into stored sources to filter on.
+        'space_report.pdf'  -> that file (by name, any case)
+        'pdf' or '.pdf'     -> every file of that type or extension
+        'image'             -> every file of that type (png, jpg ...)
+    `files` is list_files(store). Returns (sorted sources, names that matched nothing).
+    """
+    chosen, unknown = set(), []
+    for name in names:
+        wanted = name.lower().lstrip(".")
+        found = {s for s, kind in files.items()
+                 if wanted in (Path(s).name.lower(), kind, Path(s).suffix.lower().lstrip("."))}
+        chosen |= found
+        if not found:
+            unknown.append(name)
+    return sorted(chosen), unknown
+
+
+def files_named_in(question, files):
+    """Phase 4.5: files whose full name is written in the question,
+    e.g. 'What does space_report.pdf say about Kepler?' -> ['data\\space_report.pdf']."""
+    q = question.lower()
+    return sorted(s for s in files if Path(s).name.lower() in q)
 
 
 def format_source(metadata):
@@ -3912,10 +4043,15 @@ store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
 Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 20
 (Phase 4.3); $env:RAG_RERANK="off" switches the reranker off.
 $env:RAG_REWRITE="on" lets an LLM add search queries first (Phase 4.4, off by default).
+Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
+/all undoes it; a file name written in the question filters that question.
 """
 
+from pathlib import Path
+
 from rag.generator import generate_answer
-from rag.retriever import format_source, load_or_build_store, search
+from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
+                           resolve_files, search)
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
@@ -3925,9 +4061,10 @@ TOP_K = 4         # how many chunks to give the LLM
 MIN_SCORE = 0.3   # ignore chunks less similar than this (see Step 4)
 
 
-def ask(store, question, k=TOP_K, min_score=MIN_SCORE):
-    """Retrieve, then generate. Returns (answer, results) so callers can show sources."""
-    results = search(store, question, k=k, min_score=min_score)
+def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
+    """Retrieve, then generate. Returns (answer, results) so callers can show sources.
+    sources (Phase 4.5): search only these files (None = all)."""
+    results = search(store, question, k=k, min_score=min_score, sources=sources)
     answer = generate_answer(question, results)
     return answer, results
 
@@ -3938,7 +4075,11 @@ def main():
     search = search_mode() if backend_name() == "qdrant" else "dense"
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
     print(f"Ready: {len(store)} chunks indexed in {backend_name()} ({search} search{extras}). "
-          f"Ask a question (or 'exit').\n")
+          f"Ask a question (or 'exit').")
+    print("Commands: /files (list files), /only <file or type> (search only there), /all (search everything)\n")
+
+    files = list_files(store)   # Phase 4.5: {stored source: type}, for the filters
+    only = None                 # the /only filter: a list of stored sources, or None = all files
 
     while True:
         question = input("You: ").strip()
@@ -3947,8 +4088,37 @@ def main():
         if not question:
             continue
 
+        # Phase 4.5: filter commands.
+        if question.lower() == "/files":
+            for source, kind in sorted(files.items()):
+                print(f"  {Path(source).name:<28} {kind}")
+            print()
+            continue
+        if question.lower() == "/all":
+            only = None
+            print("Searching all files.\n")
+            continue
+        if question.lower().startswith("/only"):
+            names = question.split()[1:]
+            if not names:
+                print("Usage: /only space_report.pdf   or   /only pdf   (several are allowed)\n")
+                continue
+            chosen, unknown = resolve_files(files, names)
+            if unknown:
+                print(f"No file or type matches {unknown or names}. Type /files to see them.\n")
+                continue
+            only = chosen
+            print(f"Searching only in: {', '.join(Path(s).name for s in only)}  (/all to undo)\n")
+            continue
+
+        # A file named in the question ("... in space_report.pdf?") filters this
+        # question only; otherwise the /only filter (if any) applies.
+        sources = files_named_in(question, files) or only
+        if sources:
+            print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
+
         try:
-            answer, results = ask(store, question)
+            answer, results = ask(store, question, sources=sources)
         except Exception as e:  # e.g. no API key, no internet, rate limit hit
             print(f"Error: {e}\n")
             continue
@@ -4182,19 +4352,19 @@ from pathlib import Path
 from rag import query_rewriter
 from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, load_eval_store, validate_eval_set
 from rag.pipeline import MIN_SCORE, TOP_K
-from rag.retriever import format_source, search
+from rag.retriever import format_source, list_files, resolve_files, search
 
 RESULTS_FOLDER = "eval/results"
 
 
-def retrieved_sources(store, question, k=TOP_K, min_score=MIN_SCORE):
+def retrieved_sources(store, question, k=TOP_K, min_score=MIN_SCORE, files=None):
     """
     Search, and return the sources best-first plus the top score.
         ["planets.csv, row 4", "planets.csv, row 5", ...], 0.71
     If two chunks come from the same source (e.g. two chunks of one text file)
     the source is kept once, at its best rank.
     """
-    results = search(store, question, k=k, min_score=min_score)
+    results = search(store, question, k=k, min_score=min_score, sources=files)
     sources = []
     for r in results:
         name = format_source(r.metadata)
@@ -4238,11 +4408,27 @@ def score_question(item, sources):
     }
 
 
-def evaluate_retrieval(store, eval_set, k=TOP_K, min_score=MIN_SCORE):
-    """Run every question through retrieval and score it. One dict per question."""
+def expected_files(item, files):
+    """
+    Phase 4.5: the stored sources of the files a question's answer is in,
+    e.g. "space_report.pdf, section Exoplanets, page 1" -> ["data\\space_report.pdf"].
+    None for out-of-scope questions (nothing to filter on).
+    """
+    names = {s.split(",")[0] for s in item["sources"]}
+    return resolve_files(files, sorted(names))[0] if names else None
+
+
+def evaluate_retrieval(store, eval_set, k=TOP_K, min_score=MIN_SCORE, filter_expected=False):
+    """
+    Run every question through retrieval and score it. One dict per question.
+    filter_expected (Phase 4.5): search each question ONLY in the files its
+    answer is in, as a user would with "/only space_report.pdf".
+    """
+    files = list_files(store) if filter_expected else None
     rows = []
     for item in eval_set:
-        sources, top_score = retrieved_sources(store, item["question"], k, min_score)
+        only = expected_files(item, files) if filter_expected else None
+        sources, top_score = retrieved_sources(store, item["question"], k, min_score, only)
         rows.append({
             "id": item["id"],
             "category": item["category"],
@@ -4324,6 +4510,8 @@ if __name__ == "__main__":
     parser.add_argument("--k", type=int, default=TOP_K, help=f"chunks to retrieve (default {TOP_K})")
     parser.add_argument("--min-score", type=float, default=MIN_SCORE, help=f"default {MIN_SCORE}")
     parser.add_argument("--save", metavar="NAME", help=f"also save results to {RESULTS_FOLDER}/NAME.json")
+    parser.add_argument("--filter-expected", action="store_true",
+                        help="Phase 4.5: search each question only in the files its answer is in")
     args = parser.parse_args()
 
     store = load_eval_store()   # fixed documents only (eval/documents.txt)
@@ -4336,7 +4524,8 @@ if __name__ == "__main__":
             print("  -", p)
         raise SystemExit(1)
 
-    rows = evaluate_retrieval(store, eval_set, k=args.k, min_score=args.min_score)
+    rows = evaluate_retrieval(store, eval_set, k=args.k, min_score=args.min_score,
+                              filter_expected=args.filter_expected)
     summary = summarize(rows)
     print_report(rows, summary, args.k, args.min_score)
     if query_rewriter.failures:
@@ -4348,7 +4537,8 @@ if __name__ == "__main__":
     # How the overall hit rate changes with k: is the answer just below the cut-off?
     print("\nHit rate / MRR at different k:")
     for k in range(1, 6):
-        s = summarize(evaluate_retrieval(store, eval_set, k=k, min_score=args.min_score))["overall"]
+        s = summarize(evaluate_retrieval(store, eval_set, k=k, min_score=args.min_score,
+                                         filter_expected=args.filter_expected))["overall"]
         print(f"  k={k}  hit rate {s['hit_rate']:.0%}  MRR {s['mrr']:.2f}")
 
     if args.save:
