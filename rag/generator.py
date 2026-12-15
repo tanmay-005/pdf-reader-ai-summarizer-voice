@@ -20,6 +20,7 @@ or a local model later, only generate_answer() changes.
 """
 
 import os
+import re
 import sys
 
 from dotenv import load_dotenv
@@ -174,6 +175,38 @@ def generate_answer(question, results, model=None, temperature=0.2):
         ),
     )
     return (response.text or "").strip()
+
+
+# Phase 6.1: which sources did the answer actually use?
+# The prompt makes the LLM cite every fact as [1], [2][3] ... so the citations
+# tell us which of the retrieved chunks were used. Also accepts [1, 3] and [1-3].
+CITATION = re.compile(r"\[(\d+(?:\s*[,\u2013-]\s*\d+)*)\]")
+
+
+def cited_numbers(answer):
+    """'Mars has 2 moons [1][3]. Jupiter has 95 [2-4].' -> [1, 2, 3, 4]"""
+    numbers = set()
+    for group in CITATION.findall(answer):
+        for part in re.split(r"\s*,\s*", group):
+            ends = [int(x) for x in re.split(r"\s*[\u2013-]\s*", part)]
+            numbers.update(range(ends[0], ends[-1] + 1) if len(ends) == 2 else ends)
+    return sorted(numbers)
+
+
+def split_citations(answer, results):
+    """
+    Phase 6.1: sort the retrieved sources by whether the answer cites them.
+    Returns (cited, not_cited, invalid):
+      cited      [(n, result), ...] the sources the answer used, original numbers kept
+      not_cited  [(n, result), ...] retrieved but not used
+      invalid    [n, ...] numbers the answer cites that do not exist (a warning sign)
+    """
+    numbers = cited_numbers(answer)
+    numbered = list(enumerate(results, start=1))
+    cited = [(n, r) for n, r in numbered if n in numbers]
+    not_cited = [(n, r) for n, r in numbered if n not in numbers]
+    invalid = [n for n in numbers if not 1 <= n <= len(results)]
+    return cited, not_cited, invalid
 
 
 def list_models():

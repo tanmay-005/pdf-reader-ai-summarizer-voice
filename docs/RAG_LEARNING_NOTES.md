@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-15. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Next is Phase 3 (smarter chunking).
+**Last updated:** 2026-12-15. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Next is Phase 6.2 (conversation memory).
 
 ---
 
@@ -48,12 +48,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 24. Phase 4.6b: Labelled general knowledge when the documents have no answer
 25. Phase 5.1: Asking the tables with SQL (text-to-SQL)
 26. Phase 5.2: Routing (search or tables?)
-27. Problems we hit and how we fixed them
-28. Concept questions I asked
-29. How to run everything
-30. Commit history
-31. Roadmap (what's next)
-32. Appendix: full source code
+27. Phase 6.1: Show only the sources the answer cites
+28. Problems we hit and how we fixed them
+29. Concept questions I asked
+30. How to run everything
+31. Commit history
+32. Roadmap (what's next)
+33. Appendix: full source code
 
 ---
 
@@ -1745,7 +1746,56 @@ The router call takes **1 to 5.5 s** (about 2.5 s typical) on the free tier, bef
 
 ---
 
-## 27. Problems we hit and how we fixed them
+## 27. Phase 6.1: Show only the sources the answer cites
+
+**Files:** `rag/generator.py` (`cited_numbers`, `split_citations`), `rag/pipeline.py` (`print_sources`, used by search, table and `/table` answers), `rag/eval_citations.py` (new). Results: `eval/results/phase6_1_citations.json`.
+
+(Roadmap order was 5 → 3 → 6; Phase 3, smarter chunking, is skipped for now and done later.)
+
+### The problem
+The app listed **every** retrieved chunk under "Sources:", usually 4, although the answer used only one. The user cannot tell which source supports the answer, and unrelated sources make the answer look less trustworthy.
+
+### The idea
+The prompt (Step 5) already makes the LLM cite every fact as `[1]`, `[2][3]`. So the citations in the answer tell us which chunks were used. Parse them, and list only those:
+```
+AI: Mars has 2 moons [1].
+
+Sources:
+  [1] planets.csv, row 4  (score ..., rerank ...)
+  (3 more searched, not used: [2], [3], [4])
+```
+- **Original numbers are kept**, so `[1]` in the answer is `[1]` in the list (renumbering would break the link to the answer text).
+- Accepted forms: `[1]`, `[1][3]`, `[1, 3]`, `[1-3]`, `[1–3]`.
+- A "not found" answer used nothing: the list says **"Searched (no answer in these):"** as before.
+- An answer with **no citations**: all sources, with a warning (the answer may not be grounded).
+- A citation with **no source** (`[7]` of 4): a warning (a sign of a made-up reference).
+
+### Results (54 questions, search path, `gemini-3.5-flash-lite`)
+
+| Measure | Result |
+|---|---|
+| Sources shown per answer | **3.74 → 1.15** |
+| Answers citing a correct source (answer key) | **51/51** |
+| Answer-key sources retrieved but no longer shown | **0** |
+| Extra citations, invalid citations, answers without citations | **0, 0, 0** |
+
+Only q10 (planets.csv + solar_system.txt), q18 (two missions) and q23 (two telescopes) cite 2 sources, and all of them are in the answer key. The 3 refusals (q17, q19, q20) still list what was searched.
+
+### Limits
+- A number in brackets that is not a citation, such as `[2045]`, is read as a citation (it would only cause an "invalid" warning).
+- The list is only as good as the citations: if the model cites the wrong chunk, the wrong source is shown. The evaluation found no such case, but only on 54 questions.
+- The answer key lists the main source only, so "extra citations = 0" is measured against a short list.
+
+### Ideas to remember
+1. **Show the user what the answer used, not what the search found.**
+2. **Citations are data**: when the prompt asks for `[n]`, code can parse them and check them.
+3. **Keep the numbers stable** between the answer and the list.
+4. **A citation that points nowhere is a warning sign** of a made-up reference.
+5. **Measure what the user loses**: 0 correct sources hidden.
+
+---
+
+## 28. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1799,6 +1849,7 @@ The router call takes **1 to 5.5 s** (about 2.5 s typical) on the free tier, bef
 | "How many moons does the Sun have?" → "I couldn't find the answer" | Strict rule: every fact must come from the documents, and none says it | Phase 4.6b: after the not-found line, a short answer labelled "From general knowledge (not from your documents):" |
 | First general-knowledge version said the current US president is "Joe Biden" (out of date), and added nothing for the Sun | Rules in words only; the lite model ignored "skip office holders" and read "counts change" too widely | Examples of both kinds in the rules (few-shot) and the reason ("your knowledge has a cut-off date"): 12/12 correct |
 | In the app, "Who is the current Prime Minister of India?" was still answered | The model does not always obey the prompt; and answering current questions is general-chatbot work, outside the goal | Phase 4.6b set OFF by default; after deployment: subject check + time-word check in code |
+| "Sources:" listed 4 chunks although the answer used 1 | The app printed every retrieved chunk | Phase 6.1: parse the [n] citations and list only those; the others are counted ("3 more searched, not used") |
 | The router sent "What kind of planets are Uranus and Neptune?" to the tables; no rows, so "not found" | Uranus is in `solar_system.txt`, not in `planets.csv`; the router cannot see which rows exist | If a table query returns no rows, search instead |
 | "Which planets have a rocky surface?" went to the tables and got "not found" | The table says "terrestrial", not "rocky"; the answer step cannot connect them | If the table answer is "not found", search instead |
 | Table questions: search answered "4 probes go to Io" (6) and "Probe-39 is the heaviest" (Probe-31), with citations | Search returns the 4 most similar rows; it cannot count or compare all 40 | Phase 5.1 text-to-SQL: 13/13 |
@@ -1809,7 +1860,7 @@ The router call takes **1 to 5.5 s** (about 2.5 s typical) on the free tier, bef
 
 ---
 
-## 28. Concept questions I asked
+## 29. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1835,7 +1886,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 29. How to run everything (PowerShell, from the project folder)
+## 30. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1879,12 +1930,13 @@ python -m rag.eval_tables --compare        # Phase 5.1: 13 table questions, SQL 
 # In the app (Phase 5.1): /table Which probe is the heaviest?
 python -m rag.eval_routing                # Phase 5.2: 67 routing decisions (1 Gemini call each)
 python -m rag.eval_tables --routed        # Phase 5.2: table questions through the router
+python -m rag.eval_citations              # Phase 6.1: are the cited sources the right ones? (1 Gemini call each)
 $env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 ```
 
 ---
 
-## 30. Commit history (RAG part)
+## 31. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1912,14 +1964,15 @@ $env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 | `c2f3566` | Allow a question after a command and cancel slow answers with Ctrl+C |
 | `0ba9abe` | Compare BGE embedding models and add optional labelled general knowledge |
 | `2f0f93c` | Answer table questions with read-only SQL over CSV and Excel files |
+| `2919890` | Route each question to the tables or to search automatically |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 31. Roadmap (what's next)
+## 32. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. Next up: **Phase 3** (smarter chunking).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only). Phase 3 skipped for now (do later). Next up: **Phase 6.2** (conversation memory).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -1957,7 +2010,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 - 5.2 ✅ Routing: one Gemini call decides tables or search and writes the SQL; falls back to search on failure, no rows or "not found". Routing 46/50; table questions 13/13 through the router; +~2.5 s per text question
 
 **Phase 6: Better answers.**
-- 6.1 Show only the sources actually cited
+- 6.1 ✅ Show only the sources actually cited: parse [n] in the answer; 3.74 → 1.15 sources per answer, 51/51 cite a correct source, 0 hidden; warnings for no citations or a citation with no source
 - 6.2 Conversation memory for follow-up questions
 - 6.3 Streaming answers word by word
 - 6.4 Guardrails, including prompt injection hidden in documents
@@ -1974,7 +2027,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 32. Appendix: full source code
+## 33. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -4220,6 +4273,7 @@ or a local model later, only generate_answer() changes.
 """
 
 import os
+import re
 import sys
 
 from dotenv import load_dotenv
@@ -4374,6 +4428,38 @@ def generate_answer(question, results, model=None, temperature=0.2):
         ),
     )
     return (response.text or "").strip()
+
+
+# Phase 6.1: which sources did the answer actually use?
+# The prompt makes the LLM cite every fact as [1], [2][3] ... so the citations
+# tell us which of the retrieved chunks were used. Also accepts [1, 3] and [1-3].
+CITATION = re.compile(r"\[(\d+(?:\s*[,\u2013-]\s*\d+)*)\]")
+
+
+def cited_numbers(answer):
+    """'Mars has 2 moons [1][3]. Jupiter has 95 [2-4].' -> [1, 2, 3, 4]"""
+    numbers = set()
+    for group in CITATION.findall(answer):
+        for part in re.split(r"\s*,\s*", group):
+            ends = [int(x) for x in re.split(r"\s*[\u2013-]\s*", part)]
+            numbers.update(range(ends[0], ends[-1] + 1) if len(ends) == 2 else ends)
+    return sorted(numbers)
+
+
+def split_citations(answer, results):
+    """
+    Phase 6.1: sort the retrieved sources by whether the answer cites them.
+    Returns (cited, not_cited, invalid):
+      cited      [(n, result), ...] the sources the answer used, original numbers kept
+      not_cited  [(n, result), ...] retrieved but not used
+      invalid    [n, ...] numbers the answer cites that do not exist (a warning sign)
+    """
+    numbers = cited_numbers(answer)
+    numbered = list(enumerate(results, start=1))
+    cited = [(n, r) for n, r in numbered if n in numbers]
+    not_cited = [(n, r) for n, r in numbered if n not in numbers]
+    invalid = [n for n in numbers if not 1 <= n <= len(results)]
+    return cited, not_cited, invalid
 
 
 def list_models():
@@ -4850,7 +4936,7 @@ import sqlite3
 from pathlib import Path
 
 from rag.embeddings import MODEL, embed_model_key
-from rag.generator import NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer
+from rag.generator import NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations
 from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
@@ -4944,6 +5030,43 @@ def run_command(line, files, only):
     return only, "", f"Unknown command '{command}'. {HELP}"
 
 
+def print_sources(answer, results, show_scores=True):
+    """
+    Phase 6.1: list only the sources the answer cites, with their original
+    numbers, so [2] in the answer is [2] in the list. The others are counted.
+      - a "not found" answer used nothing: list what was searched instead
+      - an answer that cites nothing: list everything, with a warning
+      - a citation with no source (e.g. [7] of 4): a warning
+    """
+    if not results:
+        return
+    def line(n, r):
+        score = ""
+        if show_scores:
+            rerank = f", rerank {r.rerank_score:.2f}" if r.rerank_score is not None else ""
+            score = f"  (score {r.score:.2f}{rerank})"
+        return f"  [{n}] {format_source(r.metadata)}{score}"
+
+    numbered = list(enumerate(results, start=1))
+    if NOT_FOUND_ANSWER in answer:
+        print("Searched (no answer in these):")
+        print("\n".join(line(n, r) for n, r in numbered))
+        return
+    cited, not_cited, invalid = split_citations(answer, results)
+    if not cited:
+        print("Sources (warning: the answer cites none of them):")
+        print("\n".join(line(n, r) for n, r in numbered))
+    else:
+        print("Sources:")
+        print("\n".join(line(n, r) for n, r in cited))
+        if not_cited:
+            print(f"  ({len(not_cited)} more searched, not used: "
+                  f"{', '.join(f'[{n}]' for n, _ in not_cited)})")
+    if invalid:
+        print(f"  Warning: the answer cites {', '.join(f'[{n}]' for n in invalid)}, "
+              f"but there are only {len(results)} sources.")
+
+
 def ask_table_question(tables, question):
     """Phase 5.1: answer with a SQL query over the tables, and show the query."""
     if not question:
@@ -4960,10 +5083,7 @@ def ask_table_question(tables, question):
         return
     print(f"\nSQL: {sql or '(the tables cannot answer this)'}")
     print(f"\nAI: {answer}\n")
-    if results:
-        print("Sources:")
-        for n, r in enumerate(results, start=1):
-            print(f"  [{n}] {format_source(r.metadata)}")
+    print_sources(answer, results, show_scores=False)
     print()
 
 
@@ -5023,21 +5143,13 @@ def main():
         if route == "table":    # Phase 5.2: the router chose the tables
             print(f"\n(answered from the tables) SQL: {sql}")
             print(f"\nAI: {answer}\n")
-            if results:
-                print("Sources:")
-                for n, r in enumerate(results, start=1):
-                    print(f"  [{n}] {format_source(r.metadata)}")
+            print_sources(answer, results, show_scores=False)
             print()
             continue
         if rewrite_enabled():   # already cached by search(), so no extra LLM call
             print(f"\nSearch queries: {[question] + rewrite_query(question)}")
         print(f"\nAI: {answer}\n")
-        if results:
-            # Phase 4.6b: after a not-found reply, the chunks were searched but not used.
-            print("Searched (no answer in these):" if NOT_FOUND_ANSWER in answer else "Sources:")
-            for n, r in enumerate(results, start=1):
-                rerank = f", rerank {r.rerank_score:.2f}" if r.rerank_score is not None else ""
-                print(f"  [{n}] {format_source(r.metadata)}  (score {r.score:.2f}{rerank})")
+        print_sources(answer, results)    # Phase 6.1: only the cited sources
         print()
 
 
@@ -5976,6 +6088,103 @@ def main():
           f"(table questions sent to tables {summary['table_found']}/{summary['table_expected']}, "
           f"text questions kept on search {summary['search_kept']}/{summary['search_expected']}; "
           f"'either' sent to tables {summary['either_to_table']}/{summary['either_total']})")
+    if args.save:
+        path = Path("eval/results") / f"{args.save}.json"
+        path.write_text(json.dumps({"summary": summary, "questions": rows}, indent=2, ensure_ascii=False),
+                        encoding="utf-8")
+        print(f"Saved to {path}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### `rag/eval_citations.py`
+
+```python
+"""
+PHASE 6.1: EVALUATE CITATIONS
+=============================
+
+The app now lists only the sources the answer cites. Is that list right?
+For every question of eval/sample_questions.json (search path, one Gemini
+call each), compare the cited sources with the answer key:
+
+  shown before   sources listed before Phase 6.1 (all retrieved, usually 4)
+  shown now      sources listed now (only the cited ones)
+  cited correct  the answer cites at least one source from the answer key
+  dropped        an answer-key source was retrieved but NOT cited (the
+                 user no longer sees it in the list)
+  extra          cited sources that are not in the answer key. Not always
+                 wrong: the key lists the main source only (a lower bound)
+  invalid        citations with no source, e.g. [7] of 4
+  no citations   answers (not refusals) that cite nothing
+
+    python -m rag.eval_citations
+    python -m rag.eval_citations --save NAME     # eval/results/NAME.json
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+from rag.eval_answers import is_refusal
+from rag.eval_tables import with_retry
+from rag.evaluation import load_eval_set, load_eval_store
+from rag.generator import split_citations
+from rag.pipeline import ask
+from rag.retriever import format_source
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--save", help="save to eval/results/NAME.json")
+    args = parser.parse_args()
+
+    store = load_eval_store()
+    rows = []
+    for item in load_eval_set():
+        reply = with_retry(ask, store, item["question"])
+        if isinstance(reply, str):                      # Gemini failed 3 times
+            print(f"{item['id']} ERROR {reply}")
+            continue
+        answer, results = reply
+        refused = is_refusal(answer)
+        cited, not_cited, invalid = split_citations(answer, results)
+        cited_sources = [format_source(r.metadata) for _, r in cited]
+        retrieved = [format_source(r.metadata) for r in results]
+        expected = item["sources"]
+        row = {"id": item["id"], "question": item["question"], "answer": answer,
+               "refused": refused, "retrieved": retrieved, "cited": cited_sources,
+               "invalid": invalid, "shown_before": len(results),
+               "shown_now": len(results) if refused or not cited else len(cited)}
+        if expected and not refused:
+            row["cited_correct"] = any(s in expected for s in cited_sources)
+            row["dropped"] = [s for s in expected if s in retrieved and s not in cited_sources]
+            row["extra"] = [s for s in cited_sources if s not in expected]
+        rows.append(row)
+        flag = "" if row.get("cited_correct", True) else "  <- WRONG CITATION"
+        print(f"{item['id']} shown {row['shown_before']} -> {row['shown_now']}  cited {cited_sources}"
+              f"{'  invalid ' + str(invalid) if invalid else ''}{flag}")
+
+    answered = [r for r in rows if "cited_correct" in r]
+    summary = {
+        "questions": len(rows),
+        "avg_shown_before": round(sum(r["shown_before"] for r in rows) / len(rows), 2),
+        "avg_shown_now": round(sum(r["shown_now"] for r in rows) / len(rows), 2),
+        "answered_with_key": len(answered),
+        "cited_correct": sum(r["cited_correct"] for r in answered),
+        "answers_with_dropped_key_source": sum(bool(r["dropped"]) for r in answered),
+        "answers_with_extra_citations": sum(bool(r["extra"]) for r in answered),
+        "invalid_citations": sum(len(r["invalid"]) for r in rows),
+        "answers_without_citations": sum(not r["refused"] and not r["cited"] for r in rows),
+    }
+    print(f"\nSources shown per answer: {summary['avg_shown_before']} before -> {summary['avg_shown_now']} now")
+    print(f"Answers citing a correct source: {summary['cited_correct']}/{summary['answered_with_key']}")
+    print(f"Answers that dropped an answer-key source: {summary['answers_with_dropped_key_source']}; "
+          f"with extra citations: {summary['answers_with_extra_citations']}; "
+          f"invalid citations: {summary['invalid_citations']}; "
+          f"answers without citations: {summary['answers_without_citations']}")
     if args.save:
         path = Path("eval/results") / f"{args.save}.json"
         path.write_text(json.dumps({"summary": summary, "questions": rows}, indent=2, ensure_ascii=False),

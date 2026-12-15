@@ -1,0 +1,1122 @@
+{
+  "summary": {
+    "questions": 54,
+    "avg_shown_before": 3.74,
+    "avg_shown_now": 1.15,
+    "answered_with_key": 51,
+    "cited_correct": 51,
+    "answers_with_dropped_key_source": 0,
+    "answers_with_extra_citations": 0,
+    "invalid_citations": 0,
+    "answers_without_citations": 0
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "question": "How old is the Solar System?",
+      "answer": "The Solar System is about 4.6 billion years old [1].",
+      "refused": false,
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "sun.html",
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "cited": [
+        "solar_system.txt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q02",
+      "question": "Why is Venus so hot?",
+      "answer": "Venus is the hottest planet because its thick carbon dioxide atmosphere traps heat [1].",
+      "refused": false,
+      "retrieved": [
+        "solar_system.txt",
+        "sun.html",
+        "planets.csv, row 2",
+        "space_report.pdf, section Exoplanets, page 1"
+      ],
+      "cited": [
+        "solar_system.txt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q03",
+      "question": "What is the largest volcano in the Solar System?",
+      "answer": "The largest volcano in the Solar System is Olympus Mons on Mars [1].",
+      "refused": false,
+      "retrieved": [
+        "solar_system.txt",
+        "space_data.xlsx, sheet Moons, row 5",
+        "space_data.xlsx, sheet Moons, row 3",
+        "asteroid_belt.png, section Asteroid Belt"
+      ],
+      "cited": [
+        "solar_system.txt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q04",
+      "question": "How tall is Olympus Mons compared to Mount Everest?",
+      "answer": "Olympus Mons is about three times the height of Mount Everest [1].",
+      "refused": false,
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_data.xlsx, sheet Moons, row 3",
+        "space_data.xlsx, sheet Moons, row 2"
+      ],
+      "cited": [
+        "solar_system.txt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q05",
+      "question": "What kind of planets are Uranus and Neptune?",
+      "answer": "Uranus and Neptune are ice giants [1].",
+      "refused": false,
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_data.xlsx, sheet Moons, row 4"
+      ],
+      "cited": [
+        "solar_system.txt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q06",
+      "question": "Where is most of the Solar System's mass?",
+      "answer": "Most of the Solar System's mass is in the Sun, and most of the remaining mass is in Jupiter [1].",
+      "refused": false,
+      "retrieved": [
+        "solar_system.txt",
+        "sun.html",
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_data.xlsx, sheet Moons, row 5"
+      ],
+      "cited": [
+        "solar_system.txt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q07",
+      "question": "How many moons does Mars have?",
+      "answer": "Mars has 2 moons [1].",
+      "refused": false,
+      "retrieved": [
+        "planets.csv, row 4",
+        "planets.csv, row 3",
+        "planets.csv, row 2",
+        "planets.csv, row 5"
+      ],
+      "cited": [
+        "planets.csv, row 4"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q08",
+      "question": "How far is Jupiter from the Sun?",
+      "answer": "Jupiter is 778.5 million km from the Sun [1].",
+      "refused": false,
+      "retrieved": [
+        "planets.csv, row 5",
+        "asteroid_belt.png, section Asteroid Belt",
+        "solar_system.txt",
+        "planets.csv, row 4"
+      ],
+      "cited": [
+        "planets.csv, row 5"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q09",
+      "question": "Does Mercury have any moons?",
+      "answer": "No, Mercury has 0 moons [1].",
+      "refused": false,
+      "retrieved": [
+        "planets.csv, row 1",
+        "solar_system.txt",
+        "planets.csv, row 4",
+        "planets.csv, row 3"
+      ],
+      "cited": [
+        "planets.csv, row 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q10",
+      "question": "What type of planet is Jupiter?",
+      "answer": "Jupiter is a gas giant [1][2].",
+      "refused": false,
+      "retrieved": [
+        "planets.csv, row 5",
+        "solar_system.txt",
+        "space_data.xlsx, sheet Moons, row 4",
+        "space_data.xlsx, sheet Moons, row 5"
+      ],
+      "cited": [
+        "planets.csv, row 5",
+        "solar_system.txt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 2,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q11",
+      "question": "When was Voyager 1 launched?",
+      "answer": "Voyager 1 was launched in 1977 [1].",
+      "refused": false,
+      "retrieved": [
+        "missions.json, record 1",
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, section Hubble Space Telescope",
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "cited": [
+        "missions.json, record 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q12",
+      "question": "What did India send to the Moon?",
+      "answer": "India (ISRO) sent Chandrayaan-3 to the Moon in 2023 [2].",
+      "refused": false,
+      "retrieved": [
+        "space_report.pdf, section Rocket Comparison, page 2",
+        "missions.json, record 2",
+        "space_data.xlsx, sheet Moons, row 2",
+        "planets.csv, row 3"
+      ],
+      "cited": [
+        "missions.json, record 2"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q13",
+      "question": "Which spacecraft has left the Solar System?",
+      "answer": "Voyager 1 has left the Solar System, as its status is active, in interstellar space [2].",
+      "refused": false,
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "missions.json, record 1",
+        "telescopes.docx, section James Webb Space Telescope",
+        "missions.json, record 3"
+      ],
+      "cited": [
+        "missions.json, record 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q14",
+      "question": "Which probe is currently circling Jupiter?",
+      "answer": "Juno is orbiting Jupiter [1].",
+      "refused": false,
+      "retrieved": [
+        "missions.json, record 3",
+        "missions.json, record 1",
+        "asteroid_belt.png, section Asteroid Belt",
+        "probe_catalog.csv, row 11"
+      ],
+      "cited": [
+        "missions.json, record 3"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q15",
+      "question": "Which planets have a rocky surface?",
+      "answer": "The four inner planets—Mercury, Venus, Earth, and Mars—are rocky terrestrial planets [1].",
+      "refused": false,
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_data.xlsx, sheet Moons, row 6"
+      ],
+      "cited": [
+        "solar_system.txt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q16",
+      "question": "Which planet has the most moons?",
+      "answer": "Based on the provided documents, Jupiter has the most moons (95) [3].",
+      "refused": false,
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 5",
+        "planets.csv, row 4",
+        "planets.csv, row 5",
+        "planets.csv, row 2"
+      ],
+      "cited": [
+        "planets.csv, row 5"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q17",
+      "question": "Which planet is closest to the Sun?",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "refused": true,
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "planets.csv, row 4",
+        "sun.html"
+      ],
+      "cited": [],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 4
+    },
+    {
+      "id": "q18",
+      "question": "Which NASA missions went to Jupiter?",
+      "answer": "Based on the provided documents, the NASA missions that went to Jupiter are:\n\n* **Juno** [1]\n* **Voyager 1** [2]",
+      "refused": false,
+      "retrieved": [
+        "missions.json, record 3",
+        "missions.json, record 1",
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "space_report.pdf, section Rocket Comparison, page 2"
+      ],
+      "cited": [
+        "missions.json, record 3",
+        "missions.json, record 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 2,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q19",
+      "question": "What is the capital of France?",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "refused": true,
+      "retrieved": [],
+      "cited": [],
+      "invalid": [],
+      "shown_before": 0,
+      "shown_now": 0
+    },
+    {
+      "id": "q20",
+      "question": "Who was the first person to walk on the Moon?",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "refused": true,
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 2",
+        "space_report.pdf, section Rocket Comparison, page 2",
+        "planets.csv, row 3",
+        "missions.json, record 2"
+      ],
+      "cited": [],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 4
+    },
+    {
+      "id": "q21",
+      "question": "When was the James Webb Space Telescope launched?",
+      "answer": "The James Webb Space Telescope was launched on 25 December 2021 [1].",
+      "refused": false,
+      "retrieved": [
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, section Hubble Space Telescope",
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "telescopes.docx, table 1, row 2"
+      ],
+      "cited": [
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q22",
+      "question": "How wide is Hubble's mirror?",
+      "answer": "Hubble's mirror diameter is 2.4 meters [1].",
+      "refused": false,
+      "retrieved": [
+        "telescopes.docx, table 1, row 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, table 1, row 2",
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "cited": [
+        "telescopes.docx, table 1, row 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q23",
+      "question": "Which telescope has the bigger mirror, Hubble or James Webb?",
+      "answer": "The James Webb telescope has the bigger mirror (6.5 meters compared to Hubble's 2.4 meters) [1][3].",
+      "refused": false,
+      "retrieved": [
+        "telescopes.docx, table 1, row 2",
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, table 1, row 1",
+        "telescopes.docx, section Hubble Space Telescope"
+      ],
+      "cited": [
+        "telescopes.docx, table 1, row 2",
+        "telescopes.docx, table 1, row 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 2,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q24",
+      "question": "What is the diameter of Titan?",
+      "answer": "The diameter of Titan is 5150 km [1].",
+      "refused": false,
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 6",
+        "probe_catalog.csv, row 6",
+        "probe_catalog.csv, row 18",
+        "probe_catalog.csv, row 23"
+      ],
+      "cited": [
+        "space_data.xlsx, sheet Moons, row 6"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q25",
+      "question": "Which moon may have liquid water hidden beneath its surface?",
+      "answer": "Europa may have an ocean of liquid water under its icy crust [1].",
+      "refused": false,
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 4",
+        "planets.csv, row 1",
+        "planets.csv, row 2",
+        "space_data.xlsx, sheet Moons, row 6"
+      ],
+      "cited": [
+        "space_data.xlsx, sheet Moons, row 4"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q26",
+      "question": "In which year was ISRO founded?",
+      "answer": "ISRO was founded in 1969 [1].",
+      "refused": false,
+      "retrieved": [
+        "space_data.xlsx, sheet Agencies, row 3",
+        "space_report.pdf, page 2, table 1, row 3",
+        "missions.json, record 2"
+      ],
+      "cited": [
+        "space_data.xlsx, sheet Agencies, row 3"
+      ],
+      "invalid": [],
+      "shown_before": 3,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q27",
+      "question": "Where did the Perseverance rover land?",
+      "answer": "The Perseverance rover landed in Jezero Crater [1].",
+      "refused": false,
+      "retrieved": [
+        "mars_rovers.pptx, slide 3",
+        "mars_rovers.pptx, slide 1",
+        "missions.json, record 2",
+        "mars_rovers.pptx, slide 2"
+      ],
+      "cited": [
+        "mars_rovers.pptx, slide 3"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q28",
+      "question": "What was the first aircraft to fly on another planet?",
+      "answer": "The Ingenuity helicopter was the first aircraft to make a powered, controlled flight on another planet [1].",
+      "refused": false,
+      "retrieved": [
+        "mars_rovers.pptx, slide 3",
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_report.pdf, page 2, table 1, row 2",
+        "space_report.pdf, page 2, table 1, row 3"
+      ],
+      "cited": [
+        "mars_rovers.pptx, slide 3"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q29",
+      "question": "How long does sunlight take to reach Earth?",
+      "answer": "Light from the Sun takes about 8 minutes and 20 seconds to reach Earth [1].",
+      "refused": false,
+      "retrieved": [
+        "sun.html",
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "cited": [
+        "sun.html"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q30",
+      "question": "How hot is the core of the Sun?",
+      "answer": "The core of the Sun is around 15 million degrees Celsius [1].",
+      "refused": false,
+      "retrieved": [
+        "sun.html",
+        "solar_system.txt",
+        "planets.csv, row 1",
+        "planets.csv, row 2"
+      ],
+      "cited": [
+        "sun.html"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q31",
+      "question": "How many Earth-sized planets does TRAPPIST-1 have?",
+      "answer": "TRAPPIST-1 has seven Earth-sized planets [1].",
+      "refused": false,
+      "retrieved": [
+        "space_report.pdf, section Exoplanets, page 1",
+        "solar_system.txt",
+        "space_data.xlsx, sheet Moons, row 2",
+        "space_data.xlsx, sheet Moons, row 3"
+      ],
+      "cited": [
+        "space_report.pdf, section Exoplanets, page 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q32",
+      "question": "How many exoplanets did the Kepler telescope discover?",
+      "answer": "The Kepler space telescope discovered more than 2,600 confirmed exoplanets [1].",
+      "refused": false,
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "space_report.pdf, section Exoplanets, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "cited": [
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q33",
+      "question": "How tall is the Saturn V rocket?",
+      "answer": "The Saturn V rocket is 110.6 meters tall [1].",
+      "refused": false,
+      "retrieved": [
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_report.pdf, page 2, table 1, row 2",
+        "space_report.pdf, page 2, table 1, row 4",
+        "space_report.pdf, page 2, table 1, row 3"
+      ],
+      "cited": [
+        "space_report.pdf, page 2, table 1, row 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q34",
+      "question": "When did the PSLV rocket first fly?",
+      "answer": "The PSLV rocket first flew in 1993 [1].",
+      "refused": false,
+      "retrieved": [
+        "space_report.pdf, page 2, table 1, row 3",
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_report.pdf, page 2, table 1, row 4",
+        "space_report.pdf, page 2, table 1, row 2"
+      ],
+      "cited": [
+        "space_report.pdf, page 2, table 1, row 3"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q35",
+      "question": "Why did the Kepler telescope stop working?",
+      "answer": "The Kepler telescope stopped working and was retired because it ran out of fuel [1].",
+      "refused": false,
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "telescopes.docx, section Space Telescopes",
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, section Hubble Space Telescope"
+      ],
+      "cited": [
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q36",
+      "question": "At what altitude does the International Space Station orbit?",
+      "answer": "The International Space Station orbits Earth at an altitude of about 400 kilometres [1].",
+      "refused": false,
+      "retrieved": [
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_report.pdf, page 2, table 1, row 2"
+      ],
+      "cited": [
+        "iss_factsheet.pdf, section International Space Station, page 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q37",
+      "question": "How many times a day do the astronauts on the ISS see the Sun come up?",
+      "answer": "Astronauts on the ISS see around 16 sunrises every day [1].",
+      "refused": false,
+      "retrieved": [
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "iss_factsheet.pdf, section LifeonBoard, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "sun.html"
+      ],
+      "cited": [
+        "iss_factsheet.pdf, section International Space Station, page 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q38",
+      "question": "Since when have astronauts lived on the ISS without a break?",
+      "answer": "Astronauts have lived on board without a break since November 2000 [1].",
+      "refused": false,
+      "retrieved": [
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "iss_factsheet.pdf, section LifeonBoard, page 1"
+      ],
+      "cited": [
+        "iss_factsheet.pdf, section International Space Station, page 1"
+      ],
+      "invalid": [],
+      "shown_before": 2,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q39",
+      "question": "How big is Ceres?",
+      "answer": "Ceres is about 940 kilometres across [4].",
+      "refused": false,
+      "retrieved": [
+        "probe_catalog.csv, row 33",
+        "probe_catalog.csv, row 36",
+        "probe_catalog.csv, row 31",
+        "asteroid_belt.png, section Asteroid Belt"
+      ],
+      "cited": [
+        "asteroid_belt.png, section Asteroid Belt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q40",
+      "question": "Where in the Solar System is the asteroid belt found?",
+      "answer": "The asteroid belt is found between the orbits of Mars and Jupiter [1].",
+      "refused": false,
+      "retrieved": [
+        "asteroid_belt.png, section Asteroid Belt",
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "cited": [
+        "asteroid_belt.png, section Asteroid Belt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q41",
+      "question": "Which world is Probe-33 going to study?",
+      "answer": "Probe-33 is going to study Ceres [1].",
+      "refused": false,
+      "retrieved": [
+        "probe_catalog.csv, row 33",
+        "probe_catalog.csv, row 30",
+        "probe_catalog.csv, row 39",
+        "probe_catalog.csv, row 23"
+      ],
+      "cited": [
+        "probe_catalog.csv, row 33"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q42",
+      "question": "What is the mass of Probe-17?",
+      "answer": "The mass of Probe-17 is 1,750 kg [1].",
+      "refused": false,
+      "retrieved": [
+        "probe_catalog.csv, row 17",
+        "probe_catalog.csv, row 16",
+        "probe_catalog.csv, row 15",
+        "probe_catalog.csv, row 14"
+      ],
+      "cited": [
+        "probe_catalog.csv, row 17"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q43",
+      "question": "Which instrument does Probe-08 carry?",
+      "answer": "Probe-08 carries the MAG-1828 instrument [1].",
+      "refused": false,
+      "retrieved": [
+        "probe_catalog.csv, row 8",
+        "probe_catalog.csv, row 7",
+        "probe_catalog.csv, row 9",
+        "probe_catalog.csv, row 6"
+      ],
+      "cited": [
+        "probe_catalog.csv, row 8"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q44",
+      "question": "Which probe carries the instrument MAG-3490?",
+      "answer": "Probe-33 carries the instrument MAG-3490 [1].",
+      "refused": false,
+      "retrieved": [
+        "probe_catalog.csv, row 33",
+        "probe_catalog.csv, row 15",
+        "probe_catalog.csv, row 30",
+        "probe_catalog.csv, row 10"
+      ],
+      "cited": [
+        "probe_catalog.csv, row 33"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q45",
+      "question": "In what year will Probe-26 launch?",
+      "answer": "Probe-26 will launch in the year 2045 [1].",
+      "refused": false,
+      "retrieved": [
+        "probe_catalog.csv, row 26",
+        "probe_catalog.csv, row 27",
+        "probe_catalog.csv, row 20",
+        "probe_catalog.csv, row 21"
+      ],
+      "cited": [
+        "probe_catalog.csv, row 26"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q46",
+      "question": "Which probe carries CAM-8986?",
+      "answer": "Probe-03 carries CAM-8986 [1].",
+      "refused": false,
+      "retrieved": [
+        "probe_catalog.csv, row 3",
+        "probe_catalog.csv, row 39",
+        "probe_catalog.csv, row 26",
+        "probe_catalog.csv, row 19"
+      ],
+      "cited": [
+        "probe_catalog.csv, row 3"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q47",
+      "question": "how many moons dose mars hav",
+      "answer": "Mars has 2 moons [1].",
+      "refused": false,
+      "retrieved": [
+        "planets.csv, row 4",
+        "planets.csv, row 3",
+        "planets.csv, row 1",
+        "planets.csv, row 2"
+      ],
+      "cited": [
+        "planets.csv, row 4"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q48",
+      "question": "wy is venus so hott",
+      "answer": "Venus is the hottest planet because its thick carbon dioxide atmosphere traps heat [1].",
+      "refused": false,
+      "retrieved": [
+        "solar_system.txt",
+        "sun.html",
+        "planets.csv, row 2",
+        "space_report.pdf, section Exoplanets, page 1"
+      ],
+      "cited": [
+        "solar_system.txt"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q49",
+      "question": "olympus mons vs everest",
+      "answer": "Olympus Mons on Mars is about three times the height of Mount Everest [1].",
+      "refused": false,
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, page 2, table 1, row 1"
+      ],
+      "cited": [
+        "solar_system.txt"
+      ],
+      "invalid": [],
+      "shown_before": 2,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q50",
+      "question": "that indian moon landing thing, what was it called",
+      "answer": "It was called Chandrayaan-3 [1].",
+      "refused": false,
+      "retrieved": [
+        "missions.json, record 2",
+        "planets.csv, row 3",
+        "space_data.xlsx, sheet Moons, row 2",
+        "planets.csv, row 2"
+      ],
+      "cited": [
+        "missions.json, record 2"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q51",
+      "question": "the telescope that broke cuz no fuel",
+      "answer": "The Kepler space telescope was retired in 2018 after it ran out of fuel [1].",
+      "refused": false,
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, section Space Telescopes"
+      ],
+      "cited": [
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q52",
+      "question": "jwst launch date",
+      "answer": "The James Webb Space Telescope was launched on 25 December 2021 [1].",
+      "refused": false,
+      "retrieved": [
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "cited": [
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "invalid": [],
+      "shown_before": 1,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q53",
+      "question": "how long sunlite take to get here",
+      "answer": "Light from the Sun takes about 8 minutes and 20 seconds to reach Earth [1].",
+      "refused": false,
+      "retrieved": [
+        "sun.html",
+        "iss_factsheet.pdf, section International Space Station, page 1"
+      ],
+      "cited": [
+        "sun.html"
+      ],
+      "invalid": [],
+      "shown_before": 2,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    },
+    {
+      "id": "q54",
+      "question": "the helicopter on mars, which rover brought it",
+      "answer": "The Perseverance rover carried the Ingenuity helicopter [2].",
+      "refused": false,
+      "retrieved": [
+        "mars_rovers.pptx, slide 1",
+        "mars_rovers.pptx, slide 3",
+        "planets.csv, row 4",
+        "mars_rovers.pptx, slide 2"
+      ],
+      "cited": [
+        "mars_rovers.pptx, slide 3"
+      ],
+      "invalid": [],
+      "shown_before": 4,
+      "shown_now": 1,
+      "cited_correct": true,
+      "dropped": [],
+      "extra": []
+    }
+  ]
+}

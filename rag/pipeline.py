@@ -33,7 +33,7 @@ import sqlite3
 from pathlib import Path
 
 from rag.embeddings import MODEL, embed_model_key
-from rag.generator import NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer
+from rag.generator import NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations
 from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
@@ -127,6 +127,43 @@ def run_command(line, files, only):
     return only, "", f"Unknown command '{command}'. {HELP}"
 
 
+def print_sources(answer, results, show_scores=True):
+    """
+    Phase 6.1: list only the sources the answer cites, with their original
+    numbers, so [2] in the answer is [2] in the list. The others are counted.
+      - a "not found" answer used nothing: list what was searched instead
+      - an answer that cites nothing: list everything, with a warning
+      - a citation with no source (e.g. [7] of 4): a warning
+    """
+    if not results:
+        return
+    def line(n, r):
+        score = ""
+        if show_scores:
+            rerank = f", rerank {r.rerank_score:.2f}" if r.rerank_score is not None else ""
+            score = f"  (score {r.score:.2f}{rerank})"
+        return f"  [{n}] {format_source(r.metadata)}{score}"
+
+    numbered = list(enumerate(results, start=1))
+    if NOT_FOUND_ANSWER in answer:
+        print("Searched (no answer in these):")
+        print("\n".join(line(n, r) for n, r in numbered))
+        return
+    cited, not_cited, invalid = split_citations(answer, results)
+    if not cited:
+        print("Sources (warning: the answer cites none of them):")
+        print("\n".join(line(n, r) for n, r in numbered))
+    else:
+        print("Sources:")
+        print("\n".join(line(n, r) for n, r in cited))
+        if not_cited:
+            print(f"  ({len(not_cited)} more searched, not used: "
+                  f"{', '.join(f'[{n}]' for n, _ in not_cited)})")
+    if invalid:
+        print(f"  Warning: the answer cites {', '.join(f'[{n}]' for n in invalid)}, "
+              f"but there are only {len(results)} sources.")
+
+
 def ask_table_question(tables, question):
     """Phase 5.1: answer with a SQL query over the tables, and show the query."""
     if not question:
@@ -143,10 +180,7 @@ def ask_table_question(tables, question):
         return
     print(f"\nSQL: {sql or '(the tables cannot answer this)'}")
     print(f"\nAI: {answer}\n")
-    if results:
-        print("Sources:")
-        for n, r in enumerate(results, start=1):
-            print(f"  [{n}] {format_source(r.metadata)}")
+    print_sources(answer, results, show_scores=False)
     print()
 
 
@@ -206,21 +240,13 @@ def main():
         if route == "table":    # Phase 5.2: the router chose the tables
             print(f"\n(answered from the tables) SQL: {sql}")
             print(f"\nAI: {answer}\n")
-            if results:
-                print("Sources:")
-                for n, r in enumerate(results, start=1):
-                    print(f"  [{n}] {format_source(r.metadata)}")
+            print_sources(answer, results, show_scores=False)
             print()
             continue
         if rewrite_enabled():   # already cached by search(), so no extra LLM call
             print(f"\nSearch queries: {[question] + rewrite_query(question)}")
         print(f"\nAI: {answer}\n")
-        if results:
-            # Phase 4.6b: after a not-found reply, the chunks were searched but not used.
-            print("Searched (no answer in these):" if NOT_FOUND_ANSWER in answer else "Sources:")
-            for n, r in enumerate(results, start=1):
-                rerank = f", rerank {r.rerank_score:.2f}" if r.rerank_score is not None else ""
-                print(f"  [{n}] {format_source(r.metadata)}  (score {r.score:.2f}{rerank})")
+        print_sources(answer, results)    # Phase 6.1: only the cited sources
         print()
 
 
