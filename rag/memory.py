@@ -1,0 +1,115 @@
+"""
+PHASE 6.2: CONVERSATION MEMORY (follow-up questions)
+====================================================
+
+The problem: every question was searched alone. So a follow-up fails:
+
+    You: Which planet is the hottest?        -> Venus [1]
+    You: and how many moons does it have?    -> search for "it"?  ->  not found
+
+The fix, "question condensing": before searching, an LLM reads the last few
+turns and rewrites the new message into ONE standalone question:
+
+    "and how many moons does it have?"  ->  "How many moons does Venus have?"
+
+Then everything else (routing, search, tables, answer) works exactly as
+before, on the standalone question. Why not give the whole chat to the
+answer step instead?
+  - search needs a complete question: "it" finds nothing;
+  - the answer stays grounded in the sources, not in earlier answers;
+  - one small extra call, and the history stays short.
+
+Only the last MAX_TURNS turns are kept (older ones rarely matter, and every
+turn makes the prompt longer). /new forgets everything.
+$env:RAG_MEMORY="off" turns memory off (every question alone, as before).
+"""
+
+import os
+import re
+from collections import deque
+
+from pydantic import BaseModel
+
+MAX_TURNS = 3             # turns of history the condenser sees
+MAX_ANSWER_CHARS = 400    # each earlier answer is cut to this length
+
+CONDENSE_INSTRUCTION = """You rewrite the user's LAST message in a conversation about
+their documents into ONE standalone question that can be understood WITHOUT
+the conversation. It will be used to search the documents.
+
+Rules:
+- Replace words like "it", "its", "they", "that one", "there", "the second
+  one" with the names they refer to in the conversation.
+- Complete short follow-ups: after a question about Hubble's mirror,
+  "and James Webb?" becomes "How big is the James Webb Space Telescope's mirror?".
+- If the last message is a comment or a correction ("the probes are listed in
+  the document"), turn it into the question the user is still asking.
+- If the last message is already standalone or starts a NEW topic, return it
+  UNCHANGED. Do not add old topics to a new question.
+- Keep the user's own words where possible. Never answer the question.
+  Never add facts that are not in the conversation."""
+
+
+class Standalone(BaseModel):
+    question: str
+
+
+def memory_enabled():
+    return os.environ.get("RAG_MEMORY", "on").lower() != "off"
+
+
+class Conversation:
+    """The last few (question, answer) turns. Questions are stored standalone."""
+
+    def __init__(self, max_turns=MAX_TURNS):
+        self.turns = deque(maxlen=max_turns)   # the oldest turn drops out automatically
+
+    def __len__(self):
+        return len(self.turns)
+
+    def add(self, question, answer):
+        answer = re.sub(r"\[\d+(?:\s*[,–-]\s*\d+)*\]", "", answer)   # citations mean nothing here
+        answer = " ".join(answer.split())
+        if len(answer) > MAX_ANSWER_CHARS:
+            answer = answer[:MAX_ANSWER_CHARS] + " ..."
+        self.turns.append((question, answer))
+
+    def clear(self):
+        self.turns.clear()
+
+    def as_text(self):
+        return "\n".join(f"User: {q}\nAssistant: {a}" for q, a in self.turns)
+
+
+failures = 0        # how often condensing failed (the evaluation reports it)
+last_failed = False # did the LAST call fail? (the app then tells the user)
+
+
+def condense(conversation, question, model=None):
+    """
+    The standalone version of `question`, using the conversation so far.
+    No history (first question), memory off, or an error -> the question unchanged.
+    """
+    global failures, last_failed
+    last_failed = False
+    if not memory_enabled() or len(conversation) == 0:
+        return question
+    from google.genai import types
+    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    try:
+        response = get_client().models.generate_content(
+            model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+            contents=f"Conversation:\n{conversation.as_text()}\n\nLast message: {question}",
+            config=types.GenerateContentConfig(
+                system_instruction=CONDENSE_INSTRUCTION,
+                temperature=0.0,
+                response_mime_type="application/json",
+                response_schema=Standalone,
+            ),
+        )
+        standalone = (response.parsed.question if response.parsed else "").strip()
+    except Exception:          # no internet, quota ... : use the question as typed
+        failures += 1
+        last_failed = True
+        return question
+    return standalone or question

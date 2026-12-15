@@ -25,6 +25,8 @@ Phase 5.1: /table <question> answers from the CSV/Excel tables with SQL
 (for counting, comparing, sums and averages that search cannot do).
 Phase 5.2: the app routes by itself: table questions go to SQL, the rest to
 search. $env:RAG_ROUTING="off" always searches.
+Phase 6.2: follow-up questions ("and its moons?") are rewritten into standalone
+questions from the last 3 turns; /new forgets them; $env:RAG_MEMORY="off" turns it off.
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
@@ -39,6 +41,8 @@ from rag.retriever import (files_named_in, format_source, list_files, load_or_bu
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
+from rag import memory
+from rag.memory import Conversation, condense, memory_enabled
 from rag.router import choose_route, routing_enabled
 from rag.table_qa import TableDB, UnsafeQuery, ask_tables, result_to_sources, run_sql
 from rag.vector_store import backend_name
@@ -87,7 +91,8 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
 
 
 HELP = ("Commands: /files (list files), /only <file or type> (search only there), "
-        "/all (search everything), /table <question> (always use the CSV/Excel tables). "
+        "/all (search everything), /table <question> (always use the CSV/Excel tables), "
+        "/new (forget the conversation). "
         "Table questions (count, compare, sum, average) are sent to the tables automatically. A question can follow a command: /only pdf How many moons ...?")
 
 
@@ -165,7 +170,8 @@ def print_sources(answer, results, show_scores=True):
 
 
 def ask_table_question(tables, question):
-    """Phase 5.1: answer with a SQL query over the tables, and show the query."""
+    """Phase 5.1: answer with a SQL query over the tables, and show the query.
+    Returns the answer (None if nothing was asked), for the conversation memory."""
     if not question:
         print(f"Usage: /table Which planet has the most moons?   ({len(tables)} tables: "
               f"{', '.join(tables.sources)})\n")
@@ -182,6 +188,7 @@ def ask_table_question(tables, question):
     print(f"\nAI: {answer}\n")
     print_sources(answer, results, show_scores=False)
     print()
+    return answer
 
 
 def main():
@@ -190,6 +197,7 @@ def main():
     search = search_mode() if backend_name() == "qdrant" else "dense"
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
     extras += " + routing to tables" if routing_enabled() else ""
+    extras += " + conversation memory" if memory_enabled() else ""
     extras += "; general knowledge allowed, labelled" if general_knowledge_enabled() else "; documents only"
     print(f"Ready: {len(store)} chunks indexed in {backend_name()} with {embed_model_key()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
@@ -198,6 +206,7 @@ def main():
     files = list_files(store)   # Phase 4.5: {stored source: type}, for the filters
     tables = TableDB()          # Phase 5.1: every CSV file and Excel sheet as a SQL table
     only = None                 # the /only filter: a list of stored sources, or None = all files
+    conversation = Conversation()   # Phase 6.2: the last few turns, for follow-up questions
 
     while True:
         try:
@@ -210,9 +219,27 @@ def main():
         if not question:
             continue
 
+        # Phase 6.2: /new forgets the conversation (a question can follow).
+        if question.lower() == "/new" or question.lower().startswith("/new "):
+            conversation.clear()
+            print("New conversation: earlier questions are forgotten.\n")
+            question = question[len("/new"):].strip()
+            if not question:
+                continue
+
         # Phase 5.1: /table <question> asks the tables with SQL instead of searching.
         if question.lower().startswith("/table"):
-            ask_table_question(tables, question[len("/table"):].strip())
+            table_question = question[len("/table"):].strip()
+            try:
+                standalone = condense(conversation, table_question) if table_question else ""
+            except KeyboardInterrupt:
+                print("\n(Cancelled. Ask again, or type 'exit'.)\n")
+                continue
+            if standalone != table_question:
+                print(f"(understood as: {standalone})")
+            answer = ask_table_question(tables, standalone)
+            if answer:
+                conversation.add(standalone, answer)
             continue
 
         # Phase 4.5: filter commands. A question can follow the command on the same line.
@@ -222,13 +249,22 @@ def main():
             if not question:
                 continue
 
-        # A file named in the question ("... in space_report.pdf?") filters this
-        # question only; otherwise the /only filter (if any) applies.
-        sources = files_named_in(question, files) or only
-        if sources:
-            print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
-
         try:
+            # Phase 6.2: turn a follow-up ("and its moons?") into a standalone
+            # question using the last few turns. Unchanged for a first question.
+            standalone = condense(conversation, question)
+            if standalone != question:
+                print(f"(understood as: {standalone})")
+            elif memory.last_failed:
+                print("(could not use the conversation for this question: it is searched alone)")
+            question = standalone
+
+            # A file named in the question ("... in space_report.pdf?") filters this
+            # question only; otherwise the /only filter (if any) applies.
+            sources = files_named_in(question, files) or only
+            if sources:
+                print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
+
             answer, results, route, sql = answer_question(store, tables, question, sources=sources)
         except KeyboardInterrupt:  # Ctrl+C while waiting for Gemini: stop this question only
             print("\n(Cancelled. Ask again, or type 'exit'.)\n")
@@ -237,6 +273,7 @@ def main():
             print(f"Error: {e}\n")
             continue
 
+        conversation.add(question, answer)
         if route == "table":    # Phase 5.2: the router chose the tables
             print(f"\n(answered from the tables) SQL: {sql}")
             print(f"\nAI: {answer}\n")

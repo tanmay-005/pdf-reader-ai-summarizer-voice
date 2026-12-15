@@ -1,0 +1,39 @@
+[
+  {"id": "c1", "turns": [
+    {"question": "Which planet is the hottest?", "must_contain": ["Venus"]},
+    {"question": "why?", "must_contain": ["carbon dioxide"], "standalone_has": ["Venus"]},
+    {"question": "and how many moons does it have?", "must_contain": ["0"], "standalone_has": ["Venus"]}
+  ]},
+  {"id": "c2", "turns": [
+    {"question": "Tell me about Voyager 1.", "must_contain": ["Voyager 1"]},
+    {"question": "When was it launched?", "must_contain": ["1977"], "standalone_has": ["Voyager"]},
+    {"question": "Which planets did it visit?", "must_contain": ["Jupiter", "Saturn"], "standalone_has": ["Voyager"]}
+  ]},
+  {"id": "c3", "turns": [
+    {"question": "How big is Hubble's mirror?", "must_contain": ["2.4"]},
+    {"question": "and James Webb?", "must_contain": ["6.5"], "standalone_has": ["Webb", "mirror"]}
+  ]},
+  {"id": "c4", "turns": [
+    {"question": "Which probe carries CAM-8986?", "must_contain": ["Probe-03"]},
+    {"question": "Where is it going?", "must_contain": ["Enceladus"], "standalone_has": ["Probe-03"]},
+    {"question": "when does it launch?", "must_contain": ["2042"], "standalone_has": ["Probe-03"]}
+  ]},
+  {"id": "c5", "turns": [
+    {"question": "Where did the Perseverance rover land?", "must_contain": ["Jezero"]},
+    {"question": "Which helicopter did it carry?", "must_contain": ["Ingenuity"], "standalone_has": ["Perseverance"]},
+    {"question": "How hot is the core of the Sun?", "must_contain": ["15"], "standalone_lacks": ["Perseverance", "Ingenuity"], "new_topic": true}
+  ]},
+  {"id": "c6", "turns": [
+    {"question": "Which planet has the most moons?", "must_contain": ["Jupiter"]},
+    {"question": "how far is it from the Sun?", "must_contain": ["778.5"], "standalone_has": ["Jupiter"]}
+  ]},
+  {"id": "c7", "turns": [
+    {"question": "What did India send to the Moon?", "must_contain": ["Chandrayaan-3"]},
+    {"question": "Where did it land?", "must_contain": ["south pole"], "standalone_has": ["Chandrayaan"]},
+    {"question": "Which agency built it, and when was that agency founded?", "must_contain": ["ISRO", "1969"], "standalone_has": ["Chandrayaan"]}
+  ]},
+  {"id": "c8", "turns": [
+    {"question": "How many probes are going to Io?", "must_contain": ["6"]},
+    {"question": "and to Europa?", "must_contain": ["4"], "standalone_has": ["Europa", "probes"]}
+  ]}
+]

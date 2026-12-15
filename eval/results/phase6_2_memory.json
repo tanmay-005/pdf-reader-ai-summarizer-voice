@@ -1,0 +1,220 @@
+{
+  "summary": {
+    "conversations": 8,
+    "first_turns_correct": "8/8",
+    "follow_ups": 13,
+    "rewrites_ok": 12,
+    "follow_ups_correct_with_memory": 12,
+    "follow_ups_correct_without_memory": 2,
+    "condense_failures": 2
+  },
+  "turns": [
+    {
+      "conversation": "c1",
+      "turn": 1,
+      "question": "Which planet is the hottest?",
+      "standalone": "Which planet is the hottest?",
+      "answer": "Venus is the hottest planet [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c1",
+      "turn": 2,
+      "question": "why?",
+      "standalone": "Why is Venus the hottest planet?",
+      "answer": "Venus is the hottest planet because its thick carbon dioxide atmosphere traps heat [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c1",
+      "turn": 3,
+      "question": "and how many moons does it have?",
+      "standalone": "How many moons does Venus have?",
+      "answer": "Venus has 0 moons [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c2",
+      "turn": 1,
+      "question": "Tell me about Voyager 1.",
+      "standalone": "Tell me about Voyager 1.",
+      "answer": "Voyager 1 is a mission by NASA that was launched in 1977 [1]. Its targets were Jupiter and Saturn, and its current status is active and in interstellar space [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c2",
+      "turn": 2,
+      "question": "When was it launched?",
+      "standalone": "When was Voyager 1 launched?",
+      "answer": "Voyager 1 was launched in 1977 [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c2",
+      "turn": 3,
+      "question": "Which planets did it visit?",
+      "standalone": "Which planets did Voyager 1 visit?",
+      "answer": "Voyager 1's targets were Jupiter and Saturn [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c3",
+      "turn": 1,
+      "question": "How big is Hubble's mirror?",
+      "standalone": "How big is Hubble's mirror?",
+      "answer": "Hubble's mirror has a diameter of 2.4 meters [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c3",
+      "turn": 2,
+      "question": "and James Webb?",
+      "standalone": "How big is the James Webb Space Telescope's mirror?",
+      "answer": "The James Webb Space Telescope's mirror diameter is 6.5 meters [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c4",
+      "turn": 1,
+      "question": "Which probe carries CAM-8986?",
+      "standalone": "Which probe carries CAM-8986?",
+      "answer": "Probe-03 carries CAM-8986 [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c4",
+      "turn": 2,
+      "question": "Where is it going?",
+      "standalone": "Where is it going?",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": false,
+      "rewrite_ok": false,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c4",
+      "turn": 3,
+      "question": "when does it launch?",
+      "standalone": "When does Probe-03 launch?",
+      "answer": "Probe-03 launches in the year 2042 [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c5",
+      "turn": 1,
+      "question": "Where did the Perseverance rover land?",
+      "standalone": "Where did the Perseverance rover land?",
+      "answer": "The Perseverance rover landed in Jezero Crater [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c5",
+      "turn": 2,
+      "question": "Which helicopter did it carry?",
+      "standalone": "Which helicopter did the Perseverance rover carry?",
+      "answer": "The Perseverance rover carried the Ingenuity helicopter [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "It carried the Ingenuity helicopter [1].",
+      "correct_without_memory": true
+    },
+    {
+      "conversation": "c5",
+      "turn": 3,
+      "question": "How hot is the core of the Sun?",
+      "standalone": "How hot is the core of the Sun?",
+      "answer": "The core of the Sun is around 15 million degrees Celsius [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "The core of the Sun is around 15 million degrees Celsius [1].",
+      "correct_without_memory": true
+    },
+    {
+      "conversation": "c6",
+      "turn": 1,
+      "question": "Which planet has the most moons?",
+      "standalone": "Which planet has the most moons?",
+      "answer": "Jupiter has the most moons [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c6",
+      "turn": 2,
+      "question": "how far is it from the Sun?",
+      "standalone": "How far is Jupiter from the Sun?",
+      "answer": "Jupiter is 778.5 million km from the Sun [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c7",
+      "turn": 1,
+      "question": "What did India send to the Moon?",
+      "standalone": "What did India send to the Moon?",
+      "answer": "India (via ISRO) sent Chandrayaan-3 to the Moon [2].",
+      "correct": true
+    },
+    {
+      "conversation": "c7",
+      "turn": 2,
+      "question": "Where did it land?",
+      "standalone": "Where did Chandrayaan-3 land?",
+      "answer": "Chandrayaan-3 landed near the lunar south pole [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c7",
+      "turn": 3,
+      "question": "Which agency built it, and when was that agency founded?",
+      "standalone": "Which agency built Chandrayaan-3, and when was that agency founded?",
+      "answer": "Chandrayaan-3 was built by ISRO [1]. ISRO was founded in 1969 [2].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c8",
+      "turn": 1,
+      "question": "How many probes are going to Io?",
+      "standalone": "How many probes are going to Io?",
+      "answer": "There are 6 probes going to Io [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c8",
+      "turn": 2,
+      "question": "and to Europa?",
+      "standalone": "How many probes are going to Europa?",
+      "answer": "Based on the provided documents, there are 4 probes going to Europa [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    }
+  ]
+}

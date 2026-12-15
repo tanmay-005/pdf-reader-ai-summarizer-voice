@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-15. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Next is Phase 6.2 (conversation memory).
+**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Next is Phase 6.3 (streaming answers).
 
 ---
 
@@ -49,12 +49,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 25. Phase 5.1: Asking the tables with SQL (text-to-SQL)
 26. Phase 5.2: Routing (search or tables?)
 27. Phase 6.1: Show only the sources the answer cites
-28. Problems we hit and how we fixed them
-29. Concept questions I asked
-30. How to run everything
-31. Commit history
-32. Roadmap (what's next)
-33. Appendix: full source code
+28. Phase 6.2: Conversation memory (follow-up questions)
+29. Problems we hit and how we fixed them
+30. Concept questions I asked
+31. How to run everything
+32. Commit history
+33. Roadmap (what's next)
+34. Appendix: full source code
 
 ---
 
@@ -1795,7 +1796,65 @@ Only q10 (planets.csv + solar_system.txt), q18 (two missions) and q23 (two teles
 
 ---
 
-## 28. Problems we hit and how we fixed them
+## 28. Phase 6.2: Conversation memory (follow-up questions)
+
+**Files:** `rag/memory.py` (new: `Conversation`, `condense`), `rag/pipeline.py` (condense before every question, `/new`), `rag/eval_memory.py` (new), `eval/conversations.json` (new: 8 conversations, 13 follow-ups). Results: `eval/results/phase6_2_memory.json`.
+
+### The problem
+Every question was searched alone, so follow-ups failed (seen in Step 5: "why not mercury"; and in Phase 4.6b: "Probes are listed in the document."):
+```
+You: Which planet is the hottest?        -> Venus [1]
+You: and how many moons does it have?    -> search for "it" ... -> "I couldn't find the answer"
+```
+
+### The idea: question condensing
+Before each question, one Gemini call reads the **last 3 turns** and rewrites the new message into **one standalone question**:
+```
+"why?"                                -> "Why is Venus the hottest planet?"
+"and how many moons does it have?"    -> "How many moons does Venus have?"
+"and James Webb?"  (after Hubble's mirror) -> "How big is the James Webb Space Telescope's mirror?"
+"How hot is the core of the Sun?"     -> unchanged (a new topic)
+```
+Then everything else (routing, tables, search, answer) runs as before, on the standalone question. The app shows `(understood as: ...)` when it changed the question.
+
+**Why not give the whole chat to the answer step?**
+- Search needs a complete question: "it" finds nothing.
+- The answer stays grounded in the **sources**, not in earlier answers (which could contain an error).
+- One small call; the history stays short (3 turns, each answer cut to 400 characters, citations removed).
+
+Details: the history stores the **standalone** questions (more useful than "why?"); `/new` forgets everything; `$env:RAG_MEMORY="off"` turns memory off. If the condensing call fails (no internet, rate limit), the question is used as typed, and the app says so: `(could not use the conversation for this question: it is searched alone)`.
+
+### Results (8 conversations, 13 follow-ups, full app path, `gemini-3.5-flash-lite`)
+
+| | Follow-ups correct |
+|---|---|
+| Without memory (each question alone) | **2/13** |
+| With memory | **12/13** |
+
+- Rewrites correct: 12/13. The miss (c4, "Where is it going?") was a **failed call** (a rate limit during the test), not a wrong rewrite. Run again: "Where is Probe-03 going?" → Enceladus, correct. That is why the app now says when condensing failed.
+- First turns: 8/8.
+- The 2 follow-ups that worked without memory were already standalone ("How hot is the core of the Sun?") or had a name in the question.
+- The new topic (c5) was left unchanged: no old topic was dragged in.
+- c7 combined memory with routing and two files: "Which agency built it, and when was that agency founded?" → "ISRO [1] ... founded in 1969 [2]" (missions.json + space_data.xlsx).
+
+### Cost
+One more call before each follow-up: **0.7 to 6.2 s** on the free tier. The first question of a conversation costs nothing extra. A follow-up that goes to the tables can now cost 3 calls (condense, router, answer).
+
+### Limits
+- A vague follow-up is **guessed**: "what about Mars?" after the hottest planet became "What is the temperature of Mars?". Reasonable, but a guess. The `(understood as: ...)` line lets the user see it.
+- Only 3 turns are remembered. A reference to something older is lost.
+- The memory lives only while the app runs (no saving between sessions).
+
+### Ideas to remember
+1. **Condense, then retrieve**: turn a follow-up into a standalone question first, then reuse the whole pipeline unchanged.
+2. **Show the rewrite** (`understood as`), so the user can catch a wrong guess.
+3. **Keep the answer grounded in the sources**, not in the chat history.
+4. **Short memory**: a few turns are enough, and every turn makes each call longer.
+5. **Fail visibly**: when a helper step fails, tell the user what the app did instead.
+
+---
+
+## 29. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1849,6 +1908,8 @@ Only q10 (planets.csv + solar_system.txt), q18 (two missions) and q23 (two teles
 | "How many moons does the Sun have?" → "I couldn't find the answer" | Strict rule: every fact must come from the documents, and none says it | Phase 4.6b: after the not-found line, a short answer labelled "From general knowledge (not from your documents):" |
 | First general-knowledge version said the current US president is "Joe Biden" (out of date), and added nothing for the Sun | Rules in words only; the lite model ignored "skip office holders" and read "counts change" too widely | Examples of both kinds in the rules (few-shot) and the reason ("your knowledge has a cut-off date"): 12/12 correct |
 | In the app, "Who is the current Prime Minister of India?" was still answered | The model does not always obey the prompt; and answering current questions is general-chatbot work, outside the goal | Phase 4.6b set OFF by default; after deployment: subject check + time-word check in code |
+| Follow-ups failed: "and how many moons does it have?" → "not found" (2/13 follow-ups correct) | Every question was searched alone; "it" finds nothing | Phase 6.2: condense the follow-up into a standalone question from the last 3 turns: 12/13 |
+| One condensing call failed in the test, and the app silently searched "Where is it going?" | A rate limit; the fallback used the question as typed without telling anyone | The app now prints "(could not use the conversation for this question ...)" |
 | "Sources:" listed 4 chunks although the answer used 1 | The app printed every retrieved chunk | Phase 6.1: parse the [n] citations and list only those; the others are counted ("3 more searched, not used") |
 | The router sent "What kind of planets are Uranus and Neptune?" to the tables; no rows, so "not found" | Uranus is in `solar_system.txt`, not in `planets.csv`; the router cannot see which rows exist | If a table query returns no rows, search instead |
 | "Which planets have a rocky surface?" went to the tables and got "not found" | The table says "terrestrial", not "rocky"; the answer step cannot connect them | If the table answer is "not found", search instead |
@@ -1860,7 +1921,7 @@ Only q10 (planets.csv + solar_system.txt), q18 (two missions) and q23 (two teles
 
 ---
 
-## 29. Concept questions I asked
+## 30. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1886,7 +1947,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 30. How to run everything (PowerShell, from the project folder)
+## 31. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1931,12 +1992,15 @@ python -m rag.eval_tables --compare        # Phase 5.1: 13 table questions, SQL 
 python -m rag.eval_routing                # Phase 5.2: 67 routing decisions (1 Gemini call each)
 python -m rag.eval_tables --routed        # Phase 5.2: table questions through the router
 python -m rag.eval_citations              # Phase 6.1: are the cited sources the right ones? (1 Gemini call each)
+python -m rag.eval_memory                 # Phase 6.2: 8 conversations, follow-ups with vs without memory
+# In the app (Phase 6.2): /new   forgets the conversation
+$env:RAG_MEMORY="off"          # Phase 6.2: every question alone (default: on)
 $env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 ```
 
 ---
 
-## 31. Commit history (RAG part)
+## 32. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -1965,14 +2029,15 @@ $env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 | `0ba9abe` | Compare BGE embedding models and add optional labelled general knowledge |
 | `2f0f93c` | Answer table questions with read-only SQL over CSV and Excel files |
 | `2919890` | Route each question to the tables or to search automatically |
+| `4b4435b` | List only the sources each answer cites |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 32. Roadmap (what's next)
+## 33. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only). Phase 3 skipped for now (do later). Next up: **Phase 6.2** (conversation memory).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory). Phase 3 skipped for now (do later). Next up: **Phase 6.3** (streaming answers).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -2011,7 +2076,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 
 **Phase 6: Better answers.**
 - 6.1 ✅ Show only the sources actually cited: parse [n] in the answer; 3.74 → 1.15 sources per answer, 51/51 cite a correct source, 0 hidden; warnings for no citations or a citation with no source
-- 6.2 Conversation memory for follow-up questions
+- 6.2 ✅ Conversation memory: one Gemini call rewrites a follow-up into a standalone question from the last 3 turns, then the normal pipeline runs. Follow-ups 2/13 without memory → 12/13 with (the miss was a failed call); +0.7–6.2 s per follow-up; `/new` forgets
 - 6.3 Streaming answers word by word
 - 6.4 Guardrails, including prompt injection hidden in documents
 
@@ -2027,7 +2092,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 33. Appendix: full source code
+## 34. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -4898,6 +4963,126 @@ def choose_route(tables, question, sources=None, model=None):
     return "table", reply.sql
 ```
 
+### `rag/memory.py`
+
+```python
+"""
+PHASE 6.2: CONVERSATION MEMORY (follow-up questions)
+====================================================
+
+The problem: every question was searched alone. So a follow-up fails:
+
+    You: Which planet is the hottest?        -> Venus [1]
+    You: and how many moons does it have?    -> search for "it"?  ->  not found
+
+The fix, "question condensing": before searching, an LLM reads the last few
+turns and rewrites the new message into ONE standalone question:
+
+    "and how many moons does it have?"  ->  "How many moons does Venus have?"
+
+Then everything else (routing, search, tables, answer) works exactly as
+before, on the standalone question. Why not give the whole chat to the
+answer step instead?
+  - search needs a complete question: "it" finds nothing;
+  - the answer stays grounded in the sources, not in earlier answers;
+  - one small extra call, and the history stays short.
+
+Only the last MAX_TURNS turns are kept (older ones rarely matter, and every
+turn makes the prompt longer). /new forgets everything.
+$env:RAG_MEMORY="off" turns memory off (every question alone, as before).
+"""
+
+import os
+import re
+from collections import deque
+
+from pydantic import BaseModel
+
+MAX_TURNS = 3             # turns of history the condenser sees
+MAX_ANSWER_CHARS = 400    # each earlier answer is cut to this length
+
+CONDENSE_INSTRUCTION = """You rewrite the user's LAST message in a conversation about
+their documents into ONE standalone question that can be understood WITHOUT
+the conversation. It will be used to search the documents.
+
+Rules:
+- Replace words like "it", "its", "they", "that one", "there", "the second
+  one" with the names they refer to in the conversation.
+- Complete short follow-ups: after a question about Hubble's mirror,
+  "and James Webb?" becomes "How big is the James Webb Space Telescope's mirror?".
+- If the last message is a comment or a correction ("the probes are listed in
+  the document"), turn it into the question the user is still asking.
+- If the last message is already standalone or starts a NEW topic, return it
+  UNCHANGED. Do not add old topics to a new question.
+- Keep the user's own words where possible. Never answer the question.
+  Never add facts that are not in the conversation."""
+
+
+class Standalone(BaseModel):
+    question: str
+
+
+def memory_enabled():
+    return os.environ.get("RAG_MEMORY", "on").lower() != "off"
+
+
+class Conversation:
+    """The last few (question, answer) turns. Questions are stored standalone."""
+
+    def __init__(self, max_turns=MAX_TURNS):
+        self.turns = deque(maxlen=max_turns)   # the oldest turn drops out automatically
+
+    def __len__(self):
+        return len(self.turns)
+
+    def add(self, question, answer):
+        answer = re.sub(r"\[\d+(?:\s*[,–-]\s*\d+)*\]", "", answer)   # citations mean nothing here
+        answer = " ".join(answer.split())
+        if len(answer) > MAX_ANSWER_CHARS:
+            answer = answer[:MAX_ANSWER_CHARS] + " ..."
+        self.turns.append((question, answer))
+
+    def clear(self):
+        self.turns.clear()
+
+    def as_text(self):
+        return "\n".join(f"User: {q}\nAssistant: {a}" for q, a in self.turns)
+
+
+failures = 0        # how often condensing failed (the evaluation reports it)
+last_failed = False # did the LAST call fail? (the app then tells the user)
+
+
+def condense(conversation, question, model=None):
+    """
+    The standalone version of `question`, using the conversation so far.
+    No history (first question), memory off, or an error -> the question unchanged.
+    """
+    global failures, last_failed
+    last_failed = False
+    if not memory_enabled() or len(conversation) == 0:
+        return question
+    from google.genai import types
+    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    try:
+        response = get_client().models.generate_content(
+            model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+            contents=f"Conversation:\n{conversation.as_text()}\n\nLast message: {question}",
+            config=types.GenerateContentConfig(
+                system_instruction=CONDENSE_INSTRUCTION,
+                temperature=0.0,
+                response_mime_type="application/json",
+                response_schema=Standalone,
+            ),
+        )
+        standalone = (response.parsed.question if response.parsed else "").strip()
+    except Exception:          # no internet, quota ... : use the question as typed
+        failures += 1
+        last_failed = True
+        return question
+    return standalone or question
+```
+
 ### `rag/pipeline.py`
 
 ```python
@@ -4928,6 +5113,8 @@ Phase 5.1: /table <question> answers from the CSV/Excel tables with SQL
 (for counting, comparing, sums and averages that search cannot do).
 Phase 5.2: the app routes by itself: table questions go to SQL, the rest to
 search. $env:RAG_ROUTING="off" always searches.
+Phase 6.2: follow-up questions ("and its moons?") are rewritten into standalone
+questions from the last 3 turns; /new forgets them; $env:RAG_MEMORY="off" turns it off.
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
@@ -4942,6 +5129,8 @@ from rag.retriever import (files_named_in, format_source, list_files, load_or_bu
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
+from rag import memory
+from rag.memory import Conversation, condense, memory_enabled
 from rag.router import choose_route, routing_enabled
 from rag.table_qa import TableDB, UnsafeQuery, ask_tables, result_to_sources, run_sql
 from rag.vector_store import backend_name
@@ -4990,7 +5179,8 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
 
 
 HELP = ("Commands: /files (list files), /only <file or type> (search only there), "
-        "/all (search everything), /table <question> (always use the CSV/Excel tables). "
+        "/all (search everything), /table <question> (always use the CSV/Excel tables), "
+        "/new (forget the conversation). "
         "Table questions (count, compare, sum, average) are sent to the tables automatically. A question can follow a command: /only pdf How many moons ...?")
 
 
@@ -5068,7 +5258,8 @@ def print_sources(answer, results, show_scores=True):
 
 
 def ask_table_question(tables, question):
-    """Phase 5.1: answer with a SQL query over the tables, and show the query."""
+    """Phase 5.1: answer with a SQL query over the tables, and show the query.
+    Returns the answer (None if nothing was asked), for the conversation memory."""
     if not question:
         print(f"Usage: /table Which planet has the most moons?   ({len(tables)} tables: "
               f"{', '.join(tables.sources)})\n")
@@ -5085,6 +5276,7 @@ def ask_table_question(tables, question):
     print(f"\nAI: {answer}\n")
     print_sources(answer, results, show_scores=False)
     print()
+    return answer
 
 
 def main():
@@ -5093,6 +5285,7 @@ def main():
     search = search_mode() if backend_name() == "qdrant" else "dense"
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
     extras += " + routing to tables" if routing_enabled() else ""
+    extras += " + conversation memory" if memory_enabled() else ""
     extras += "; general knowledge allowed, labelled" if general_knowledge_enabled() else "; documents only"
     print(f"Ready: {len(store)} chunks indexed in {backend_name()} with {embed_model_key()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
@@ -5101,6 +5294,7 @@ def main():
     files = list_files(store)   # Phase 4.5: {stored source: type}, for the filters
     tables = TableDB()          # Phase 5.1: every CSV file and Excel sheet as a SQL table
     only = None                 # the /only filter: a list of stored sources, or None = all files
+    conversation = Conversation()   # Phase 6.2: the last few turns, for follow-up questions
 
     while True:
         try:
@@ -5113,9 +5307,27 @@ def main():
         if not question:
             continue
 
+        # Phase 6.2: /new forgets the conversation (a question can follow).
+        if question.lower() == "/new" or question.lower().startswith("/new "):
+            conversation.clear()
+            print("New conversation: earlier questions are forgotten.\n")
+            question = question[len("/new"):].strip()
+            if not question:
+                continue
+
         # Phase 5.1: /table <question> asks the tables with SQL instead of searching.
         if question.lower().startswith("/table"):
-            ask_table_question(tables, question[len("/table"):].strip())
+            table_question = question[len("/table"):].strip()
+            try:
+                standalone = condense(conversation, table_question) if table_question else ""
+            except KeyboardInterrupt:
+                print("\n(Cancelled. Ask again, or type 'exit'.)\n")
+                continue
+            if standalone != table_question:
+                print(f"(understood as: {standalone})")
+            answer = ask_table_question(tables, standalone)
+            if answer:
+                conversation.add(standalone, answer)
             continue
 
         # Phase 4.5: filter commands. A question can follow the command on the same line.
@@ -5125,13 +5337,22 @@ def main():
             if not question:
                 continue
 
-        # A file named in the question ("... in space_report.pdf?") filters this
-        # question only; otherwise the /only filter (if any) applies.
-        sources = files_named_in(question, files) or only
-        if sources:
-            print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
-
         try:
+            # Phase 6.2: turn a follow-up ("and its moons?") into a standalone
+            # question using the last few turns. Unchanged for a first question.
+            standalone = condense(conversation, question)
+            if standalone != question:
+                print(f"(understood as: {standalone})")
+            elif memory.last_failed:
+                print("(could not use the conversation for this question: it is searched alone)")
+            question = standalone
+
+            # A file named in the question ("... in space_report.pdf?") filters this
+            # question only; otherwise the /only filter (if any) applies.
+            sources = files_named_in(question, files) or only
+            if sources:
+                print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
+
             answer, results, route, sql = answer_question(store, tables, question, sources=sources)
         except KeyboardInterrupt:  # Ctrl+C while waiting for Gemini: stop this question only
             print("\n(Cancelled. Ask again, or type 'exit'.)\n")
@@ -5140,6 +5361,7 @@ def main():
             print(f"Error: {e}\n")
             continue
 
+        conversation.add(question, answer)
         if route == "table":    # Phase 5.2: the router chose the tables
             print(f"\n(answered from the tables) SQL: {sql}")
             print(f"\nAI: {answer}\n")
@@ -6196,6 +6418,118 @@ if __name__ == "__main__":
     main()
 ```
 
+### `rag/eval_memory.py`
+
+```python
+"""
+PHASE 6.2: EVALUATE CONVERSATION MEMORY
+=======================================
+
+eval/conversations.json holds short conversations. Each follow-up turn has:
+  must_contain     words the ANSWER must contain (whole words, as in eval_tables)
+  standalone_has   words the rewritten question must contain ("Venus" for "it")
+  standalone_lacks words it must NOT contain (a new topic must not drag old ones in)
+
+Every conversation runs twice through the full app path (routing, tables,
+search, answer):
+  with memory      each turn is condensed with the conversation so far
+  without memory   each follow-up is asked alone, as before Phase 6.2
+First turns are the same in both runs, so they are asked once.
+
+    python -m rag.eval_memory
+    python -m rag.eval_memory --save NAME     # eval/results/NAME.json
+About 3 Gemini calls per follow-up with memory, 2 without.
+"""
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+from rag import memory
+from rag.eval_tables import grade
+from rag.evaluation import load_eval_documents, load_eval_store
+from rag.memory import Conversation, condense
+from rag.pipeline import answer_question
+from rag.table_qa import TableDB
+
+CONVERSATIONS = "eval/conversations.json"
+
+
+def ask_with_retry(store, tables, question):
+    for attempt in range(3):
+        try:
+            return answer_question(store, tables, question)[0]
+        except Exception as e:
+            if attempt == 2:
+                return f"ERROR {type(e).__name__}: {str(e)[:80]}"
+            time.sleep(15)
+
+
+def contains(text, words):
+    return all(w.lower() in text.lower() for w in words)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--save", help="save to eval/results/NAME.json")
+    args = parser.parse_args()
+
+    store = load_eval_store()
+    tables = TableDB(only=load_eval_documents())
+    conversations = json.loads(Path(CONVERSATIONS).read_text(encoding="utf-8"))
+    rows = []
+    for conv in conversations:
+        history = Conversation()
+        print(f"--- {conv['id']}")
+        for n, turn in enumerate(conv["turns"]):
+            question = turn["question"]
+            standalone = condense(history, question)
+            answer = ask_with_retry(store, tables, standalone)
+            history.add(standalone, answer)
+            row = {"conversation": conv["id"], "turn": n + 1, "question": question,
+                   "standalone": standalone, "answer": answer,
+                   "correct": bool(grade(turn, answer))}
+            if n > 0:   # a follow-up: also check the rewrite, and ask it WITHOUT memory
+                row["rewrite_ok"] = (contains(standalone, turn.get("standalone_has", []))
+                                     and not any(w.lower() in standalone.lower()
+                                                 for w in turn.get("standalone_lacks", [])))
+                alone = ask_with_retry(store, tables, question)
+                row.update(answer_without_memory=alone, correct_without_memory=bool(grade(turn, alone)))
+            rows.append(row)
+            print(f"  {question}")
+            if n > 0:
+                print(f"    understood as: {standalone}   rewrite {'OK' if row['rewrite_ok'] else 'BAD'}")
+                print(f"    without memory: {'OK ' if row['correct_without_memory'] else 'BAD'} "
+                      f"{row['answer_without_memory'][:90]!r}")
+            print(f"    with memory:    {'OK ' if row['correct'] else 'BAD'} {answer[:90]!r}")
+
+    follow_ups = [r for r in rows if r["turn"] > 1]
+    first = [r for r in rows if r["turn"] == 1]
+    summary = {
+        "conversations": len(conversations),
+        "first_turns_correct": f"{sum(r['correct'] for r in first)}/{len(first)}",
+        "follow_ups": len(follow_ups),
+        "rewrites_ok": sum(r["rewrite_ok"] for r in follow_ups),
+        "follow_ups_correct_with_memory": sum(r["correct"] for r in follow_ups),
+        "follow_ups_correct_without_memory": sum(r["correct_without_memory"] for r in follow_ups),
+        "condense_failures": memory.failures,
+    }
+    print(f"\nFollow-up answers: {summary['follow_ups_correct_without_memory']}/{len(follow_ups)} without memory "
+          f"-> {summary['follow_ups_correct_with_memory']}/{len(follow_ups)} with memory")
+    print(f"Rewrites correct: {summary['rewrites_ok']}/{len(follow_ups)}; first turns correct: "
+          f"{summary['first_turns_correct']}; condensing failures: {memory.failures}")
+    if args.save:
+        path = Path("eval/results") / f"{args.save}.json"
+        path.write_text(json.dumps({"summary": summary, "turns": rows}, indent=2, ensure_ascii=False),
+                        encoding="utf-8")
+        print(f"Saved to {path}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
 ### `scripts/make_sample_docs.py`
 
 ```python
@@ -6515,6 +6849,50 @@ if __name__ == "__main__":
   {"id": "t11", "question": "Which space agency was founded first?", "must_contain": ["NASA"], "needs": "min (Excel sheet)"},
   {"id": "t12", "question": "Which moons of Jupiter are listed?", "must_contain": ["Io", "Europa", "Ganymede"], "needs": "filter, several rows"},
   {"id": "t13", "question": "How many moons does Saturn have?", "must_contain": [], "not_found": true, "needs": "honesty: Saturn is not in planets.csv"}
+]
+```
+
+### `eval/conversations.json`
+
+```json
+[
+  {"id": "c1", "turns": [
+    {"question": "Which planet is the hottest?", "must_contain": ["Venus"]},
+    {"question": "why?", "must_contain": ["carbon dioxide"], "standalone_has": ["Venus"]},
+    {"question": "and how many moons does it have?", "must_contain": ["0"], "standalone_has": ["Venus"]}
+  ]},
+  {"id": "c2", "turns": [
+    {"question": "Tell me about Voyager 1.", "must_contain": ["Voyager 1"]},
+    {"question": "When was it launched?", "must_contain": ["1977"], "standalone_has": ["Voyager"]},
+    {"question": "Which planets did it visit?", "must_contain": ["Jupiter", "Saturn"], "standalone_has": ["Voyager"]}
+  ]},
+  {"id": "c3", "turns": [
+    {"question": "How big is Hubble's mirror?", "must_contain": ["2.4"]},
+    {"question": "and James Webb?", "must_contain": ["6.5"], "standalone_has": ["Webb", "mirror"]}
+  ]},
+  {"id": "c4", "turns": [
+    {"question": "Which probe carries CAM-8986?", "must_contain": ["Probe-03"]},
+    {"question": "Where is it going?", "must_contain": ["Enceladus"], "standalone_has": ["Probe-03"]},
+    {"question": "when does it launch?", "must_contain": ["2042"], "standalone_has": ["Probe-03"]}
+  ]},
+  {"id": "c5", "turns": [
+    {"question": "Where did the Perseverance rover land?", "must_contain": ["Jezero"]},
+    {"question": "Which helicopter did it carry?", "must_contain": ["Ingenuity"], "standalone_has": ["Perseverance"]},
+    {"question": "How hot is the core of the Sun?", "must_contain": ["15"], "standalone_lacks": ["Perseverance", "Ingenuity"], "new_topic": true}
+  ]},
+  {"id": "c6", "turns": [
+    {"question": "Which planet has the most moons?", "must_contain": ["Jupiter"]},
+    {"question": "how far is it from the Sun?", "must_contain": ["778.5"], "standalone_has": ["Jupiter"]}
+  ]},
+  {"id": "c7", "turns": [
+    {"question": "What did India send to the Moon?", "must_contain": ["Chandrayaan-3"]},
+    {"question": "Where did it land?", "must_contain": ["south pole"], "standalone_has": ["Chandrayaan"]},
+    {"question": "Which agency built it, and when was that agency founded?", "must_contain": ["ISRO", "1969"], "standalone_has": ["Chandrayaan"]}
+  ]},
+  {"id": "c8", "turns": [
+    {"question": "How many probes are going to Io?", "must_contain": ["6"]},
+    {"question": "and to Europa?", "must_contain": ["4"], "standalone_has": ["Europa", "probes"]}
+  ]}
 ]
 ```
 
