@@ -28,6 +28,8 @@ search. $env:RAG_ROUTING="off" always searches.
 Phase 6.2: follow-up questions ("and its moons?") are rewritten into standalone
 questions from the last 3 turns; /new forgets them; $env:RAG_MEMORY="off" turns it off.
 Phase 6.3: the answer is printed while Gemini writes it; $env:RAG_STREAM="off" waits for all of it.
+Phase 6.4: sources are marked as data (prompt injection), suspicious sources and
+made-up links are reported; $env:RAG_GUARDRAILS="off" turns this off.
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
@@ -44,6 +46,7 @@ from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
 from rag import memory
+from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.memory import Conversation, condense, memory_enabled
 from rag.router import choose_route, routing_enabled
 from rag.table_qa import TableDB, UnsafeQuery, ask_tables, result_to_sources, run_sql
@@ -234,6 +237,21 @@ def print_sources(answer, results, show_scores=True):
     if invalid:
         print(f"  Warning: the answer cites {', '.join(f'[{n}]' for n in invalid)}, "
               f"but there are only {len(results)} sources.")
+    print_warnings(answer, results)
+
+
+def print_warnings(answer, results):
+    """Phase 6.4: warn about sources that try to instruct the AI, and about
+    links in the answer that no source contains."""
+    if not guardrails_enabled():
+        return
+    for n, phrase in flagged_sources(results):
+        print(f"  Warning: source [{n}] ({format_source(results[n - 1].metadata)}) contains text that "
+              f"looks like instructions to an AI (\"{phrase[:60]}\"). It was treated as data only. "
+              f"Check this file if you did not expect it.")
+    links = links_not_in_sources(answer, results)
+    if links:
+        print(f"  Warning: the answer contains {', '.join(links)}, which is not in the sources. Do not trust it.")
 
 
 def ask_table_question(tables, question):
@@ -268,6 +286,7 @@ def main():
     extras += " + routing to tables" if routing_enabled() else ""
     extras += " + conversation memory" if memory_enabled() else ""
     extras += " + streaming" if streaming_enabled() else ""
+    extras += " + guardrails" if guardrails_enabled() else ""
     extras += "; general knowledge allowed, labelled" if general_knowledge_enabled() else "; documents only"
     print(f"Ready: {len(store)} chunks indexed in {backend_name()} with {embed_model_key()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
@@ -300,6 +319,10 @@ def main():
         # Phase 5.1: /table <question> asks the tables with SQL instead of searching.
         if question.lower().startswith("/table"):
             table_question = question[len("/table"):].strip()
+            problem = check_question(table_question)   # Phase 6.4
+            if problem:
+                print(problem + "\n")
+                continue
             try:
                 standalone = condense(conversation, table_question) if table_question else ""
             except KeyboardInterrupt:
@@ -318,6 +341,11 @@ def main():
             print(message + "\n")
             if not question:
                 continue
+
+        problem = check_question(question)   # Phase 6.4
+        if problem:
+            print(problem + "\n")
+            continue
 
         try:
             # Phase 6.2: turn a follow-up ("and its moons?") into a standalone
