@@ -27,6 +27,7 @@ Phase 5.2: the app routes by itself: table questions go to SQL, the rest to
 search. $env:RAG_ROUTING="off" always searches.
 Phase 6.2: follow-up questions ("and its moons?") are rewritten into standalone
 questions from the last 3 turns; /new forgets them; $env:RAG_MEMORY="off" turns it off.
+Phase 6.3: the answer is printed while Gemini writes it; $env:RAG_STREAM="off" waits for all of it.
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
@@ -35,7 +36,8 @@ import sqlite3
 from pathlib import Path
 
 from rag.embeddings import MODEL, embed_model_key
-from rag.generator import NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations
+from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
+                           streaming_enabled)
 from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
@@ -51,15 +53,73 @@ TOP_K = 4         # how many chunks to give the LLM
 MIN_SCORE = MODEL.min_score   # ignore chunks less similar than this (Step 4); per model since Phase 4.6
 
 
-def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
+class AnswerPrinter:
+    """
+    Phase 6.3: print the answer WHILE Gemini writes it (streaming).
+
+    Gemini sends the answer in small pieces. feed(piece) prints each piece at
+    once, so the first words appear after about a second instead of after the
+    whole answer. Two details:
+      - header: a line printed just before "AI:" (the SQL of a table answer).
+      - "not found" is held back: while the text so far could still become
+        "I couldn't find the answer ...", nothing is printed. For a table
+        answer (hold_not_found=True) a "not found" is never printed, because
+        the app then searches the documents instead (Phase 5.2).
+    """
+
+    def __init__(self):
+        self.printed = False   # did any answer reach the screen?
+        self.begin()
+
+    def begin(self, header="", hold_not_found=False):
+        self.header, self.hold, self.buffer, self.started = header, hold_not_found, "", False
+
+    def _held(self):
+        text = self.buffer.strip()
+        if NOT_FOUND_ANSWER.startswith(text):   # may still become "not found": wait
+            return True
+        return self.hold and NOT_FOUND_ANSWER in text
+
+    def _start(self, text):
+        if self.header:
+            print(self.header)
+        print("\nAI: " + text.lstrip(), end="", flush=True)
+        self.started = self.printed = True
+
+    def feed(self, piece):
+        self.buffer += piece
+        if self.started:
+            print(piece, end="", flush=True)
+        elif not self._held():
+            self._start(self.buffer)
+
+    def end(self, answer):
+        """After the last piece. False if the answer was held back and not printed."""
+        if not self.started:
+            if self.hold and NOT_FOUND_ANSWER in answer:
+                return False
+            self._start(answer)
+        print("\n")
+        return True
+
+
+def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None):
     """Retrieve, then generate. Returns (answer, results) so callers can show sources.
-    sources (Phase 4.5): search only these files (None = all)."""
+    sources (Phase 4.5): search only these files (None = all).
+    stream (Phase 6.3): an AnswerPrinter, to show the answer while it is written."""
     results = search(store, question, k=k, min_score=min_score, sources=sources)
-    answer = generate_answer(question, results)
+    if stream is None:
+        return generate_answer(question, results), results
+    header = ""
+    if rewrite_enabled():   # already cached by search(), so no extra LLM call
+        header = f"\nSearch queries: {[question] + rewrite_query(question)}"
+    stream.begin(header=header)
+    answer = generate_answer(question, results, on_text=stream.feed)
+    stream.end(answer)
     return answer, results
 
 
-def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
+def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None):
     """
     Phase 5.2: route first, then answer. Returns (answer, results, route, sql):
       route  "table" (answered with SQL) or "search"
@@ -69,6 +129,8 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
     rows usually means "not in the tables" (Uranus is in solar_system.txt,
     not in planets.csv), and the text documents may still have the answer.
     (A COUNT that finds nothing returns one row, 0, so it is not affected.)
+    stream (Phase 6.3): an AnswerPrinter; a table "not found" is held back, so
+    the user sees only the search answer that replaces it.
     """
     route, sql = choose_route(tables, question, sources)
     if route == "table":
@@ -76,7 +138,12 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
             columns, rows = run_sql(tables, sql)
             if rows:
                 results = result_to_sources(tables, sql, columns, rows)
-                answer = generate_answer(question, results)
+                if stream is None:
+                    answer = generate_answer(question, results)
+                else:
+                    stream.begin(header=f"\n(answered from the tables) SQL: {sql}", hold_not_found=True)
+                    answer = generate_answer(question, results, on_text=stream.feed)
+                    stream.end(answer)
                 if NOT_FOUND_ANSWER not in answer:
                     return answer, results, "table", sql
                 # The rows did not answer it ("rocky" planets: the table says
@@ -86,7 +153,7 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
                 sql = f"table query found no rows ({sql}), searched instead"
         except (UnsafeQuery, sqlite3.Error) as e:
             sql = f"table query failed ({e}), searched instead"
-    answer, results = ask(store, question, k, min_score, sources)
+    answer, results = ask(store, question, k, min_score, sources, stream)
     return answer, results, "search", sql
 
 
@@ -176,16 +243,18 @@ def ask_table_question(tables, question):
         print(f"Usage: /table Which planet has the most moons?   ({len(tables)} tables: "
               f"{', '.join(tables.sources)})\n")
         return
+    stream = AnswerPrinter() if streaming_enabled() else None
     try:
-        answer, results, sql = ask_tables(tables, question)
+        answer, results, sql = ask_tables(tables, question, stream=stream)
     except KeyboardInterrupt:
         print("\n(Cancelled. Ask again, or type 'exit'.)\n")
         return
     except Exception as e:  # no API key, no internet, rate limit hit
         print(f"Error: {e}\n")
         return
-    print(f"\nSQL: {sql or '(the tables cannot answer this)'}")
-    print(f"\nAI: {answer}\n")
+    if not (stream and stream.printed):     # not streamed: print it all now
+        print(f"\nSQL: {sql or '(the tables cannot answer this)'}")
+        print(f"\nAI: {answer}\n")
     print_sources(answer, results, show_scores=False)
     print()
     return answer
@@ -198,6 +267,7 @@ def main():
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
     extras += " + routing to tables" if routing_enabled() else ""
     extras += " + conversation memory" if memory_enabled() else ""
+    extras += " + streaming" if streaming_enabled() else ""
     extras += "; general knowledge allowed, labelled" if general_knowledge_enabled() else "; documents only"
     print(f"Ready: {len(store)} chunks indexed in {backend_name()} with {embed_model_key()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
@@ -265,7 +335,9 @@ def main():
             if sources:
                 print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
 
-            answer, results, route, sql = answer_question(store, tables, question, sources=sources)
+            stream = AnswerPrinter() if streaming_enabled() else None   # Phase 6.3
+            answer, results, route, sql = answer_question(store, tables, question, sources=sources,
+                                                          stream=stream)
         except KeyboardInterrupt:  # Ctrl+C while waiting for Gemini: stop this question only
             print("\n(Cancelled. Ask again, or type 'exit'.)\n")
             continue
@@ -274,15 +346,18 @@ def main():
             continue
 
         conversation.add(question, answer)
+        streamed = stream is not None and stream.printed   # Phase 6.3: the answer is already on screen
         if route == "table":    # Phase 5.2: the router chose the tables
-            print(f"\n(answered from the tables) SQL: {sql}")
-            print(f"\nAI: {answer}\n")
+            if not streamed:
+                print(f"\n(answered from the tables) SQL: {sql}")
+                print(f"\nAI: {answer}\n")
             print_sources(answer, results, show_scores=False)
             print()
             continue
-        if rewrite_enabled():   # already cached by search(), so no extra LLM call
-            print(f"\nSearch queries: {[question] + rewrite_query(question)}")
-        print(f"\nAI: {answer}\n")
+        if not streamed:
+            if rewrite_enabled():   # already cached by search(), so no extra LLM call
+                print(f"\nSearch queries: {[question] + rewrite_query(question)}")
+            print(f"\nAI: {answer}\n")
         print_sources(answer, results)    # Phase 6.1: only the cited sources
         print()
 

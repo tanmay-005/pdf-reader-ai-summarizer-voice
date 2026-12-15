@@ -156,16 +156,26 @@ def format_sources(results):
     return "Sources:\n" + "\n\n".join(blocks)
 
 
-def generate_answer(question, results, model=None, temperature=0.2):
+def streaming_enabled():
+    """Phase 6.3: show the answer while it is written. $env:RAG_STREAM="off" waits for all of it."""
+    return os.environ.get("RAG_STREAM", "on").lower() != "off"
+
+
+def generate_answer(question, results, model=None, temperature=0.2, on_text=None):
     """
     Send the prompt to Gemini and return the answer text.
 
     temperature controls randomness: 0 = always pick the most likely words
     (factual, repeatable), 1+ = more creative. For answering from documents
     we want low.
+
+    Phase 6.3: with on_text, the answer is STREAMED: Gemini sends it in small
+    pieces while it writes, and on_text(piece) is called for each one (the app
+    prints them at once). The full text is still returned at the end, because
+    the citations, the sources and the memory need all of it.
     """
     client = get_client()
-    response = client.models.generate_content(
+    request = dict(
         model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
         contents=build_prompt(question, results),
         config=types.GenerateContentConfig(
@@ -174,7 +184,16 @@ def generate_answer(question, results, model=None, temperature=0.2):
             temperature=temperature,
         ),
     )
-    return (response.text or "").strip()
+    if on_text is None:
+        response = client.models.generate_content(**request)
+        return (response.text or "").strip()
+    pieces = []
+    for chunk in client.models.generate_content_stream(**request):
+        text = chunk.text or ""
+        if text:
+            pieces.append(text)
+            on_text(text)
+    return "".join(pieces).strip()
 
 
 # Phase 6.1: which sources did the answer actually use?

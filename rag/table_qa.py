@@ -303,11 +303,13 @@ def result_to_sources(db, sql, columns, rows):
     return [SearchResult(f"Result of the SQL query\n{sql}\n\n{table}", metadata, score=1.0)]
 
 
-def ask_tables(db, question, model=None):
+def ask_tables(db, question, model=None, stream=None):
     """
     The whole of Phase 5.1. Returns (answer, results, sql):
       sql      the query Gemini wrote ("" if the tables can't answer)
       results  the result rows as sources (for the 'Sources:' list)
+    stream (Phase 6.3): an AnswerPrinter from pipeline.py, to show the answer
+    while it is written (None = return it only).
     """
     from rag.generator import NOT_FOUND_ANSWER, generate_answer
     reply = write_sql(db, question, model)
@@ -318,7 +320,12 @@ def ask_tables(db, question, model=None):
     except (UnsafeQuery, sqlite3.Error) as e:
         return f"The table query failed ({e}). {NOT_FOUND_ANSWER}", [], reply.sql
     results = result_to_sources(db, reply.sql, columns, rows)
-    return generate_answer(question, results, model=model), results, reply.sql
+    if stream is None:
+        return generate_answer(question, results, model=model), results, reply.sql
+    stream.begin(header=f"\nSQL: {reply.sql}")
+    answer = generate_answer(question, results, model=model, on_text=stream.feed)
+    stream.end(answer)
+    return answer, results, reply.sql
 
 
 if __name__ == "__main__":

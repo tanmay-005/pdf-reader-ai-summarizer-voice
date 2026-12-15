@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Next is Phase 6.3 (streaming answers).
+**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Next is Phase 6.4 (guardrails).
 
 ---
 
@@ -50,12 +50,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 26. Phase 5.2: Routing (search or tables?)
 27. Phase 6.1: Show only the sources the answer cites
 28. Phase 6.2: Conversation memory (follow-up questions)
-29. Problems we hit and how we fixed them
-30. Concept questions I asked
-31. How to run everything
-32. Commit history
-33. Roadmap (what's next)
-34. Appendix: full source code
+29. Phase 6.3: Streaming answers (word by word)
+30. Problems we hit and how we fixed them
+31. Concept questions I asked
+32. How to run everything
+33. Commit history
+34. Roadmap (what's next)
+35. Appendix: full source code
 
 ---
 
@@ -1854,7 +1855,68 @@ One more call before each follow-up: **0.7 to 6.2 s** on the free tier. The firs
 
 ---
 
-## 29. Problems we hit and how we fixed them
+## 29. Phase 6.3: Streaming answers (word by word)
+
+**Files:** `rag/generator.py` (`generate_answer(..., on_text=)`, `streaming_enabled`), `rag/pipeline.py` (`AnswerPrinter`; `ask`, `answer_question` and `/table` stream), `rag/table_qa.py` (`ask_tables(..., stream=)`).
+
+### The problem
+The app waited for the **whole** answer before it printed anything. A long answer, or a slow model, means seconds of an empty screen.
+
+### The idea
+Gemini can send the answer in **small pieces while it writes it** (`generate_content_stream` instead of `generate_content`). The app prints each piece at once, so the first words appear after about a second. This is what ChatGPT and Claude do in their apps.
+
+```python
+for chunk in client.models.generate_content_stream(**request):
+    text = chunk.text or ""
+    if text:
+        pieces.append(text)
+        on_text(text)            # the app prints it now
+return "".join(pieces).strip()   # the full text is still needed
+```
+The full text is still returned at the end, because the **citations** (Phase 6.1), the **sources list** and the **memory** (Phase 6.2) need all of it. So "Sources:" appears after the answer, as before.
+
+### Two details in `AnswerPrinter`
+1. **"Not found" is held back.** While the text so far could still become "I couldn't find the answer …", nothing is printed. Without this, a streamed text could start, and then turn out to be a "not found".
+2. **A table "not found" is never shown.** When the tables cannot answer, the app searches the documents instead (Phase 5.2). If the table "not found" were streamed, the user would see a wrong answer and then a second answer. The printer keeps it hidden, so only the search answer appears.
+
+The line before "AI:" (the SQL of a table answer, or the search queries) is printed when the answer starts, so it always belongs to the answer that is shown.
+
+`$env:RAG_STREAM="off"` waits for the whole answer (the old way). The evaluation scripts never stream (they do not pass `on_text`), so their results do not change.
+
+### Results (`gemini-3.5-flash-lite`, free tier)
+| Question | First words | Streamed, total | Not streamed |
+|---|---|---|---|
+| Which planet is the hottest, and why? | 0.70 s | 0.77 s | 1.65 s |
+| Tell me about the James Webb Space Telescope. | 0.92 s | 1.28 s | 11.18 s |
+| What did Curiosity and Perseverance find on Mars? | 0.78 s | 0.89 s | 3.87 s |
+| Describe the layers of the Sun. | 1.02 s | 1.30 s | 1.11 s |
+| How many moons does Mars have? | 10.14 s | 10.14 s | 0.94 s |
+| **Median** | **0.92 s** | 1.28 s | 1.65 s |
+
+- First words after about **1 s** in 4 of 5 questions.
+- The large times (11.18 s, 10.14 s) are **free-tier delays** (a queue or a retry), not streaming. They happen at random, with or without streaming.
+- The lite model writes very fast, so the gain here is small. Streaming helps most with a slower model and a long answer. The default `gemini-3.8-flash` gave 503 (too busy) during the test, so it is not measured.
+- The two runs of a question did not always give the same words (temperature 0.2), so "streamed total" and "not streamed" are not an exact comparison.
+
+**Offline test (fake pieces):** 7/7 cases correct: a normal answer, "not found" split over 3 pieces, a table "not found" (nothing printed), a table answer with its SQL line, a text that starts like "not found" but is not ("I couldn't agree more …"), and "not found" + general knowledge for search (printed) and for a table (held).
+**App test (real Gemini):** a search answer, a follow-up routed to the tables, `/table`, and a "not found" all print as before; `RAG_STREAM=off` prints the old way.
+
+### Limits
+- **"Sources:" comes after the answer**, because the citations are known only at the end.
+- A **"not found" appears all at once**, not word by word (it is held back on purpose).
+- If the connection fails **in the middle**, part of the answer is already on screen, then "Error: …". Ctrl+C in the middle stops the answer; the part that was printed stays.
+- The condensing (6.2) and routing (5.2) calls still happen **before** the first word. Streaming makes only the answer step feel faster.
+
+### Ideas to remember
+1. **Streaming does not make the answer faster; it makes the wait shorter.** The user reads while the model writes.
+2. **Keep the full text**: citations, sources and memory need the complete answer.
+3. **Hold back what you may need to take back** ("not found" that leads to a fallback).
+4. **Print a header with the answer it belongs to**, not before you know which answer will be shown.
+5. **Measure the time to the first words**, not only the total time.
+
+---
+
+## 30. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -1908,6 +1970,8 @@ One more call before each follow-up: **0.7 to 6.2 s** on the free tier. The firs
 | "How many moons does the Sun have?" → "I couldn't find the answer" | Strict rule: every fact must come from the documents, and none says it | Phase 4.6b: after the not-found line, a short answer labelled "From general knowledge (not from your documents):" |
 | First general-knowledge version said the current US president is "Joe Biden" (out of date), and added nothing for the Sun | Rules in words only; the lite model ignored "skip office holders" and read "counts change" too widely | Examples of both kinds in the rules (few-shot) and the reason ("your knowledge has a cut-off date"): 12/12 correct |
 | In the app, "Who is the current Prime Minister of India?" was still answered | The model does not always obey the prompt; and answering current questions is general-chatbot work, outside the goal | Phase 4.6b set OFF by default; after deployment: subject check + time-word check in code |
+| The app showed nothing until the whole answer was ready | `generate_content` returns only the full text | Phase 6.3: `generate_content_stream`; print each piece at once (first words after about 1 s) |
+| A streamed table "not found" would be on screen before the search answer replaced it | The fallback (Phase 5.2) decides only after the whole answer | Phase 6.3: hold back any text that may still become "not found"; never print a table "not found" |
 | Follow-ups failed: "and how many moons does it have?" → "not found" (2/13 follow-ups correct) | Every question was searched alone; "it" finds nothing | Phase 6.2: condense the follow-up into a standalone question from the last 3 turns: 12/13 |
 | One condensing call failed in the test, and the app silently searched "Where is it going?" | A rate limit; the fallback used the question as typed without telling anyone | The app now prints "(could not use the conversation for this question ...)" |
 | "Sources:" listed 4 chunks although the answer used 1 | The app printed every retrieved chunk | Phase 6.1: parse the [n] citations and list only those; the others are counted ("3 more searched, not used") |
@@ -1921,7 +1985,7 @@ One more call before each follow-up: **0.7 to 6.2 s** on the free tier. The firs
 
 ---
 
-## 30. Concept questions I asked
+## 31. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -1947,7 +2011,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 31. How to run everything (PowerShell, from the project folder)
+## 32. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -1995,12 +2059,13 @@ python -m rag.eval_citations              # Phase 6.1: are the cited sources the
 python -m rag.eval_memory                 # Phase 6.2: 8 conversations, follow-ups with vs without memory
 # In the app (Phase 6.2): /new   forgets the conversation
 $env:RAG_MEMORY="off"          # Phase 6.2: every question alone (default: on)
+$env:RAG_STREAM="off"          # Phase 6.3: wait for the whole answer (default: on, word by word)
 $env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 ```
 
 ---
 
-## 32. Commit history (RAG part)
+## 33. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -2030,14 +2095,15 @@ $env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 | `2f0f93c` | Answer table questions with read-only SQL over CSV and Excel files |
 | `2919890` | Route each question to the tables or to search automatically |
 | `4b4435b` | List only the sources each answer cites |
+| `99acda5` | Answer follow-up questions with conversation memory |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 33. Roadmap (what's next)
+## 34. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory). Phase 3 skipped for now (do later). Next up: **Phase 6.3** (streaming answers).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming). Phase 3 skipped for now (do later). Next up: **Phase 6.4** (guardrails).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -2077,7 +2143,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 **Phase 6: Better answers.**
 - 6.1 ✅ Show only the sources actually cited: parse [n] in the answer; 3.74 → 1.15 sources per answer, 51/51 cite a correct source, 0 hidden; warnings for no citations or a citation with no source
 - 6.2 ✅ Conversation memory: one Gemini call rewrites a follow-up into a standalone question from the last 3 turns, then the normal pipeline runs. Follow-ups 2/13 without memory → 12/13 with (the miss was a failed call); +0.7–6.2 s per follow-up; `/new` forgets
-- 6.3 Streaming answers word by word
+- 6.3 ✅ Streaming answers word by word: first words after a median 0.92 s; a "not found" is held back, and a table "not found" is never shown (the search answer replaces it); `$env:RAG_STREAM="off"` waits for the whole answer
 - 6.4 Guardrails, including prompt injection hidden in documents
 
 **Phase 7: A real app.**
@@ -2092,7 +2158,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 34. Appendix: full source code
+## 35. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -4474,16 +4540,26 @@ def format_sources(results):
     return "Sources:\n" + "\n\n".join(blocks)
 
 
-def generate_answer(question, results, model=None, temperature=0.2):
+def streaming_enabled():
+    """Phase 6.3: show the answer while it is written. $env:RAG_STREAM="off" waits for all of it."""
+    return os.environ.get("RAG_STREAM", "on").lower() != "off"
+
+
+def generate_answer(question, results, model=None, temperature=0.2, on_text=None):
     """
     Send the prompt to Gemini and return the answer text.
 
     temperature controls randomness: 0 = always pick the most likely words
     (factual, repeatable), 1+ = more creative. For answering from documents
     we want low.
+
+    Phase 6.3: with on_text, the answer is STREAMED: Gemini sends it in small
+    pieces while it writes, and on_text(piece) is called for each one (the app
+    prints them at once). The full text is still returned at the end, because
+    the citations, the sources and the memory need all of it.
     """
     client = get_client()
-    response = client.models.generate_content(
+    request = dict(
         model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
         contents=build_prompt(question, results),
         config=types.GenerateContentConfig(
@@ -4492,7 +4568,16 @@ def generate_answer(question, results, model=None, temperature=0.2):
             temperature=temperature,
         ),
     )
-    return (response.text or "").strip()
+    if on_text is None:
+        response = client.models.generate_content(**request)
+        return (response.text or "").strip()
+    pieces = []
+    for chunk in client.models.generate_content_stream(**request):
+        text = chunk.text or ""
+        if text:
+            pieces.append(text)
+            on_text(text)
+    return "".join(pieces).strip()
 
 
 # Phase 6.1: which sources did the answer actually use?
@@ -4855,11 +4940,13 @@ def result_to_sources(db, sql, columns, rows):
     return [SearchResult(f"Result of the SQL query\n{sql}\n\n{table}", metadata, score=1.0)]
 
 
-def ask_tables(db, question, model=None):
+def ask_tables(db, question, model=None, stream=None):
     """
     The whole of Phase 5.1. Returns (answer, results, sql):
       sql      the query Gemini wrote ("" if the tables can't answer)
       results  the result rows as sources (for the 'Sources:' list)
+    stream (Phase 6.3): an AnswerPrinter from pipeline.py, to show the answer
+    while it is written (None = return it only).
     """
     from rag.generator import NOT_FOUND_ANSWER, generate_answer
     reply = write_sql(db, question, model)
@@ -4870,7 +4957,12 @@ def ask_tables(db, question, model=None):
     except (UnsafeQuery, sqlite3.Error) as e:
         return f"The table query failed ({e}). {NOT_FOUND_ANSWER}", [], reply.sql
     results = result_to_sources(db, reply.sql, columns, rows)
-    return generate_answer(question, results, model=model), results, reply.sql
+    if stream is None:
+        return generate_answer(question, results, model=model), results, reply.sql
+    stream.begin(header=f"\nSQL: {reply.sql}")
+    answer = generate_answer(question, results, model=model, on_text=stream.feed)
+    stream.end(answer)
+    return answer, results, reply.sql
 
 
 if __name__ == "__main__":
@@ -5115,6 +5207,7 @@ Phase 5.2: the app routes by itself: table questions go to SQL, the rest to
 search. $env:RAG_ROUTING="off" always searches.
 Phase 6.2: follow-up questions ("and its moons?") are rewritten into standalone
 questions from the last 3 turns; /new forgets them; $env:RAG_MEMORY="off" turns it off.
+Phase 6.3: the answer is printed while Gemini writes it; $env:RAG_STREAM="off" waits for all of it.
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
@@ -5123,7 +5216,8 @@ import sqlite3
 from pathlib import Path
 
 from rag.embeddings import MODEL, embed_model_key
-from rag.generator import NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations
+from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
+                           streaming_enabled)
 from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
@@ -5139,15 +5233,73 @@ TOP_K = 4         # how many chunks to give the LLM
 MIN_SCORE = MODEL.min_score   # ignore chunks less similar than this (Step 4); per model since Phase 4.6
 
 
-def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
+class AnswerPrinter:
+    """
+    Phase 6.3: print the answer WHILE Gemini writes it (streaming).
+
+    Gemini sends the answer in small pieces. feed(piece) prints each piece at
+    once, so the first words appear after about a second instead of after the
+    whole answer. Two details:
+      - header: a line printed just before "AI:" (the SQL of a table answer).
+      - "not found" is held back: while the text so far could still become
+        "I couldn't find the answer ...", nothing is printed. For a table
+        answer (hold_not_found=True) a "not found" is never printed, because
+        the app then searches the documents instead (Phase 5.2).
+    """
+
+    def __init__(self):
+        self.printed = False   # did any answer reach the screen?
+        self.begin()
+
+    def begin(self, header="", hold_not_found=False):
+        self.header, self.hold, self.buffer, self.started = header, hold_not_found, "", False
+
+    def _held(self):
+        text = self.buffer.strip()
+        if NOT_FOUND_ANSWER.startswith(text):   # may still become "not found": wait
+            return True
+        return self.hold and NOT_FOUND_ANSWER in text
+
+    def _start(self, text):
+        if self.header:
+            print(self.header)
+        print("\nAI: " + text.lstrip(), end="", flush=True)
+        self.started = self.printed = True
+
+    def feed(self, piece):
+        self.buffer += piece
+        if self.started:
+            print(piece, end="", flush=True)
+        elif not self._held():
+            self._start(self.buffer)
+
+    def end(self, answer):
+        """After the last piece. False if the answer was held back and not printed."""
+        if not self.started:
+            if self.hold and NOT_FOUND_ANSWER in answer:
+                return False
+            self._start(answer)
+        print("\n")
+        return True
+
+
+def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None):
     """Retrieve, then generate. Returns (answer, results) so callers can show sources.
-    sources (Phase 4.5): search only these files (None = all)."""
+    sources (Phase 4.5): search only these files (None = all).
+    stream (Phase 6.3): an AnswerPrinter, to show the answer while it is written."""
     results = search(store, question, k=k, min_score=min_score, sources=sources)
-    answer = generate_answer(question, results)
+    if stream is None:
+        return generate_answer(question, results), results
+    header = ""
+    if rewrite_enabled():   # already cached by search(), so no extra LLM call
+        header = f"\nSearch queries: {[question] + rewrite_query(question)}"
+    stream.begin(header=header)
+    answer = generate_answer(question, results, on_text=stream.feed)
+    stream.end(answer)
     return answer, results
 
 
-def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sources=None):
+def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None):
     """
     Phase 5.2: route first, then answer. Returns (answer, results, route, sql):
       route  "table" (answered with SQL) or "search"
@@ -5157,6 +5309,8 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
     rows usually means "not in the tables" (Uranus is in solar_system.txt,
     not in planets.csv), and the text documents may still have the answer.
     (A COUNT that finds nothing returns one row, 0, so it is not affected.)
+    stream (Phase 6.3): an AnswerPrinter; a table "not found" is held back, so
+    the user sees only the search answer that replaces it.
     """
     route, sql = choose_route(tables, question, sources)
     if route == "table":
@@ -5164,7 +5318,12 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
             columns, rows = run_sql(tables, sql)
             if rows:
                 results = result_to_sources(tables, sql, columns, rows)
-                answer = generate_answer(question, results)
+                if stream is None:
+                    answer = generate_answer(question, results)
+                else:
+                    stream.begin(header=f"\n(answered from the tables) SQL: {sql}", hold_not_found=True)
+                    answer = generate_answer(question, results, on_text=stream.feed)
+                    stream.end(answer)
                 if NOT_FOUND_ANSWER not in answer:
                     return answer, results, "table", sql
                 # The rows did not answer it ("rocky" planets: the table says
@@ -5174,7 +5333,7 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
                 sql = f"table query found no rows ({sql}), searched instead"
         except (UnsafeQuery, sqlite3.Error) as e:
             sql = f"table query failed ({e}), searched instead"
-    answer, results = ask(store, question, k, min_score, sources)
+    answer, results = ask(store, question, k, min_score, sources, stream)
     return answer, results, "search", sql
 
 
@@ -5264,16 +5423,18 @@ def ask_table_question(tables, question):
         print(f"Usage: /table Which planet has the most moons?   ({len(tables)} tables: "
               f"{', '.join(tables.sources)})\n")
         return
+    stream = AnswerPrinter() if streaming_enabled() else None
     try:
-        answer, results, sql = ask_tables(tables, question)
+        answer, results, sql = ask_tables(tables, question, stream=stream)
     except KeyboardInterrupt:
         print("\n(Cancelled. Ask again, or type 'exit'.)\n")
         return
     except Exception as e:  # no API key, no internet, rate limit hit
         print(f"Error: {e}\n")
         return
-    print(f"\nSQL: {sql or '(the tables cannot answer this)'}")
-    print(f"\nAI: {answer}\n")
+    if not (stream and stream.printed):     # not streamed: print it all now
+        print(f"\nSQL: {sql or '(the tables cannot answer this)'}")
+        print(f"\nAI: {answer}\n")
     print_sources(answer, results, show_scores=False)
     print()
     return answer
@@ -5286,6 +5447,7 @@ def main():
     extras = (" + query rewriting" if rewrite_enabled() else "") + (" + reranking" if rerank_enabled() else "")
     extras += " + routing to tables" if routing_enabled() else ""
     extras += " + conversation memory" if memory_enabled() else ""
+    extras += " + streaming" if streaming_enabled() else ""
     extras += "; general knowledge allowed, labelled" if general_knowledge_enabled() else "; documents only"
     print(f"Ready: {len(store)} chunks indexed in {backend_name()} with {embed_model_key()} ({search} search{extras}). "
           f"Ask a question (or 'exit').")
@@ -5353,7 +5515,9 @@ def main():
             if sources:
                 print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
 
-            answer, results, route, sql = answer_question(store, tables, question, sources=sources)
+            stream = AnswerPrinter() if streaming_enabled() else None   # Phase 6.3
+            answer, results, route, sql = answer_question(store, tables, question, sources=sources,
+                                                          stream=stream)
         except KeyboardInterrupt:  # Ctrl+C while waiting for Gemini: stop this question only
             print("\n(Cancelled. Ask again, or type 'exit'.)\n")
             continue
@@ -5362,15 +5526,18 @@ def main():
             continue
 
         conversation.add(question, answer)
+        streamed = stream is not None and stream.printed   # Phase 6.3: the answer is already on screen
         if route == "table":    # Phase 5.2: the router chose the tables
-            print(f"\n(answered from the tables) SQL: {sql}")
-            print(f"\nAI: {answer}\n")
+            if not streamed:
+                print(f"\n(answered from the tables) SQL: {sql}")
+                print(f"\nAI: {answer}\n")
             print_sources(answer, results, show_scores=False)
             print()
             continue
-        if rewrite_enabled():   # already cached by search(), so no extra LLM call
-            print(f"\nSearch queries: {[question] + rewrite_query(question)}")
-        print(f"\nAI: {answer}\n")
+        if not streamed:
+            if rewrite_enabled():   # already cached by search(), so no extra LLM call
+                print(f"\nSearch queries: {[question] + rewrite_query(question)}")
+            print(f"\nAI: {answer}\n")
         print_sources(answer, results)    # Phase 6.1: only the cited sources
         print()
 
