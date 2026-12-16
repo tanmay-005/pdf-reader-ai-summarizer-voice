@@ -15,6 +15,9 @@ reportlab>=4.0        # only for scripts/make_sample_docs.py (creates the sample
 rapidocr-onnxruntime>=1.4  # OCR for scanned PDFs and images (Phase 2.3); runs on onnxruntime, no PyTorch
 chromadb>=1.5         # vector database (Phase 4.1a); pick with RAG_VECTOR_DB=qdrant|chroma|numpy
 qdrant-client>=1.20   # vector database, the default (Phase 4.1b); QDRANT_URL to use a server
+fastapi>=0.168        # the web API (Phase 7.1): python -m rag.api
+python-multipart>=0.0.34  # lets FastAPI read file uploads (/upload)
+uvicorn>=0.56         # the web server that runs the API
 
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.14.0

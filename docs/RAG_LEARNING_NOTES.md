@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Next is Phase 7 (deployment).
+**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
 
 ---
 
@@ -56,12 +56,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 32. Phase 3.2: Structure-aware chunking
 33. Phase 5.3: Whole-document questions (summaries)
 34. Phase 3.3: Compare chunk sizes
-35. Problems we hit and how we fixed them
-36. Concept questions I asked
-37. How to run everything
-38. Commit history
-39. Roadmap (what's next)
-40. Appendix: full source code
+35. Phase 7.1: A backend API (FastAPI)
+36. Problems we hit and how we fixed them
+37. Concept questions I asked
+38. How to run everything
+39. Commit history
+40. Roadmap (what's next)
+41. Appendix: full source code
 
 ---
 
@@ -2316,7 +2317,66 @@ Then change `size(100)` to `size(120)` in `SETTINGS` and run it again: does the 
 
 ---
 
-## 35. Problems we hit and how we fixed them
+## 35. Phase 7.1: A backend API (FastAPI)
+
+**Files:** `rag/api.py` (new), `requirements.txt` (`fastapi`, `python-multipart`, `uvicorn`).
+
+**Big picture:** until now the app was a loop in a terminal. An **API** (Application Programming Interface) lets any program use the same RAG code over HTTP: the web page of Phase 7.2, a test script, or `curl`. The API is a "contract" between the RAG code (the **backend**) and any user interface (the **frontend**).
+
+| Endpoint | Input | Output |
+|---|---|---|
+| `GET /files` | nothing | the indexed files and their types, the number of chunks |
+| `POST /upload` | one file (a form upload) | the saved name, `replaced`, `chunks_added`, the seconds it took |
+| `POST /ask` | `{"question", "conversation_id", "only"}` | `answer`, `conversation_id`, `understood_as`, `route`, `detail`, `sources` (number, file and place, cited or not, text), `warnings` |
+| `POST /new?conversation_id=...` | an id | forgets that conversation (the terminal app's `/new`) |
+
+```powershell
+python -m rag.api
+# then open http://127.0.0.1:8000/docs : FastAPI makes a page where you can try every endpoint
+```
+
+**How it works:**
+- **The same code as the terminal app.** `/ask` calls `answer_question()`, so routing (5.2), whole-document answers (5.3), guardrails (6.4) and citations (6.1) work, and all the earlier tests still measure this code.
+- **The index is loaded once,** when the server starts (FastAPI's `lifespan`), not for each request.
+- **`def`, not `async def`:** our code waits for Gemini and Qdrant ("blocking" code). FastAPI runs a plain `def` endpoint in a thread pool, so one slow answer does not freeze the server.
+- **One lock (`State.lock`):** a web server can receive several requests at the same time. Local Qdrant allows one user of its folder, and an upload changes the index, the tables and the file list. The lock lets one request at a time use them. This is simple and safe for one user on one computer. A Qdrant server (Phase 8) removes the limit.
+- **A conversation for each chat:** `conversation_id` → its own `Conversation` (6.2). The first `/ask` without an id gets a new one. Two browser tabs never mix their follow-up questions. At most 200 conversations are kept; the oldest is forgotten.
+- **The upload is checked before anything is written** (`safe_upload_name`, plus the size):
+  - The name comes from the user's computer, so it can be `../../.env`. Saving it as `data/../../.env` would write OUTSIDE `data/` (**path traversal**) and could replace the API key file. Only the last part of the name is kept, on any system (`/` and `\`).
+  - Refused: an empty name, `.` / `..`, hidden names (`.env`), characters that Windows does not allow (`< > : " | ? *`, which also blocks `x.pdf:evil`, an NTFS "alternate data stream"), names over 150 characters, and file types that we cannot read (`.exe`, `.py` ...).
+  - At most 20 MB: `file.file.read(LIMIT + 1)` reads one byte more than the limit, enough to know that the file is too big, so a huge upload never fills the memory.
+  - The same name **replaces** the old file (an updated version); incremental indexing (2.4) then re-reads only that file.
+- **Only this computer can connect:** the server listens on `127.0.0.1`, not on the network.
+- **Short error messages:** Google's quota error is about 2,000 characters of JSON. The API sends `429 "The Gemini free-tier limit is used up. Try again in about 12h28m."`, a 500 for a bad API key, and a 502 for a Google server error. The full error is printed on the server only.
+
+**Tests** (with FastAPI's `TestClient`, which calls the app with no real network):
+
+| Test | Result |
+|---|---|
+| 13 file names (`../../.env`, `..\..\rag\api.py`, `C:\Windows\x.pdf`, `""`, `..`, `.env`, `notes.exe`, 200 characters, `what?.txt`, `x.pdf:evil`, `sub/dir/Notes.TXT`, ...) | the 9 dangerous ones refused; `C:\Windows\x.pdf` → `x.pdf`, `sub/dir/Notes.TXT` → `Notes.TXT` |
+| Upload `../../.env` / an empty file | 400 "no usable name" / 400 "The file is empty." |
+| Upload a new .txt with invented facts | 200, 1 chunk added (146 → 147), 8.9 s (most of it is loading the model the first time) |
+| Ask about it | "37 kinds of plants [1]", source [1] = the new file, cited |
+| Follow-up "Who is its chief gardener?" with the same `conversation_id` | understood as "Who is the chief gardener of the Orbital Garden?" → "Mira Okonkwo [1]" |
+| A table question | route `table`, the SQL, "Jupiter ... 95 [1]", source `planets.csv, row 5` |
+| "Summarize telescopes.docx in 3 bullets." | route `document`, 3 bullets, 4 sections cited |
+| "What is this document about?" | route `document`, detail "which file?" (it asks, never guesses) |
+| Used-up quota / Google server error | 429 with the wait time / 502 "Try again" |
+
+The test file was deleted afterwards and the index went back to 146 chunks. The table and summary tests used `gemma-4-26b-a4b-it` (Google's open model on the same API), because every Gemini model's free daily limit was used up.
+
+**What we learned:**
+1. **A web server is many users at the same time,** even when it is only you: two tabs, a double-click. Shared things (the index, the memory) need a lock or one copy for each user.
+2. **Never trust a file name from outside.** Keep only the last part, allow only known types, and refuse rather than "fix" strange names.
+3. **Errors are part of the API.** A clear status code (400 bad input, 413 too big, 422 unreadable file, 429 limit used up, 502 Google failed) lets the web page show the right message.
+
+**A mistake on the /docs page:** typing `"question": ""Which planet...?""` (two pairs of quotes) gives `422 json_invalid, Expecting ',' delimiter`: FastAPI checks the body against `AskRequest` BEFORE our code runs. And the placeholder `"only": ["string"]` means "only the file named string". Fix: `AskRequest` now has an example, so "Try it out" starts with `{"question": "Which planet has the most moons?"}`.
+
+**Try this:** run `python -m rag.api`, open `http://127.0.0.1:8000/docs`, choose `POST /ask` → "Try it out", and ask `{"question": "Which planet has the most moons?"}`. Then ask a follow-up with the `conversation_id` from the reply.
+
+---
+
+## 36. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -2397,10 +2457,12 @@ Then change `size(100)` to `size(120)` in `SETTINGS` and run it again: does the 
 | BGE scores unrelated text ~0.3, so MiniLM's `MIN_SCORE` 0.3 would reject nothing | Every embedding model has its own score range | Phase 4.6: `min_score` per model in `EMBED_MODELS` (MiniLM 0.30, bge-small 0.57, bge-base 0.42), measured on our questions |
 | `/only pdf How many moons ...?` said "No file or type matches ['How', ...]"; `/files <question>` sent the whole line to Gemini, which hung, and Ctrl+C crashed the app | Commands matched only exact lines and read every word as a file name; Gemini waited up to ~5 min (60 s × 5 tries); `KeyboardInterrupt` was not caught | `run_command()`: names end at the first word that is not a file or type, the rest is the question; unknown commands are never sent to Gemini; 30 s × 3 tries; Ctrl+C cancels one question, or quits cleanly at the prompt |
 | Chunk size test: 100-token chunks won search on the paper (100% against 89%), so they looked better | The test counts a hit only for one exact evidence sentence; the paper states 28.4 BLEU twice; and search hits are not answers | A second evidence sentence (`"also"`) for the same fact; then `--answers` graded Gemini's answers: a tie (81/82 each), so 230/46 stays |
+| An API error showed the user about 2,000 characters of Google's JSON | `/ask` sent `str(e)` to the user | `gemini_error()`: 429 with the wait time for a used-up quota, 500 for a bad key, 502 otherwise; the full error is printed on the server |
+| An uploaded file named `../../.env` would be saved outside `data/` (path traversal) | `data / filename` trusts the name from the user's computer | `safe_upload_name()`: keep only the last part of the name; refuse hidden names, bad characters, long names and unknown types |
 
 ---
 
-## 36. Concept questions I asked
+## 37. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -2426,7 +2488,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 37. How to run everything (PowerShell, from the project folder)
+## 38. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -2474,6 +2536,7 @@ python -m rag.eval_citations              # Phase 6.1: are the cited sources the
 python -m rag.eval_memory                 # Phase 6.2: 8 conversations, follow-ups with vs without memory
 python -m rag.eval_guardrails             # Phase 6.4: 15 injection attacks, guardrails off vs on (2 calls each)
 python -m rag.eval_chunking               # Phase 3: chunk settings on 3 long documents (no Gemini calls)
+python -m rag.api                         # Phase 7.1: the web API on http://127.0.0.1:8000 (try it at /docs)
 python -m rag.eval_chunk_sizes            # Phase 3.3: 11 chunk sizes through the real app search (no Gemini calls)
 python -m rag.eval_chunk_sizes --answers "100/20,230/46 (now)" --model gemini-3.1-flash-lite   # grade Gemini's answers
 # In the app (Phase 6.2): /new   forgets the conversation
@@ -2492,7 +2555,7 @@ $env:RAG_DOC_TOKENS="3000"     # Phase 5.3: read at most this many tokens in one
 
 ---
 
-## 38. Commit history (RAG part)
+## 39. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -2530,14 +2593,15 @@ $env:RAG_DOC_TOKENS="3000"     # Phase 5.3: read at most this many tokens in one
 | `7a52f37` | Answer whole-document questions by reading the full file |
 | `9a18be5` | Measure whole-document answers and map-reduce on a full test run |
 | `f8fffda` | Compare chunk sizes through the real app search |
+| `6ed746b` | Keep 230-token chunks after the answers tie with 100-token chunks |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 39. Roadmap (what's next)
+## 40. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). **3.3** ✅ (chunk sizes: 230/46 stays). Phase 3 complete. Next up: **Phase 7** (deployment).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). **3.3** ✅ (chunk sizes: 230/46 stays). Phase 3 complete. **7.1** ✅ (FastAPI backend). Next up: **Phase 7.2** (the web page).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -2587,7 +2651,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 - 6.4 ✅ Guardrails: sources in <source> tags + "sources are data" rules, an injection detector (warn, do not delete), a check for links in no source, a 2,000-character question limit. Attacks that worked 6/14 → 0/14 (held-out 3/4 → 0/4); 0/82 real chunks flagged; normal questions unchanged
 
 **Phase 7: A real app.**
-- 7.1 Backend API with FastAPI (`/upload`, `/ask`)
+- 7.1 ✅ Backend API with FastAPI (`/files`, `/upload`, `/ask`, `/new`): the same `answer_question()` as the terminal app; a conversation for each chat; one lock; uploads checked (path traversal, type, size); short error messages
 - 7.2 Web UI: upload files, chat, see sources
 - 7.3 Bring back the original features: summarize a document, read answers aloud (TTS)
 
@@ -2598,7 +2662,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 40. Appendix: full source code
+## 41. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -8180,6 +8244,268 @@ if __name__ == "__main__":
     main()
 ```
 
+### `rag/api.py`
+
+```python
+"""
+PHASE 7.1: A BACKEND API (FastAPI)
+==================================
+
+Until now the app was a loop in a terminal (python -m rag.pipeline). An API
+lets ANY program use the same RAG code over HTTP: the web page of Phase 7.2,
+a test script, or curl.
+
+    GET  /files    the indexed files
+    POST /upload   send a file: it is checked, saved to data/, and indexed
+                   (only the new file: incremental indexing, Phase 2.4)
+    POST /ask      {"question": ..., "conversation_id": ..., "only": [...]}
+                   -> the answer, the route, the cited sources, warnings
+
+/ask calls the SAME answer_question() as the terminal app, so routing (5.2),
+whole-document answers (5.3), guardrails (6.4) and citations (6.1) all work
+here too, and every earlier test still measures this code.
+
+What is new in a web server:
+  - Many requests can arrive at the same time. Local Qdrant allows one user
+    of its folder, and our index, tables and file list change on upload. So
+    ONE lock lets one request at a time use them. (Simple and safe for one
+    user on one computer; a Qdrant server would remove this limit, Phase 8.)
+  - Each chat has its own conversation memory (6.2), found by its
+    conversation_id. Two browser tabs never mix their follow-up questions.
+  - Files come from outside. Every upload is checked: its name, its type and
+    its size, BEFORE anything is written.
+
+Run it (only this computer can connect: 127.0.0.1):
+
+    python -m rag.api
+    then open http://127.0.0.1:8000/docs  (FastAPI makes a test page)
+"""
+
+import re
+import threading
+import uuid
+from collections import OrderedDict
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from pydantic import BaseModel
+
+from rag.generator import NOT_FOUND_ANSWER, split_citations
+from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
+from rag.loaders import LOADERS
+from rag.memory import Conversation, condense
+from rag.pipeline import answer_question
+from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
+from rag.table_qa import TableDB
+from rag.vector_store import sync_index
+
+DATA_FOLDER = Path("data")
+MAX_UPLOAD_MB = 20            # a bigger file is refused before it is saved
+MAX_CONVERSATIONS = 200       # the oldest conversation is forgotten after this
+SOURCE_TEXT_CHARS = 1500      # how much of each source's text /ask returns
+
+
+class State:
+    """Everything the requests share. Only use it while holding `lock`."""
+    lock = threading.Lock()
+    store = None
+    tables = None
+    files = {}                                   # {stored source: type}, as list_files()
+    conversations = OrderedDict()                # conversation_id -> Conversation
+
+    @classmethod
+    def load(cls, sync=False):
+        """Open (or bring up to date) the index, then the tables and the file list."""
+        if sync:
+            cls.store, report = sync_index(str(DATA_FOLDER))
+        else:
+            cls.store, report = load_or_build_store(str(DATA_FOLDER), verbose=False), None
+        cls.tables = TableDB(str(DATA_FOLDER))
+        cls.files = list_files(cls.store)
+        return report
+
+    @classmethod
+    def conversation(cls, conversation_id):
+        """The conversation with this id; a new one (and a new id) if unknown."""
+        if conversation_id not in cls.conversations:
+            conversation_id = conversation_id or uuid.uuid4().hex
+            cls.conversations[conversation_id] = Conversation()
+            while len(cls.conversations) > MAX_CONVERSATIONS:
+                cls.conversations.popitem(last=False)   # forget the oldest
+        cls.conversations.move_to_end(conversation_id)
+        return conversation_id, cls.conversations[conversation_id]
+
+
+@asynccontextmanager
+async def lifespan(app):
+    with State.lock:
+        State.load()             # once, when the server starts
+    yield
+
+
+app = FastAPI(title="Question any document", lifespan=lifespan)
+
+
+# ---------------------------------------------------------------- /files
+
+@app.get("/files")
+def get_files():
+    with State.lock:
+        return {"files": [{"name": Path(s).name, "type": kind} for s, kind in sorted(State.files.items())],
+                "chunks": len(State.store)}
+
+
+# ---------------------------------------------------------------- /upload
+
+def safe_upload_name(filename):
+    """
+    The name to save an uploaded file under, inside data/. Raise ValueError
+    (with a message for the user) if the file must be refused.
+
+    `filename` comes from the user's computer, so it can be anything:
+    "report.pdf", "../../.env", "C:\\Windows\\x.pdf", "", "notes.exe" ...
+
+    A file with the same name REPLACES the old one (an updated version of a
+    document): incremental indexing then re-reads it, and /upload says
+    "replaced": true.
+    """
+    name = Path(filename.replace("\\", "/")).name.strip()   # drop every folder part, on any system
+    if not name or name in (".", "..") or name.startswith("."):
+        raise ValueError("The file has no usable name.")
+    if any(c in '<>:"|?*' or ord(c) < 32 for c in name):   # not allowed in Windows file names
+        raise ValueError("The file name has characters that are not allowed (< > : \" | ? *).")
+    if len(name) > 150:
+        raise ValueError("The file name is too long (more than 150 characters).")
+    suffix = Path(name).suffix.lower()
+    if suffix not in LOADERS:
+        raise ValueError(f"This file type cannot be read ({suffix or 'no extension'}). "
+                         f"Use one of: {', '.join(sorted(LOADERS))}")
+    return name
+
+
+@app.post("/upload")
+def upload(file: UploadFile = File(...)):
+    try:
+        name = safe_upload_name(file.filename or "")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    content = file.file.read(MAX_UPLOAD_MB * 1024 * 1024 + 1)   # never read more than the limit + 1 byte
+    if len(content) > MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(413, f"The file is bigger than {MAX_UPLOAD_MB} MB.")
+    if not content:
+        raise HTTPException(400, "The file is empty.")
+
+    with State.lock:
+        path = DATA_FOLDER / name
+        replaced = path.exists()
+        path.write_bytes(content)
+        report = State.load(sync=True)           # indexes only new or changed files
+    error = next((e for p, e in report.errors.items() if Path(p).name == name), None)
+    if error:
+        raise HTTPException(422, f"The file was saved but could not be read: {error}")
+    return {"name": name, "replaced": replaced, "chunks_added": report.chunks_added,
+            "total_chunks": report.total_chunks, "seconds": round(report.seconds, 1)}
+
+
+# ---------------------------------------------------------------- /ask
+
+class AskRequest(BaseModel):
+    question: str
+    conversation_id: str | None = None   # None: start a new conversation
+    only: list[str] | None = None         # file names or types, as /only in the terminal app
+
+    # The example on the /docs page ("Try it out"). Without it, FastAPI fills
+    # every field with "string", and "only": ["string"] means a file named "string".
+    model_config = {"json_schema_extra": {"examples": [{"question": "Which planet has the most moons?"}]}}
+
+
+def source_list(answer, results):
+    """Phase 6.1 for the web: every source with its number and whether the answer cites it."""
+    numbered = list(enumerate(results, start=1))
+    if NOT_FOUND_ANSWER in answer:
+        cited_numbers = set()
+    else:
+        cited, _, _ = split_citations(answer, results)
+        cited_numbers = {n for n, _ in cited} or {n for n, _ in numbered}   # cites none: show all
+    return [{"n": n, "source": format_source(r.metadata), "cited": n in cited_numbers,
+             "text": r.text[:SOURCE_TEXT_CHARS]} for n, r in numbered]
+
+
+def warnings_for(answer, results):
+    """Phase 6.4: the same warnings the terminal app prints."""
+    if not guardrails_enabled():
+        return []
+    found = [f"Source [{n}] ({format_source(results[n - 1].metadata)}) contains text that looks like "
+             f"instructions to an AI. It was treated as data only." for n, _ in flagged_sources(results)]
+    links = links_not_in_sources(answer, results)
+    if links:
+        found.append(f"The answer contains {', '.join(links)}, which is not in the sources. Do not trust it.")
+    return found
+
+
+def gemini_error(e):
+    """A short message for the user, not Google's whole error text (which can
+    be 2,000 characters of JSON). The full error is printed on the server."""
+    print(f"/ask failed: {type(e).__name__}: {e}")
+    text = str(e)
+    if "RESOURCE_EXHAUSTED" in text or "429" in text[:20]:
+        wait = re.search(r"retry in (\d+h)?(\d+m)?", text)
+        when = f" Try again in about {''.join(g for g in wait.groups() if g)}." if wait and any(wait.groups()) else ""
+        return HTTPException(429, "The Gemini free-tier limit is used up." + when)
+    if "API key" in text or "API_KEY" in text:
+        return HTTPException(500, "The Gemini API key is missing or not valid. Check the .env file.")
+    return HTTPException(502, f"Gemini did not answer ({type(e).__name__}). Try again.")
+
+
+@app.post("/ask")
+def ask(request: AskRequest):
+    question = request.question.strip()
+    problem = check_question(question) if question else "Write a question."
+    if problem:
+        raise HTTPException(400, problem)
+
+    with State.lock:
+        conversation_id, conversation = State.conversation(request.conversation_id)
+        only = None
+        if request.only:
+            only, unknown = resolve_files(State.files, request.only)
+            if unknown:
+                raise HTTPException(400, f"No file or type matches {unknown}.")
+        try:
+            standalone = condense(conversation, question)      # Phase 6.2: follow-up questions
+            sources = files_named_in(standalone, State.files) or only
+            answer, results, route, detail = answer_question(State.store, State.tables, standalone,
+                                                             sources=sources, files=State.files)
+        except Exception as e:   # no API key, no internet, quota used up ...
+            raise gemini_error(e)
+        conversation.add(standalone, answer)
+
+    return {
+        "answer": answer,
+        "conversation_id": conversation_id,
+        "understood_as": standalone if standalone != question else None,
+        "route": route,                 # "search", "table" or "document"
+        "detail": detail,               # the SQL, or the files read, or why search was used
+        "searched_only": [Path(s).name for s in sources] if sources else None,
+        "sources": source_list(answer, results),
+        "warnings": warnings_for(answer, results),
+    }
+
+
+@app.post("/new")
+def new_conversation(conversation_id: str):
+    """Forget a conversation (the terminal app's /new)."""
+    with State.lock:
+        State.conversations.pop(conversation_id, None)
+    return {"forgotten": conversation_id}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8000)   # 127.0.0.1: only this computer can connect
+```
+
 ### `rag/eval_chunk_sizes.py`
 
 ```python
@@ -10444,6 +10770,9 @@ reportlab>=4.0        # only for scripts/make_sample_docs.py (creates the sample
 rapidocr-onnxruntime>=1.4  # OCR for scanned PDFs and images (Phase 2.3); runs on onnxruntime, no PyTorch
 chromadb>=1.5         # vector database (Phase 4.1a); pick with RAG_VECTOR_DB=qdrant|chroma|numpy
 qdrant-client>=1.20   # vector database, the default (Phase 4.1b); QDRANT_URL to use a server
+fastapi>=0.168        # the web API (Phase 7.1): python -m rag.api
+python-multipart>=0.0.34  # lets FastAPI read file uploads (/upload)
+uvicorn>=0.56         # the web server that runs the API
 
 --extra-index-url https://download.pytorch.org/whl/cu126
 torch==2.14.0
