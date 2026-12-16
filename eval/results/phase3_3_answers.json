@@ -1,0 +1,1337 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "100/20": {
+    "score": 0.9878048780487805,
+    "correct": 81,
+    "partial": 0,
+    "incorrect": 1,
+    "faithful": 82,
+    "refused": 1,
+    "questions": 82,
+    "rows": [
+      {
+        "id": "h01",
+        "answer": "Kestrel Station can house a maximum of 14 crew members at one time [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h02",
+        "answer": "A crew rotation on Kestrel Station lasts 180 days [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h03",
+        "answer": "The maximum occupancy of the Greenhouse Module is 3 people [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h04",
+        "answer": "The maximum occupancy of the Medical Bay is 2 people, plus patients [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h05",
+        "answer": "The maximum occupancy of the Workshop is 4 people [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h06",
+        "answer": "The Greenhouse Module is kept at a pressure of 70 kilopascals [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h07",
+        "answer": "The Medical Bay is kept at 101 kilopascals [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h08",
+        "answer": "One cycle of the Main Airlock takes 11 minutes [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h09",
+        "answer": "A crew member must breathe pure oxygen for 40 minutes before a walk outside [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h10",
+        "answer": "The Workshop is the first part of the station to be shed when power is low [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h11",
+        "answer": "The Lantern fission unit can supply a steady 40 kilowatts [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h12",
+        "answer": "Carbon dioxide scrubber cartridges are replaced every 30 days, or sooner if the scrubber reports a fault [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h13",
+        "answer": "The alarm sounds when the carbon dioxide level in any module rises above 0.5 percent [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h14",
+        "answer": "There is a communication blackout of about 2 hours once every 13 days [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h15",
+        "answer": "If the fire is in Node B, the muster point is the galley [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h16",
+        "answer": "The water tanks that protect the storm shelter are 50 centimetres thick [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h17",
+        "answer": "The K-7 lettuce variety takes 31 days to grow from seed to harvest [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h18",
+        "answer": "The greenhouse lights are on for 16 hours every day [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h19",
+        "answer": "The metal 3D printer in the Workshop can make titanium parts up to 40 centimetres long [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h20",
+        "answer": "The storm shelter holds food and water for 4 days [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h21",
+        "answer": "On Kestrel Station, each crew member must exercise for 2.5 hours each day [1]. On the International Space Station, astronauts exercise for about two hours a day [3].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h22",
+        "answer": "A leak is classified as a fast leak when the pressure falls by more than 1 kilopascal per minute [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h23",
+        "answer": "The surgical robot on Kestrel Station is called Medi-Arm 3 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r01",
+        "answer": "Tern-4 was launched on 3 March 2039 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r02",
+        "answer": "Tern-4 carried 85 kilograms of xenon [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r03",
+        "answer": "The main camera of Tern-4 weighed 4.2 kilograms [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r04",
+        "answer": "The density of the asteroid Varga is 1.9 grams per cubic centimetre [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r05",
+        "answer": "Varga is a rubble pile, which is a loose collection of boulders and dust held together mainly by its own weak gravity, with large empty spaces between the pieces [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r06",
+        "answer": "I couldn't find the answer in the provided documents.",
+        "correctness": "incorrect",
+        "faithfulness": "faithful",
+        "refused": true,
+        "unsupported": []
+      },
+      {
+        "id": "r07",
+        "answer": "The team drifted for nine days while studying the problem and decided against clearing the short to avoid damaging the shared power unit [1]. They switched to the backup thruster, thruster B, and recalculated the trajectory [1]. This process caused a six-week delay, but no science targets were lost [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r08",
+        "answer": "The moonlet Pip is about 120 metres wide [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r09",
+        "answer": "Pip takes 31 hours to orbit Ilsted [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r10",
+        "answer": "The asteroid 2029 QF7 completes one rotation every 3.2 hours [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r11",
+        "answer": "Tern-4 found water ice inside a shadowed crater named Holm, located near the north pole of the asteroid 2029 QF7 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r12",
+        "answer": "The crater Holm is named after the engineer who designed the spectrometer [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r13",
+        "answer": "Tern-4 returned 2.3 terabytes of data to Earth during the mission [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r14",
+        "answer": "The Tern-4 mission ended on 19 June 2044 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r15",
+        "answer": "The Tern-4 mission was led by principal investigator Dr. Amara Okonkwo-Reyes [4].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r16",
+        "answer": "The final review identified the radar sounder as the most valuable instrument [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r17",
+        "answer": "The total cost of the mission was 410 million in the currency of the funding agency [3].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r18",
+        "answer": "Switching to thruster B cost 6 weeks of schedule [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r19",
+        "answer": "The heaviest instrument on Tern-4 was the small radar sounder [2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p01",
+        "answer": "The Medi-Arm 3 wrist servo is stored in bin M-05 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p02",
+        "answer": "There are 40 scrubber fan bearings in stock [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p03",
+        "answer": "The part number of the outer hatch seal ring is AL-1203-F [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p04",
+        "answer": "There is 1 laser terminal lens in stock [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p05",
+        "answer": "The electrolysis cell membranes are stored in bin L-14 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p06",
+        "answer": "The irrigation pump impellers were last counted on 2044-03-17 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p07",
+        "answer": "The suit glove liners are stored in bin A-08 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p08",
+        "answer": "There are 7 storm shelter water tank valves in stock [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p09",
+        "answer": "The model of the Corvid-2 ground modem card is KA-band v3.1 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p10",
+        "answer": "The Node B hatch hinge bushings are stored in bin W-19 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v01",
+        "answer": "The steepest slope the Rover Ibis can climb is 18 degrees [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v02",
+        "answer": "The service interval of the Rover Ibis is 300 driving hours [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v03",
+        "answer": "The steepest slope the Rover Petrel can climb is 15 degrees [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v04",
+        "answer": "The service interval of the Rover Petrel is 350 driving hours [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v05",
+        "answer": "The steepest slope the Hopper Wren can climb is 32 degrees [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v06",
+        "answer": "The service interval of the Hopper Wren is 150 driving hours [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v07",
+        "answer": "The Crawler Gannet can climb a maximum slope of 24 degrees [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v08",
+        "answer": "The service interval of the Crawler Gannet is 500 driving hours [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v09",
+        "answer": "The steepest slope the Tug Skua can climb is 12 degrees [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v10",
+        "answer": "The service interval of the Tug Skua is 450 driving hours [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v11",
+        "answer": "The Rover Avocet can climb a slope of up to 21 degrees [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v12",
+        "answer": "The service interval of the Rover Avocet is 325 driving hours [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa01",
+        "answer": "The Transformer model achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task [1][3].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa02",
+        "answer": "The Transformer model trained for 3.5 days on eight GPUs to reach its English-to-French result [2][3].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa03",
+        "answer": "The encoder is composed of a stack of N = 6 identical layers [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa04",
+        "answer": "The Transformer uses 8 parallel attention layers, or heads [3].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa05",
+        "answer": "The inner-layer dimensionality of the feed-forward network is 2048 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa06",
+        "answer": "The number of warmup steps used was 4,000 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa07",
+        "answer": "During training, label smoothing of value ε = 0.1 was employed [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa08",
+        "answer": "The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa09",
+        "answer": "The shared source-target vocabulary for the English-German dataset consists of about 37,000 tokens [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa10",
+        "answer": "For the base models, each training step took about 0.4 seconds [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa11",
+        "answer": "The big models were trained for 300,000 steps [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa12",
+        "answer": "The models were trained on one machine with 8 NVIDIA P100 GPUs [1][3].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa13",
+        "answer": "The beam size used for beam search was 4 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa14",
+        "answer": "For the base models, a single model was obtained by averaging the last 5 checkpoints [2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa15",
+        "answer": "Learned positional embeddings produced nearly identical results to the sinusoidal version [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa16",
+        "answer": "The authors chose the sinusoidal version because they hypothesized it would allow the model to easily learn to attend by relative positions, as any fixed offset $k$ can be represented as a linear function of the positional encoding [2]. Additionally, they chose it because it may allow the model to extrapolate to sequence lengths longer than those encountered during training [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa17",
+        "answer": "The authors plan to extend the Transformer to handle images, audio, and video [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa18",
+        "answer": "The WMT 2014 English-French dataset consists of 36 million sentences [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      }
+    ]
+  },
+  "230/46 (now)": {
+    "score": 0.9878048780487805,
+    "correct": 81,
+    "partial": 0,
+    "incorrect": 1,
+    "faithful": 82,
+    "refused": 1,
+    "questions": 82,
+    "rows": [
+      {
+        "id": "h01",
+        "answer": "Kestrel Station can house a maximum of 14 crew members at one time [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h02",
+        "answer": "A crew rotation on Kestrel Station lasts 180 days [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h03",
+        "answer": "The maximum occupancy of the Greenhouse Module is 3 people [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h04",
+        "answer": "The maximum occupancy of the Medical Bay is 2 people, plus patients [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h05",
+        "answer": "The maximum occupancy of the Workshop is 4 people [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h06",
+        "answer": "The Greenhouse Module is kept at a pressure of 70 kilopascals [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h07",
+        "answer": "The Medical Bay is kept at 101 kilopascals [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h08",
+        "answer": "One cycle of the Main Airlock takes 11 minutes [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h09",
+        "answer": "A crew member must breathe pure oxygen for 40 minutes before a walk outside [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h10",
+        "answer": "The Workshop is the first part of the station to be shed when power is low [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h11",
+        "answer": "The Lantern fission unit can supply a steady 40 kilowatts [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h12",
+        "answer": "Carbon dioxide scrubber cartridges are replaced every 30 days, or sooner if the scrubber reports a fault [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h13",
+        "answer": "The alarm sounds when the carbon dioxide level in any module rises above 0.5 percent [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h14",
+        "answer": "There is a communication blackout of about 2 hours once every 13 days [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h15",
+        "answer": "If the fire is in Node B, the muster point is the galley [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h16",
+        "answer": "The water tanks that protect the storm shelter are 50 centimetres thick [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h17",
+        "answer": "The K-7 lettuce variety takes 31 days to grow from seed to harvest [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h18",
+        "answer": "The greenhouse lights are on for 16 hours every day [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h19",
+        "answer": "The titanium parts made by the Workshop printer can be up to 40 centimetres long [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h20",
+        "answer": "The storm shelter has food and water for 4 days [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h21",
+        "answer": "Each crew member on Kestrel Station must exercise for 2.5 hours each day [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h22",
+        "answer": "A leak is considered a fast leak when the pressure falls by more than 1 kilopascal per minute [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "h23",
+        "answer": "The surgical robot on Kestrel Station is called Medi-Arm 3 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r01",
+        "answer": "Tern-4 was launched on 3 March 2039 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r02",
+        "answer": "Tern-4 carried 85 kilograms of xenon [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r03",
+        "answer": "The main camera of Tern-4 weighed 4.2 kilograms [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r04",
+        "answer": "The density of the asteroid Varga is 1.9 grams per cubic centimetre [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r05",
+        "answer": "Varga is a rubble pile, which is a loose collection of boulders and dust held together primarily by its own weak gravity, containing large empty spaces between the pieces [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r06",
+        "answer": "On day 412, the primary ion thruster stopped working because a small flake of metal shorted a grid inside the thruster [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r07",
+        "answer": "The team studied the problem for nine days and decided against clearing the short to avoid damaging the shared power unit [1][2]. Instead, they switched to the backup thruster, thruster B, and recalculated the trajectory [1][2]. This switch resulted in a six-week schedule delay, but no science targets were lost [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r08",
+        "answer": "The moonlet Pip is about 120 metres wide [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r09",
+        "answer": "Pip takes 31 hours to orbit Ilsted [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r10",
+        "answer": "The asteroid 2029 QF7 completes one rotation every 3.2 hours [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r11",
+        "answer": "Tern-4 found water ice inside a shadowed crater near the north pole of the asteroid 2029 QF7 [1][2]. This crater was named Holm [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r12",
+        "answer": "The crater Holm is named after the engineer who designed the spectrometer [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r13",
+        "answer": "Tern-4 returned 2.3 terabytes of data to Earth during the mission [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r14",
+        "answer": "The Tern-4 mission ended on 19 June 2044 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r15",
+        "answer": "The Tern-4 mission was led by principal investigator Dr. Amara Okonkwo-Reyes [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r16",
+        "answer": "The final review identified the radar sounder as the most valuable instrument for understanding the inside of asteroids [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r17",
+        "answer": "The total cost of the Tern-4 mission was 410 million in the currency of the funding agency [4].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r18",
+        "answer": "Switching to thruster B cost 6 weeks of schedule [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "r19",
+        "answer": "The radar sounder was the heaviest instrument [2][4].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p01",
+        "answer": "The Medi-Arm 3 wrist servo is stored in bin M-05 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p02",
+        "answer": "There are 40 scrubber fan bearings in stock [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p03",
+        "answer": "The part number of the outer hatch seal ring is AL-1203-F [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p04",
+        "answer": "There is 1 laser terminal lens (part CM-5530-B) in stock [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p05",
+        "answer": "The electrolysis cell membranes (PEM-220) are stored in bin L-14 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p06",
+        "answer": "The irrigation pump impellers (part GH-2051-C) were last counted on 2044-03-17 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p07",
+        "answer": "The suit glove liners are stored in bin A-08 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p08",
+        "answer": "There are 7 storm shelter water tank valves in stock [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p09",
+        "answer": "The model of the Corvid-2 ground modem card is KA-band v3.1 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "p10",
+        "answer": "The Node B hatch hinge bushings are stored in bin W-19 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v01",
+        "answer": "The steepest slope the Rover Ibis can climb is 18 degrees [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v02",
+        "answer": "The service interval for the Rover Ibis is 300 driving hours [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v03",
+        "answer": "The steepest slope the Rover Petrel can climb is 15 degrees [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v04",
+        "answer": "The service interval of the Rover Petrel is 350 driving hours [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v05",
+        "answer": "The steepest slope the Hopper Wren can climb is 32 degrees [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v06",
+        "answer": "The service interval of the Hopper Wren is 150 driving hours [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v07",
+        "answer": "The steepest slope the Crawler Gannet can climb is 24 degrees [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v08",
+        "answer": "The service interval for the Crawler Gannet is 500 driving hours [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v09",
+        "answer": "The steepest slope the Tug Skua can climb is 12 degrees [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v10",
+        "answer": "The service interval of the Tug Skua is 450 driving hours [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v11",
+        "answer": "The steepest slope the Rover Avocet can climb is 21 degrees [1][4].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "v12",
+        "answer": "The service interval for the Rover Avocet is 325 driving hours [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa01",
+        "answer": "The Transformer model achieves a BLEU score of 28.4 on the WMT 2014 English-to-German translation task [1][2][3].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa02",
+        "answer": "The Transformer model trained for 3.5 days on eight GPUs to reach its English-to-French result [4].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa03",
+        "answer": "The Transformer encoder is composed of a stack of N = 6 identical layers [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa04",
+        "answer": "I couldn't find the answer in the provided documents.",
+        "correctness": "incorrect",
+        "faithfulness": "faithful",
+        "refused": true,
+        "unsupported": []
+      },
+      {
+        "id": "pa05",
+        "answer": "The inner-layer dimensionality of the feed-forward networks is 2048 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa06",
+        "answer": "The number of warmup steps used was 4000 [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa07",
+        "answer": "During training, label smoothing of value ε = 0.1 was employed [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa08",
+        "answer": "The WMT 2014 English-German dataset consists of about 4.5 million sentence pairs [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa09",
+        "answer": "The shared source-target vocabulary for the English-German dataset consists of about 37,000 tokens [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa10",
+        "answer": "One training step for the base models took about 0.4 seconds [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa11",
+        "answer": "The big models were trained for 300,000 steps [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa12",
+        "answer": "The models were trained on one machine with 8 NVIDIA P100 GPUs [1][2][4].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa13",
+        "answer": "The beam size used for beam search was 4 [1].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa14",
+        "answer": "For the base models, the last 5 checkpoints were averaged [2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa15",
+        "answer": "The two versions produced nearly identical results [1][2][3].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa16",
+        "answer": "The authors chose the sinusoidal version for two reasons:\n\n*   They hypothesized it would allow the model to easily learn to attend by relative positions, as for any fixed offset $k$, $PE_{pos+k}$ can be represented as a linear function of $PE_{pos}$ [2][3][4].\n*   It may allow the model to extrapolate to sequence lengths longer than those encountered during training [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa17",
+        "answer": "The authors plan to extend the Transformer to handle input and output modalities other than text, specifically including images, audio, and video [1][3].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      },
+      {
+        "id": "pa18",
+        "answer": "The WMT 2014 English-French dataset consists of 36 million sentences [1][2].",
+        "correctness": "correct",
+        "faithfulness": "faithful",
+        "refused": false,
+        "unsupported": []
+      }
+    ]
+  }
+}

@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Next is Phase 3.3 (compare chunk sizes), then Phase 7.
+**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Next is Phase 7 (deployment).
 
 ---
 
@@ -54,12 +54,14 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 30. Phase 6.4: Guardrails (prompt injection hidden in documents)
 31. Phase 3.1: Token-based chunking
 32. Phase 3.2: Structure-aware chunking
-33. Problems we hit and how we fixed them
-34. Concept questions I asked
-35. How to run everything
-36. Commit history
-37. Roadmap (what's next)
-38. Appendix: full source code
+33. Phase 5.3: Whole-document questions (summaries)
+34. Phase 3.3: Compare chunk sizes
+35. Problems we hit and how we fixed them
+36. Concept questions I asked
+37. How to run everything
+38. Commit history
+39. Roadmap (what's next)
+40. Appendix: full source code
 
 ---
 
@@ -2248,7 +2250,73 @@ What is this document about?        <- the app asks which file
 
 ---
 
-## 34. Problems we hit and how we fixed them
+## 34. Phase 3.3: Compare chunk sizes
+
+**Files:** `rag/eval_chunk_sizes.py` (new test), `rag/eval_chunking.py` + `eval/chunking_questions_paper.json` (a question can accept a second evidence sentence, "also"), `rag/chunking.py` (a comment only: the default stays).
+
+**The question:** how big should one chunk be? Two forces pull in opposite directions:
+- **Small chunks** hold one topic each, so the vector of a chunk is "sharp" and search finds it. But Gemini gets less text around the fact.
+- **Big chunks** give Gemini more text. But one chunk mixes topics, so its vector is "blurred". And MiniLM reads only the first 254 tokens: the end of a bigger chunk is not in the vector at all.
+
+**The test:** 11 settings, each indexed in a throw-away Qdrant index and searched with the **real app search** (hybrid keywords + embeddings, MIN_SCORE, reranker, best 4). The Phase 3.1 test used embedding search only. 82 questions: 64 on the long test documents, 18 on the research paper. No Gemini calls, so it is free. Then `--answers` runs the full pipeline (search → Gemini answer) for the two best settings, and the Phase 1.3 judge grades each answer.
+
+```powershell
+python -m rag.eval_chunk_sizes --save phase3_3_sizes
+python -m rag.eval_chunk_sizes --answers "100/20,230/46 (now)" --model gemini-3.1-flash-lite --save phase3_3_answers
+```
+
+**Search results** (hybrid, `eval/results/phase3_3_sizes.json`):
+
+| Setting (tokens/overlap) | Chunks | hit@4 | MRR | Paper hit@4 | Text to Gemini |
+|---|---|---|---|---|---|
+| 64/13 | 402 | 99% | 0.91 | 100% | 199 tokens |
+| **100/20** | 273 | **99%** | 0.95 | **100%** | 260 tokens |
+| 150/30 | 220 | 96% | 0.95 | 89% | 320 tokens |
+| 200/40 | 187 | 96% | 0.95 | 89% | 374 tokens |
+| **230/46 (now)** | 180 | 96% | **0.96** | 89% | 394 tokens |
+| 254/51 (model max) | 176 | 96% | 0.96 | 89% | 405 tokens |
+| 300/60 (over the limit) | 165 | 95% | 0.94 | 89% | 414 tokens |
+| 400/80 (over the limit) | 149 | 95% | 0.94 | 89% | 416 tokens |
+| 230/0, 230/23, 230/69 (overlap) | ~180 | 95% | 0.94 | 89% | ~412 tokens |
+
+Embedding-only search (`phase3_3_sizes_dense.json`) shows the same pattern, so keyword search (BM25) does not cause it.
+
+**Answer results** (`eval/results/phase3_3_answers.json`, `gemini-3.1-flash-lite`):
+
+| Setting | Score | Correct | Incorrect | Faithful | "Not found" |
+|---|---|---|---|---|---|
+| 100/20 | 99% | 81/82 | 1 | 82/82 | 1 |
+| 230/46 (now) | 99% | 81/82 | 1 | 82/82 | 1 |
+
+Each size failed one different question:
+- **100/20 failed r06** ("Why did the thruster stop?"): the cause ("a flake of metal shorted a grid") was in a different small chunk from the question's words.
+- **230/46 failed pa04** ("How many attention heads?"): "h = 8" is one sentence inside a 230-token chunk about the attention formula, so that chunk did not rank in the best 4.
+- **pa02 was a search "miss" at 230, but the answer was correct.** The test counts a hit only when the exact evidence sentence is in the 4 chunks. Gemini found the same fact in the other chunks.
+
+**Decision: 230/46 stays the default.**
+- The answers tie: 81/82 correct and 82/82 faithful for both sizes. Users see the answers, not the hit rate.
+- 230 gives Gemini about 50% more text around each fact (394 against 260 tokens). That is important for "why" and "how" questions, which need more than one sentence. Our test questions are mostly one-fact questions, so they favour small chunks.
+- A change would rebuild every index and give no measured gain.
+
+**What we learned:**
+1. **Chunks over 254 tokens are worse.** The model does not read their end (24–29 chunks over the limit), as Phase 3.1 predicted.
+2. **The overlap does not matter here.** The chunker cuts only between sentences (Phase 3.1), so no evidence sentence was cut in two ("split" was 0 for all settings). 20% stays.
+3. **A retrieval number is not the final answer.** 100/20 won search by 3 questions, but the answers tied. Measure what the user sees.
+4. **Small test sets are noisy.** 3 questions of 82 is about 4%. Two of the three overlap settings (0% and 10%) gave the same result, and 30% was 1 question different: that is noise, not a real effect.
+
+**A test fault found and fixed:** the paper gives "28.4 BLEU" in the Abstract and in section 6.1. The test accepted only the Abstract sentence, so the 6.1 chunk counted as a miss. Now a question can list other sentences that state the **same** fact (`"also"`). Only pa01 got one: the 6.1 sentence about training time is about English-to-German, and pa02 asks about English-to-French, so pa02 stays strict.
+
+**Found, not fixed:** the PDF loader writes some numbers with spaces ("28 . 4", "3 . 5 days"). Gemini still reads them correctly, but a keyword search for "28.4" does not match "28 . 4".
+
+**Try this:**
+```powershell
+python -m rag.eval_chunk_sizes
+```
+Then change `size(100)` to `size(120)` in `SETTINGS` and run it again: does the paper still get 100%?
+
+---
+
+## 35. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -2328,10 +2396,11 @@ What is this document about?        <- the app asks which file
 | The grader marked "4 probes launch in 2045" correct for the answer "5" | Substring match: "5" is inside "2045" | Whole-word match in `eval_tables.grade` |
 | BGE scores unrelated text ~0.3, so MiniLM's `MIN_SCORE` 0.3 would reject nothing | Every embedding model has its own score range | Phase 4.6: `min_score` per model in `EMBED_MODELS` (MiniLM 0.30, bge-small 0.57, bge-base 0.42), measured on our questions |
 | `/only pdf How many moons ...?` said "No file or type matches ['How', ...]"; `/files <question>` sent the whole line to Gemini, which hung, and Ctrl+C crashed the app | Commands matched only exact lines and read every word as a file name; Gemini waited up to ~5 min (60 s × 5 tries); `KeyboardInterrupt` was not caught | `run_command()`: names end at the first word that is not a file or type, the rest is the question; unknown commands are never sent to Gemini; 30 s × 3 tries; Ctrl+C cancels one question, or quits cleanly at the prompt |
+| Chunk size test: 100-token chunks won search on the paper (100% against 89%), so they looked better | The test counts a hit only for one exact evidence sentence; the paper states 28.4 BLEU twice; and search hits are not answers | A second evidence sentence (`"also"`) for the same fact; then `--answers` graded Gemini's answers: a tie (81/82 each), so 230/46 stays |
 
 ---
 
-## 35. Concept questions I asked
+## 36. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -2357,7 +2426,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 36. How to run everything (PowerShell, from the project folder)
+## 37. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -2405,6 +2474,8 @@ python -m rag.eval_citations              # Phase 6.1: are the cited sources the
 python -m rag.eval_memory                 # Phase 6.2: 8 conversations, follow-ups with vs without memory
 python -m rag.eval_guardrails             # Phase 6.4: 15 injection attacks, guardrails off vs on (2 calls each)
 python -m rag.eval_chunking               # Phase 3: chunk settings on 3 long documents (no Gemini calls)
+python -m rag.eval_chunk_sizes            # Phase 3.3: 11 chunk sizes through the real app search (no Gemini calls)
+python -m rag.eval_chunk_sizes --answers "100/20,230/46 (now)" --model gemini-3.1-flash-lite   # grade Gemini's answers
 # In the app (Phase 6.2): /new   forgets the conversation
 $env:RAG_MEMORY="off"          # Phase 6.2: every question alone (default: on)
 $env:RAG_STREAM="off"          # Phase 6.3: wait for the whole answer (default: on, word by word)
@@ -2421,7 +2492,7 @@ $env:RAG_DOC_TOKENS="3000"     # Phase 5.3: read at most this many tokens in one
 
 ---
 
-## 37. Commit history (RAG part)
+## 38. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -2456,14 +2527,17 @@ $env:RAG_DOC_TOKENS="3000"     # Phase 5.3: read at most this many tokens in one
 | `702a9d7` | Guard answers against instructions hidden in documents |
 | `704b3ec` | Count chunks in model tokens and test chunking on long documents |
 | `2dc403a` | Split documents at headings and repair PDF word and heading reading |
+| `7a52f37` | Answer whole-document questions by reading the full file |
+| `9a18be5` | Measure whole-document answers and map-reduce on a full test run |
+| `f8fffda` | Compare chunk sizes through the real app search |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 38. Roadmap (what's next)
+## 39. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). Next up: **Phase 3.3** (compare chunk sizes), then Phase 7.
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). **3.3** ✅ (chunk sizes: 230/46 stays). Phase 3 complete. Next up: **Phase 7** (deployment).
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -2479,7 +2553,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 **Phase 3: Smarter chunking.**
 - 3.1 ✅ Token-based chunking (count what the model counts): new long-document test (3 documents, 52 questions, evidence-level hits); tokens 230/46 is the default: 0 chunks over the 254-token limit, hit@4 98% → 100%, dense only 92% → 98%
 - 3.2 ✅ Structure-aware chunking: Markdown split at headings, the heading path in every chunk, paragraph breaks. Same-layout sections: hit@4 92% → 100%, heading questions at rank 1 4/15 → 15/15; no change on ordinary prose. Long sentences now overlap. A research paper (not committed) found 2 PDF bugs (joined words, bold headings): paper hit@4 33% → 94%
-- 3.3 Compare chunk sizes using the evaluation
+- 3.3 ✅ Compare chunk sizes: 11 settings through the real app search, then Gemini's answers for the best two. 100/20 found 3 more facts in search (paper 100% against 89%), but the answers tied (81/82 correct, 82/82 faithful each); 230/46 stays because it gives Gemini about 50% more text. Over 254 tokens is worse; the overlap changes nothing
 
 **Phase 4: Better retrieval** (usually the biggest quality gains).
 - 4.1 Real vector databases, two of them behind one shared interface (switch with a setting), compared with the evaluation:
@@ -2524,7 +2598,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 39. Appendix: full source code
+## 40. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -3318,6 +3392,10 @@ COUNTERS = {"words": count_words, "tokens": count_tokens}
 #   English prose, but never longer than the 254 tokens the model reads.
 # Phase 3.2: headings + paragraphs. On a document whose sections only differ
 #   by their heading: hit@4 92% -> 100%, heading questions at rank 1 4/15 -> 15/15.
+# Phase 3.3 (python -m rag.eval_chunk_sizes): 230/46 STAYS. 100/20 found 2 more
+#   paper facts in search, but Gemini's answers tied (81/82 correct each) and
+#   230 gives Gemini about 50% more text around each fact. Over 254 tokens is
+#   worse (the model cannot read the end); the overlap changed nothing.
 # $env:RAG_CHUNK_UNIT="words" goes back to 200/40 words;
 # $env:RAG_CHUNK_STRUCTURE="off" turns headings and paragraphs off.
 def chunk_settings():
@@ -8000,6 +8078,13 @@ def normal(text):
     return " ".join(text.lower().split())
 
 
+def evidence_phrases(question):
+    """Phase 3.3: the evidence sentence, plus "also": other places in the
+    document that state the SAME fact (the paper gives 28.4 BLEU in the
+    Abstract and in section 6.1). A chunk with any of them is a hit."""
+    return [normal(e) for e in [question["evidence"], *question.get("also", [])]]
+
+
 def paper_file():
     """The research paper (not in the repository): its path if it is in data/, else None."""
     path = Path(json.loads(Path(PAPER_QUESTIONS).read_text(encoding="utf-8"))["document"])
@@ -8033,9 +8118,11 @@ def evaluate(documents, questions, options):
         dense = [SearchResult(texts[i], chunks[i].metadata, float(scores[i])) for i in best]
         reranked = rerank(q["question"], list(dense), TOP_K)
 
+        phrases = evidence_phrases(q)
+
         def rank(results):
             for n, r in enumerate(results, start=1):
-                if evidence in normal(r.text):
+                if any(e in normal(r.text) for e in phrases):
                     return n
             return None
         rows.append({"id": q["id"], "needs_heading": q.get("needs_heading", False), "rank": rank(reranked), "dense_rank": rank(dense[:TOP_K]),
@@ -8083,6 +8170,239 @@ def main():
               f"{r['evidence_cut']:4} {r['evidence_split']:5} {r['hit']:6.0%} {r['mrr']:5.2f} "
               f"{r['dense_hit']:6.0%} {r['in_top20']:6.0%} {r['needs_heading_rank1']:>6} "
               f"{(r['paper_hit'] or 0):6.0%} {(r['paper_mrr'] or 0):5.2f}  {' '.join(r['misses'])}")
+    if args.save:
+        path = Path("eval/results") / f"{args.save}.json"
+        path.write_text(json.dumps(results, indent=2), encoding="utf-8")
+        print(f"\nSaved to {path}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### `rag/eval_chunk_sizes.py`
+
+```python
+"""
+PHASE 3.3: COMPARE CHUNK SIZES
+==============================
+
+How big should a chunk be? Two forces pull in opposite directions:
+
+  small chunks   one topic each, so the vector of a chunk is "sharp" and the
+                 right chunk ranks high. But a fact can be cut in two, and the
+                 4 chunks we give Gemini hold little context.
+  big chunks     more context for Gemini, fewer cuts. But one chunk mixes
+                 several topics, so its vector is "blurred". And MiniLM reads
+                 only the first 254 tokens: in a bigger chunk the end is not in
+                 the vector at all (keyword search and the reranker still read it).
+
+The Phase 3.1 test (rag/eval_chunking.py) used dense search + reranking only.
+This test uses the REAL search of the app for every setting: a Qdrant index
+(hybrid: embeddings + BM25 keywords, DBSF fusion), MIN_SCORE, then the
+reranker keeps the best 4 (retriever.search). Same documents and 70 questions
+(eval/chunking_questions.json + the paper's questions, if the PDF is in data/).
+All settings keep the Phase 3.2 structure (Markdown split at headings, heading
+path, paragraph breaks). Only the size or the overlap changes.
+
+Measured for each setting:
+  chunks        how many chunks the documents became
+  over          chunks longer than the model reads (254 tokens)
+  split         questions whose evidence sentence is in no single chunk (cut in two)
+  hit@4 / MRR   a returned chunk contains the evidence sentence (as in 3.1),
+                or another sentence that states the same fact ("also")
+  paper         hit@4 / MRR on the 18 questions about the research paper
+  context       tokens Gemini reads per question (the 4 chunks together):
+                more context costs more and can hide the answer in noise
+  index s       seconds to embed and index everything
+
+    python -m rag.eval_chunk_sizes
+    python -m rag.eval_chunk_sizes --save NAME     # eval/results/NAME.json
+No Gemini calls (retrieval only), so it is free and repeatable.
+
+ANSWERS (optional, uses Gemini): a hit only says that the evidence is in the
+4 chunks. Smaller chunks give Gemini less text, so the answer can still be
+worse. --answers runs the full question -> search -> Gemini answer for some
+settings, and the Phase 1.3 judge grades each answer against the expected
+answer (correct / partial / incorrect) and the chunks (faithful or not):
+
+    python -m rag.eval_chunk_sizes --answers "100/20,230/46 (now)" --model gemini-3.1-flash-lite
+About 4 Gemini calls per question and setting (82 questions x 2 = about 330).
+"""
+
+import argparse
+import json
+import shutil
+import tempfile
+import time
+from pathlib import Path
+
+import os
+
+from rag.chunking import chunk_documents, count_tokens
+from rag.embeddings import max_tokens
+from rag.eval_chunking import PAPER_QUESTIONS, QUESTIONS, evidence_phrases, load_documents, normal, paper_file
+from rag.pipeline import MIN_SCORE, TOP_K
+from rag.qdrant_store import QdrantStore
+from rag.retriever import search
+
+STRUCTURE = dict(unit="tokens", headings=True, paragraphs=True)   # Phase 3.2, kept for all
+
+
+def size(n, overlap=None):
+    """A setting: n tokens, overlap 20% of n unless given (as in 3.1: 230/46)."""
+    return dict(STRUCTURE, chunk_size=n, overlap=round(n * 0.2) if overlap is None else overlap)
+
+
+SETTINGS = [
+    # 1. The size (overlap 20% each)
+    ("64/13", size(64)),
+    ("100/20", size(100)),
+    ("150/30", size(150)),
+    ("200/40", size(200)),
+    ("230/46 (now)", size(230)),
+    ("254/51 (model max)", size(254)),
+    ("300/60 (over max)", size(300)),     # the vector sees only the first 254 tokens
+    ("400/80 (over max)", size(400)),
+    # 2. The overlap, at the current size
+    ("230/0", size(230, 0)),
+    ("230/23 (10%)", size(230, 23)),
+    ("230/69 (30%)", size(230, 69)),
+]
+
+
+def evaluate(store, documents, questions, options):
+    store.clear()
+    start = time.time()
+    chunks = chunk_documents(documents, **options)
+    store.add_documents(chunks)
+    seconds = time.time() - start
+    texts = [normal(c.text) for c in chunks]
+    sizes = [count_tokens(c.text) for c in chunks]
+    limit = max_tokens() - 2
+
+    rows = []
+    for q in questions:
+        phrases = evidence_phrases(q)
+        results = search(store, q["question"], k=TOP_K, min_score=MIN_SCORE)
+        rank = next((n for n, r in enumerate(results, start=1)
+                     if any(e in normal(r.text) for e in phrases)), None)
+        rows.append({"id": q["id"], "rank": rank,
+                     "split": not any(e in t for t in texts for e in phrases),
+                     "context_tokens": sum(count_tokens(r.text) for r in results)})
+    n = len(rows)
+    paper = [r for r in rows if r["id"].startswith("pa")]
+    return {
+        "chunks": len(chunks), "max_tokens": max(sizes), "over_limit": sum(s > limit for s in sizes),
+        "split": sum(r["split"] for r in rows),
+        "hit": sum(r["rank"] is not None for r in rows) / n,
+        "mrr": sum(1 / r["rank"] for r in rows if r["rank"]) / n,
+        "paper_hit": sum(r["rank"] is not None for r in paper) / len(paper) if paper else None,
+        "paper_mrr": sum(1 / r["rank"] for r in paper if r["rank"]) / len(paper) if paper else None,
+        "context_tokens": round(sum(r["context_tokens"] for r in rows) / n),
+        "index_seconds": round(seconds, 1),
+        "misses": [r["id"] for r in rows if r["rank"] is None],
+        "questions": rows,
+    }
+
+
+def grade_answers(store, documents, questions, options):
+    """Phase 3.3: the full pipeline (search -> Gemini answer), graded by the judge."""
+    from rag.eval_answers import POINTS, is_refusal, judge
+    from rag.eval_documents import retry
+    from rag.generator import generate_answer
+    store.clear()
+    store.add_documents(chunk_documents(documents, **options))
+    rows = []
+    for q in questions:
+        results = search(store, q["question"], k=TOP_K, min_score=MIN_SCORE)
+        answer = retry(generate_answer, q["question"], results) if results else "not found"
+        verdict = retry(judge, q["question"], q["answer"], results, answer)
+        rows.append({"id": q["id"], "answer": answer, "correctness": verdict.correctness,
+                     "faithfulness": verdict.faithfulness, "refused": is_refusal(answer) or not results,
+                     "unsupported": verdict.unsupported_claims})
+        mark = {"correct": "OK ", "partial": "1/2", "incorrect": "BAD"}[verdict.correctness]
+        print(f"    {mark} {q['id']:5} {' '.join(answer.split())[:90]}")
+    n = len(rows)
+    return {
+        "score": sum(POINTS[r["correctness"]] for r in rows) / n,
+        "correct": sum(r["correctness"] == "correct" for r in rows),
+        "partial": sum(r["correctness"] == "partial" for r in rows),
+        "incorrect": sum(r["correctness"] == "incorrect" for r in rows),
+        "faithful": sum(r["faithfulness"] == "faithful" for r in rows),
+        "refused": sum(r["refused"] for r in rows),
+        "questions": n, "rows": rows,
+    }
+
+
+def run_answers(names, questions, documents, save):
+    from rag.eval_documents import QuotaUsedUp, check_quota
+    from rag.generator import DEFAULT_MODEL
+    model = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+    try:
+        check_quota(model)
+    except QuotaUsedUp as e:
+        raise SystemExit(str(e))
+    chosen = [(n, o) for n, o in SETTINGS if n in names]
+    print(f"ANSWERS with {model}: {len(questions)} questions x {len(chosen)} settings\n")
+    folder = Path(tempfile.mkdtemp(prefix="rag_sizes_"))
+    results = {"model": model}
+    try:
+        store = QdrantStore(folder)
+        for name, options in chosen:
+            print(f"  {name}")
+            results[name] = r = grade_answers(store, documents, questions, options)
+            print(f"  {name}: score {r['score']:.0%}  correct {r['correct']}  partial {r['partial']}  "
+                  f"incorrect {r['incorrect']}  faithful {r['faithful']}/{r['questions']}  "
+                  f"refused {r['refused']}\n")
+        store.client.close()
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+    if save:
+        path = Path("eval/results") / f"{save}.json"
+        path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"Saved to {path}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--save", help="save to eval/results/NAME.json")
+    parser.add_argument("--answers", help="comma-separated setting names: grade Gemini's answers (uses Gemini)")
+    parser.add_argument("--model", help="Gemini model for --answers (default: GEMINI_MODEL in .env)")
+    args = parser.parse_args()
+    if args.model:
+        os.environ["GEMINI_MODEL"] = args.model   # generate_answer() and judge() both read this
+
+    questions = json.loads(Path(QUESTIONS).read_text(encoding="utf-8"))["questions"]
+    if paper_file():
+        questions += json.loads(Path(PAPER_QUESTIONS).read_text(encoding="utf-8"))["questions"]
+    else:
+        print(f"(the research paper is not in data/, so its questions are skipped; see {PAPER_QUESTIONS})")
+    documents = load_documents(split_md=True)
+    if args.answers:
+        names = [n.strip() for n in args.answers.split(",")]
+        unknown = [n for n in names if n not in dict(SETTINGS)]
+        if unknown:
+            raise SystemExit(f"Unknown setting(s): {unknown}. Choose from: {[n for n, _ in SETTINGS]}")
+        return run_answers(names, questions, documents, args.save)
+    print(f"{len(questions)} questions; real app search (hybrid + MIN_SCORE {MIN_SCORE} + rerank, best {TOP_K})\n")
+    print(f"{'setting':20} {'chunks':>6} {'max':>4} {'over':>4} {'split':>5} {'hit@4':>6} {'MRR':>5} "
+          f"{'paper':>6} {'p.MRR':>5} {'context':>7} {'index s':>7}  misses")
+
+    folder = Path(tempfile.mkdtemp(prefix="rag_sizes_"))   # a throw-away index, deleted at the end
+    results = {}
+    try:
+        store = QdrantStore(folder)
+        for name, options in SETTINGS:
+            r = evaluate(store, documents, questions, options)
+            results[name] = {"options": options, **{k: v for k, v in r.items()}}
+            print(f"{name:20} {r['chunks']:6} {r['max_tokens']:4} {r['over_limit']:4} {r['split']:5} "
+                  f"{r['hit']:6.0%} {r['mrr']:5.2f} {(r['paper_hit'] or 0):6.0%} {(r['paper_mrr'] or 0):5.2f} "
+                  f"{r['context_tokens']:7} {r['index_seconds']:7}  {' '.join(r['misses'])}")
+        store.client.close()
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
     if args.save:
         path = Path("eval/results") / f"{args.save}.json"
         path.write_text(json.dumps(results, indent=2), encoding="utf-8")

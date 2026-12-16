@@ -65,6 +65,10 @@ COUNTERS = {"words": count_words, "tokens": count_tokens}
 #   English prose, but never longer than the 254 tokens the model reads.
 # Phase 3.2: headings + paragraphs. On a document whose sections only differ
 #   by their heading: hit@4 92% -> 100%, heading questions at rank 1 4/15 -> 15/15.
+# Phase 3.3 (python -m rag.eval_chunk_sizes): 230/46 STAYS. 100/20 found 2 more
+#   paper facts in search, but Gemini's answers tied (81/82 correct each) and
+#   230 gives Gemini about 50% more text around each fact. Over 254 tokens is
+#   worse (the model cannot read the end); the overlap changed nothing.
 # $env:RAG_CHUNK_UNIT="words" goes back to 200/40 words;
 # $env:RAG_CHUNK_STRUCTURE="off" turns headings and paragraphs off.
 def chunk_settings():
