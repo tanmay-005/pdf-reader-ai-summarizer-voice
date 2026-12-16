@@ -6,7 +6,8 @@
       "id": "pa01",
       "question": "What BLEU score does the Transformer reach on the WMT 2014 English-to-German task?",
       "answer": "28.4 BLEU",
-      "evidence": "achieves 28.4 BLEU on the WMT 2014 English-to-German"
+      "evidence": "achieves 28.4 BLEU on the WMT 2014 English-to-German",
+      "also": ["establishing a new state-of-the-art BLEU score of 28 . 4"]
     },
     {
       "id": "pa02",

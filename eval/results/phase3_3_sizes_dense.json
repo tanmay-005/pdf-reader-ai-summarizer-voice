@@ -1,0 +1,5700 @@
+{
+  "64/13": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 64,
+      "overlap": 13
+    },
+    "chunks": 402,
+    "max_tokens": 64,
+    "over_limit": 0,
+    "split": 0,
+    "hit": 0.975609756097561,
+    "mrr": 0.904471544715447,
+    "paper_hit": 0.9444444444444444,
+    "paper_mrr": 0.8240740740740741,
+    "context_tokens": 199,
+    "index_seconds": 7.5,
+    "misses": [
+      "r06",
+      "pa17"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 194
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 205
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 223
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 223
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 206
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 213
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 211
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 180
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 198
+      },
+      {
+        "id": "h10",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 203
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 159
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 101
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 116
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 236
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 224
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 143
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 148
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 186
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 178
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 199
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 174
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 133
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 182
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 206
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 213
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 206
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 227
+      },
+      {
+        "id": "r05",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 227
+      },
+      {
+        "id": "r06",
+        "rank": null,
+        "split": false,
+        "context_tokens": 195
+      },
+      {
+        "id": "r07",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 225
+      },
+      {
+        "id": "r08",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 184
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 184
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 227
+      },
+      {
+        "id": "r11",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 214
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 146
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 193
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 206
+      },
+      {
+        "id": "r15",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 210
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 205
+      },
+      {
+        "id": "r17",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 177
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 239
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 221
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 194
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 184
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 189
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 185
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 186
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 103
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 93
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 186
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 243
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 194
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 248
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 186
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 248
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 186
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 249
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 214
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 249
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 223
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 248
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 218
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 250
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 187
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 186
+      },
+      {
+        "id": "pa02",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 219
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 239
+      },
+      {
+        "id": "pa04",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 206
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 227
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 215
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 191
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 207
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 207
+      },
+      {
+        "id": "pa10",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 215
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 231
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 183
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 237
+      },
+      {
+        "id": "pa15",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 165
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 182
+      },
+      {
+        "id": "pa17",
+        "rank": null,
+        "split": false,
+        "context_tokens": 196
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 211
+      }
+    ]
+  },
+  "100/20": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 100,
+      "overlap": 20
+    },
+    "chunks": 273,
+    "max_tokens": 100,
+    "over_limit": 0,
+    "split": 0,
+    "hit": 0.9878048780487805,
+    "mrr": 0.948170731707317,
+    "paper_hit": 1.0,
+    "paper_mrr": 0.9259259259259258,
+    "context_tokens": 258,
+    "index_seconds": 0.8,
+    "misses": [
+      "r06"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 244
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 262
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 265
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 243
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 216
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 280
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 237
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 250
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 235
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 297
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 242
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 259
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 266
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 280
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 222
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 286
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 291
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 213
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 218
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 283
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 305
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 261
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 302
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 271
+      },
+      {
+        "id": "r06",
+        "rank": null,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 264
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 284
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 236
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 280
+      },
+      {
+        "id": "r11",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 245
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 216
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 254
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 283
+      },
+      {
+        "id": "r15",
+        "rank": 4,
+        "split": false,
+        "context_tokens": 301
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 248
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 231
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 227
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 263
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 285
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 233
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 280
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 280
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 285
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 185
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 237
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 232
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 301
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 201
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 301
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 201
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 273
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 247
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 301
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 274
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 251
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 302
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 227
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 229
+      },
+      {
+        "id": "pa02",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 266
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 279
+      },
+      {
+        "id": "pa04",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 240
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 259
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 246
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 234
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 254
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "pa10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 247
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 224
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 224
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 267
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 285
+      },
+      {
+        "id": "pa15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 193
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 246
+      },
+      {
+        "id": "pa17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 242
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 244
+      }
+    ]
+  },
+  "150/30": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 150,
+      "overlap": 30
+    },
+    "chunks": 220,
+    "max_tokens": 150,
+    "over_limit": 0,
+    "split": 0,
+    "hit": 0.9634146341463414,
+    "mrr": 0.9491869918699188,
+    "paper_hit": 0.8888888888888888,
+    "paper_mrr": 0.8888888888888888,
+    "context_tokens": 318,
+    "index_seconds": 0.7,
+    "misses": [
+      "r15",
+      "pa02",
+      "pa04"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 234
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 332
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 243
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 369
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 341
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 237
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 326
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 297
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 242
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 286
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 280
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 289
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 335
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 218
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 371
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 355
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 330
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 356
+      },
+      {
+        "id": "r06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 365
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 346
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 326
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 328
+      },
+      {
+        "id": "r11",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 245
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 316
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 337
+      },
+      {
+        "id": "r15",
+        "rank": null,
+        "split": false,
+        "context_tokens": 337
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 319
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 231
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 301
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 263
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 375
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 327
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 372
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 362
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 289
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 268
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 376
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 302
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 302
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 345
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 310
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 376
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 343
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 347
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 314
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 302
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 479
+      },
+      {
+        "id": "pa02",
+        "rank": null,
+        "split": false,
+        "context_tokens": 313
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 424
+      },
+      {
+        "id": "pa04",
+        "rank": null,
+        "split": false,
+        "context_tokens": 408
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 298
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 307
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 266
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 342
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 322
+      },
+      {
+        "id": "pa15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 200
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 229
+      },
+      {
+        "id": "pa17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      }
+    ]
+  },
+  "200/40": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 200,
+      "overlap": 40
+    },
+    "chunks": 187,
+    "max_tokens": 200,
+    "over_limit": 0,
+    "split": 0,
+    "hit": 0.9634146341463414,
+    "mrr": 0.9491869918699188,
+    "paper_hit": 0.8888888888888888,
+    "paper_mrr": 0.8888888888888888,
+    "context_tokens": 376,
+    "index_seconds": 0.7,
+    "misses": [
+      "r15",
+      "pa02",
+      "pa04"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 333
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 403
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 338
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 369
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 449
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 326
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 372
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 341
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 424
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 315
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 483
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 335
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 324
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 330
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 356
+      },
+      {
+        "id": "r06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 486
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 346
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 326
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 328
+      },
+      {
+        "id": "r11",
+        "rank": 2,
+        "split": false,
+        "context_tokens": 245
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 316
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 396
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 441
+      },
+      {
+        "id": "r15",
+        "rank": null,
+        "split": false,
+        "context_tokens": 337
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 457
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 327
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 301
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 263
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 475
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 468
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 463
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 456
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 453
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 432
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 256
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 472
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 421
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 402
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 421
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 402
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 417
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 398
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 450
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 421
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 402
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 302
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 538
+      },
+      {
+        "id": "pa02",
+        "rank": null,
+        "split": false,
+        "context_tokens": 561
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 491
+      },
+      {
+        "id": "pa04",
+        "rank": null,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 312
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 307
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 266
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 448
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 440
+      },
+      {
+        "id": "pa15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 314
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 300
+      },
+      {
+        "id": "pa17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      }
+    ]
+  },
+  "230/46 (now)": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 230,
+      "overlap": 46
+    },
+    "chunks": 180,
+    "max_tokens": 230,
+    "over_limit": 0,
+    "split": 0,
+    "hit": 0.975609756097561,
+    "mrr": 0.9674796747967481,
+    "paper_hit": 0.8888888888888888,
+    "paper_mrr": 0.8888888888888888,
+    "context_tokens": 392,
+    "index_seconds": 0.7,
+    "misses": [
+      "pa02",
+      "pa04"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 523
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 403
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 338
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 369
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 449
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 306
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 372
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 341
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 424
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 315
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 483
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 335
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 324
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 330
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 356
+      },
+      {
+        "id": "r06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 486
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 346
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 326
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 487
+      },
+      {
+        "id": "r11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 404
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 511
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 396
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 441
+      },
+      {
+        "id": "r15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 479
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 606
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 327
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 301
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 263
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 475
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 468
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 463
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 456
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 453
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 432
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 256
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 472
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 421
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 402
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 421
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 402
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 417
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 398
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 450
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 421
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 402
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 302
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 635
+      },
+      {
+        "id": "pa02",
+        "rank": null,
+        "split": false,
+        "context_tokens": 755
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 491
+      },
+      {
+        "id": "pa04",
+        "rank": null,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 312
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 307
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 266
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 448
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 440
+      },
+      {
+        "id": "pa15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 395
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 267
+      },
+      {
+        "id": "pa17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 307
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      }
+    ]
+  },
+  "254/51 (model max)": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 254,
+      "overlap": 51
+    },
+    "chunks": 176,
+    "max_tokens": 254,
+    "over_limit": 0,
+    "split": 0,
+    "hit": 0.975609756097561,
+    "mrr": 0.9674796747967481,
+    "paper_hit": 0.8888888888888888,
+    "paper_mrr": 0.8888888888888888,
+    "context_tokens": 404,
+    "index_seconds": 0.6,
+    "misses": [
+      "pa02",
+      "pa04"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 523
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 403
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 338
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 369
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 449
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 306
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 372
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 341
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 424
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 315
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 483
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 335
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 324
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 521
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 532
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 532
+      },
+      {
+        "id": "r06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 486
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 346
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 468
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 487
+      },
+      {
+        "id": "r11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 608
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 539
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 396
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 441
+      },
+      {
+        "id": "r15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 479
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 606
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 327
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 422
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 475
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 560
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 463
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 456
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 453
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 432
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 256
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 472
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 358
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 303
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 755
+      },
+      {
+        "id": "pa02",
+        "rank": null,
+        "split": false,
+        "context_tokens": 869
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 491
+      },
+      {
+        "id": "pa04",
+        "rank": null,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 312
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 527
+      },
+      {
+        "id": "pa10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 307
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 266
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 448
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 430
+      },
+      {
+        "id": "pa15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 222
+      },
+      {
+        "id": "pa17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 307
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      }
+    ]
+  },
+  "300/60 (over max)": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 300,
+      "overlap": 60
+    },
+    "chunks": 165,
+    "max_tokens": 300,
+    "over_limit": 24,
+    "split": 0,
+    "hit": 0.9634146341463414,
+    "mrr": 0.9552845528455286,
+    "paper_hit": 0.8888888888888888,
+    "paper_mrr": 0.8888888888888888,
+    "context_tokens": 415,
+    "index_seconds": 0.6,
+    "misses": [
+      "r15",
+      "pa02",
+      "pa04"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 523
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 403
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 338
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 369
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 449
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 306
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 372
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 341
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 424
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 315
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 483
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 335
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 324
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 670
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 577
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 577
+      },
+      {
+        "id": "r06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 585
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 346
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 468
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 487
+      },
+      {
+        "id": "r11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 608
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 539
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 530
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 441
+      },
+      {
+        "id": "r15",
+        "rank": null,
+        "split": false,
+        "context_tokens": 337
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 753
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 327
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 640
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 475
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 560
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 555
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 456
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 548
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 256
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 472
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 358
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 303
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 755
+      },
+      {
+        "id": "pa02",
+        "rank": null,
+        "split": false,
+        "context_tokens": 869
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 631
+      },
+      {
+        "id": "pa04",
+        "rank": null,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 300
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 527
+      },
+      {
+        "id": "pa10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 307
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 266
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 457
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 430
+      },
+      {
+        "id": "pa15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 222
+      },
+      {
+        "id": "pa17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 307
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      }
+    ]
+  },
+  "400/80 (over max)": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 400,
+      "overlap": 80
+    },
+    "chunks": 149,
+    "max_tokens": 397,
+    "over_limit": 29,
+    "split": 0,
+    "hit": 0.9512195121951219,
+    "mrr": 0.9430894308943091,
+    "paper_hit": 0.8888888888888888,
+    "paper_mrr": 0.8888888888888888,
+    "context_tokens": 417,
+    "index_seconds": 0.6,
+    "misses": [
+      "r06",
+      "r15",
+      "pa02",
+      "pa04"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 523
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 403
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 338
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 369
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 449
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 306
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 372
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 341
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 424
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 315
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 483
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 335
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 324
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 670
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 577
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 577
+      },
+      {
+        "id": "r06",
+        "rank": null,
+        "split": false,
+        "context_tokens": 530
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 346
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 468
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 487
+      },
+      {
+        "id": "r11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 608
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 316
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 530
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 441
+      },
+      {
+        "id": "r15",
+        "rank": null,
+        "split": false,
+        "context_tokens": 337
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 819
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 327
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 640
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 475
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 560
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 555
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 649
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 456
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 548
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 256
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 432
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 402
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 358
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 303
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 755
+      },
+      {
+        "id": "pa02",
+        "rank": null,
+        "split": false,
+        "context_tokens": 1071
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 631
+      },
+      {
+        "id": "pa04",
+        "rank": null,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 300
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 527
+      },
+      {
+        "id": "pa10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 307
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 266
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 457
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 430
+      },
+      {
+        "id": "pa15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 267
+      },
+      {
+        "id": "pa17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 212
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      }
+    ]
+  },
+  "230/0": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 230,
+      "overlap": 0
+    },
+    "chunks": 178,
+    "max_tokens": 230,
+    "over_limit": 0,
+    "split": 0,
+    "hit": 0.9512195121951219,
+    "mrr": 0.9430894308943091,
+    "paper_hit": 0.8888888888888888,
+    "paper_mrr": 0.8888888888888888,
+    "context_tokens": 415,
+    "index_seconds": 0.7,
+    "misses": [
+      "r06",
+      "r15",
+      "pa02",
+      "pa04"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 523
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 403
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 338
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 369
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 449
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 306
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 372
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 341
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 424
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 315
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 483
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 335
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 277
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 324
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 631
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 577
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 577
+      },
+      {
+        "id": "r06",
+        "rank": null,
+        "split": false,
+        "context_tokens": 530
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 346
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 468
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 487
+      },
+      {
+        "id": "r11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 608
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 316
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 530
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 441
+      },
+      {
+        "id": "r15",
+        "rank": null,
+        "split": false,
+        "context_tokens": 337
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 819
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 173
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 640
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 475
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 560
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 463
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 649
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 456
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 548
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 256
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 487
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 402
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 375
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 358
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 303
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 755
+      },
+      {
+        "id": "pa02",
+        "rank": null,
+        "split": false,
+        "context_tokens": 1071
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 631
+      },
+      {
+        "id": "pa04",
+        "rank": null,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 294
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 527
+      },
+      {
+        "id": "pa10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 307
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 266
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 457
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 553
+      },
+      {
+        "id": "pa15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 224
+      },
+      {
+        "id": "pa17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 198
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      }
+    ]
+  },
+  "230/23 (10%)": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 230,
+      "overlap": 23
+    },
+    "chunks": 178,
+    "max_tokens": 230,
+    "over_limit": 0,
+    "split": 0,
+    "hit": 0.9512195121951219,
+    "mrr": 0.9430894308943091,
+    "paper_hit": 0.8888888888888888,
+    "paper_mrr": 0.8888888888888888,
+    "context_tokens": 415,
+    "index_seconds": 0.7,
+    "misses": [
+      "r06",
+      "r15",
+      "pa02",
+      "pa04"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 523
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 403
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 338
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 369
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 449
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 306
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 372
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 341
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 424
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 315
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 483
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 335
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 295
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 277
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 324
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 631
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 577
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 577
+      },
+      {
+        "id": "r06",
+        "rank": null,
+        "split": false,
+        "context_tokens": 530
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 346
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 468
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 487
+      },
+      {
+        "id": "r11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 608
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 316
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 530
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 441
+      },
+      {
+        "id": "r15",
+        "rank": null,
+        "split": false,
+        "context_tokens": 337
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 819
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 173
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 640
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 475
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 560
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 463
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 649
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 456
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 548
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 256
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 487
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 638
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 375
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 358
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 303
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 755
+      },
+      {
+        "id": "pa02",
+        "rank": null,
+        "split": false,
+        "context_tokens": 1120
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 631
+      },
+      {
+        "id": "pa04",
+        "rank": null,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 294
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 241
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 457
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 471
+      },
+      {
+        "id": "pa15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 224
+      },
+      {
+        "id": "pa17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 233
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      }
+    ]
+  },
+  "230/69 (30%)": {
+    "options": {
+      "unit": "tokens",
+      "headings": true,
+      "paragraphs": true,
+      "chunk_size": 230,
+      "overlap": 69
+    },
+    "chunks": 183,
+    "max_tokens": 230,
+    "over_limit": 0,
+    "split": 0,
+    "hit": 0.9390243902439024,
+    "mrr": 0.9308943089430896,
+    "paper_hit": 0.8333333333333334,
+    "paper_mrr": 0.8333333333333334,
+    "context_tokens": 413,
+    "index_seconds": 0.7,
+    "misses": [
+      "r06",
+      "r15",
+      "pa02",
+      "pa04",
+      "pa17"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 523
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 403
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 321
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 338
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 369
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 449
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 345
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 372
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 341
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 424
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 281
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 331
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 315
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 292
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 483
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 335
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 381
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 277
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 230
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 324
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 631
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 577
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 577
+      },
+      {
+        "id": "r06",
+        "rank": null,
+        "split": false,
+        "context_tokens": 530
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 339
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 346
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 468
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 487
+      },
+      {
+        "id": "r11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 608
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 316
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 396
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 441
+      },
+      {
+        "id": "r15",
+        "rank": null,
+        "split": false,
+        "context_tokens": 417
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 819
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "split": false,
+        "context_tokens": 173
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 640
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 470
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 560
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 507
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 509
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 456
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 643
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 465
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 256
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 440
+      },
+      {
+        "id": "v01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v02",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 387
+      },
+      {
+        "id": "v03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v04",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 375
+      },
+      {
+        "id": "v05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "v06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "v07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 377
+      },
+      {
+        "id": "v08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 358
+      },
+      {
+        "id": "v09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 348
+      },
+      {
+        "id": "v10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 329
+      },
+      {
+        "id": "v11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 303
+      },
+      {
+        "id": "v12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 431
+      },
+      {
+        "id": "pa01",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 635
+      },
+      {
+        "id": "pa02",
+        "rank": null,
+        "split": false,
+        "context_tokens": 1120
+      },
+      {
+        "id": "pa03",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 631
+      },
+      {
+        "id": "pa04",
+        "rank": null,
+        "split": false,
+        "context_tokens": 451
+      },
+      {
+        "id": "pa05",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 325
+      },
+      {
+        "id": "pa06",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 354
+      },
+      {
+        "id": "pa07",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 294
+      },
+      {
+        "id": "pa08",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa09",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      },
+      {
+        "id": "pa10",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa11",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 282
+      },
+      {
+        "id": "pa12",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 241
+      },
+      {
+        "id": "pa13",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 457
+      },
+      {
+        "id": "pa14",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 471
+      },
+      {
+        "id": "pa15",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 570
+      },
+      {
+        "id": "pa16",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 224
+      },
+      {
+        "id": "pa17",
+        "rank": null,
+        "split": false,
+        "context_tokens": 219
+      },
+      {
+        "id": "pa18",
+        "rank": 1,
+        "split": false,
+        "context_tokens": 344
+      }
+    ]
+  }
+}

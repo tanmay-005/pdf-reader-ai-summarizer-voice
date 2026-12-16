@@ -70,6 +70,13 @@ def normal(text):
     return " ".join(text.lower().split())
 
 
+def evidence_phrases(question):
+    """Phase 3.3: the evidence sentence, plus "also": other places in the
+    document that state the SAME fact (the paper gives 28.4 BLEU in the
+    Abstract and in section 6.1). A chunk with any of them is a hit."""
+    return [normal(e) for e in [question["evidence"], *question.get("also", [])]]
+
+
 def paper_file():
     """The research paper (not in the repository): its path if it is in data/, else None."""
     path = Path(json.loads(Path(PAPER_QUESTIONS).read_text(encoding="utf-8"))["document"])
@@ -103,9 +110,11 @@ def evaluate(documents, questions, options):
         dense = [SearchResult(texts[i], chunks[i].metadata, float(scores[i])) for i in best]
         reranked = rerank(q["question"], list(dense), TOP_K)
 
+        phrases = evidence_phrases(q)
+
         def rank(results):
             for n, r in enumerate(results, start=1):
-                if evidence in normal(r.text):
+                if any(e in normal(r.text) for e in phrases):
                     return n
             return None
         rows.append({"id": q["id"], "needs_heading": q.get("needs_heading", False), "rank": rank(reranked), "dense_rank": rank(dense[:TOP_K]),
