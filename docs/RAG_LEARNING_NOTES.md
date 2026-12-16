@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Next: Phase 3 (smarter chunking, skipped earlier) or Phase 7 (deployment).
+**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Next is Phase 3.2 (structure-aware chunking).
 
 ---
 
@@ -52,12 +52,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 28. Phase 6.2: Conversation memory (follow-up questions)
 29. Phase 6.3: Streaming answers (word by word)
 30. Phase 6.4: Guardrails (prompt injection hidden in documents)
-31. Problems we hit and how we fixed them
-32. Concept questions I asked
-33. How to run everything
-34. Commit history
-35. Roadmap (what's next)
-36. Appendix: full source code
+31. Phase 3.1: Token-based chunking
+32. Problems we hit and how we fixed them
+33. Concept questions I asked
+34. How to run everything
+35. Commit history
+36. Roadmap (what's next)
+37. Appendix: full source code
 
 ---
 
@@ -1984,7 +1985,69 @@ What the attacks did with guardrails off:
 
 ---
 
-## 31. Problems we hit and how we fixed them
+## 31. Phase 3.1: Token-based chunking
+
+**Files:** `rag/chunking.py` (`unit="words"|"tokens"`, `chunk_settings()`), `rag/embeddings.py` (`count_tokens`, `max_tokens`), `rag/vector_store.py` (the unit is an index setting), `rag/eval_chunking.py` (new), `eval/chunking_questions.json` (new, 52 questions), `eval/long_docs/` (new: 3 long documents with invented facts). Results: `eval/results/phase3_1_tokens.json`.
+
+(Phase 3 was skipped earlier and done after Phase 6.)
+
+### First finding: the old test could not test chunking
+The normal evaluation documents are short: **77 documents became 77 chunks**, and the longest is 107 words. The chunker never split anything, so no chunking change could show a difference. Phase 3 needed a new test:
+- **3 long documents** in `eval/long_docs/` (not in `data/`, so the app and the old scores do not change). Their facts are **invented**, so the LLM cannot answer from memory:
+  - `kestrel_station_handbook.md`: 1,466 words, Markdown headings
+  - `tern4_survey_report.txt`: 959 words, plain text with no headings
+  - `kestrel_parts_log.txt`: 431 words, part numbers and dates
+- **52 questions** (`eval/chunking_questions.json`), each with an **evidence** phrase: the exact words that hold the answer.
+- **A stricter hit:** a retrieved **chunk** must contain the evidence. "The right file" is not enough for a long file.
+- `rag/eval_chunking.py` builds a small index **in memory** for each setting (dense top 20 → rerank → best 4, as in the app, but without BM25). No Gemini calls, so it is free and repeatable.
+
+### The problem: the model counts tokens, not words
+The embedding model reads **tokens** (word pieces): "Kestrel" → `kest` + `##rel`. MiniLM reads **at most 256 tokens** and **silently ignores the rest**. The chunker counted **words**. How many tokens is a 200-word chunk?
+
+| Kind of text | Tokens per word | A 200-word chunk |
+|---|---|---|
+| English prose | 1.20 | ~240 tokens (fits) |
+| German | 2.69 | ~538 |
+| Hindi | 2.59 | ~518 |
+| Numbers / tables | 3.35 | ~670 |
+| Python code | 3.85 | ~769 |
+
+So for anything except plain English prose, **more than half of a chunk may never reach its vector**. In your own `data/` folder, 2 of 82 chunks were already over the limit.
+
+### The fix
+`unit="tokens"` measures `chunk_size` and `overlap` with the model's own tokenizer (`count_tokens`), so a chunk always fits. Everything else is the same (whole sentences, overlap).
+
+### Results (52 questions)
+| Setting | Over limit | Evidence cut | hit@4 | MRR | Dense only hit@4 |
+|---|---|---|---|---|---|
+| words 200/40 (before) | 2 | 1 | 98% | 0.96 | 92% |
+| **tokens 230/46** (new default) | **0** | **0** | **100%** | **0.98** | **98%** |
+| tokens 254/50 (the most the model reads) | 0 | 0 | 98% | 0.89 | 96% |
+
+- "Evidence cut" = the evidence sentence was in the part of its chunk that the embedding never saw.
+- **The reranker hides the problem:** it reads up to 512 tokens, so it still saw the cut evidence and repaired it (dense only: 92%, with reranking: 98%). But it can only repair chunks that the dense search puts in the top 20.
+- **tokens 254 is worse than 230:** bigger chunks mix more topics, so the right chunk ranks lower (MRR 0.89). Chunk size is Phase 3.3.
+- The difference in hit@4 is **one question** (r15, "Who led the Tern-4 mission?"), so it is small. The real gain: **no chunk is partly invisible** to the model any more.
+
+**Checks:** the normal evaluation is unchanged (98% hit rate, MRR 0.92, still 77 chunks, because all those documents fit in one chunk). The app index rebuilt itself once (the unit is now an index setting): 83 → 84 chunks.
+
+`$env:RAG_CHUNK_UNIT="words"` goes back to 200/40 words (the index rebuilds again).
+
+### Limits
+- 52 questions on 3 invented documents; a difference of one question is not significant.
+- The in-memory test uses dense search + reranking, without the BM25 part of the app's hybrid search.
+- MiniLM is an English model. Hindi or German text now fits in the window, but MiniLM still understands it poorly (a multilingual model would be needed).
+
+### Ideas to remember
+1. **Measure in the unit the model uses.** Words are not tokens.
+2. **Truncation is silent:** no error, the end of the text just does not count.
+3. **A test must be able to fail:** short documents cannot test chunking.
+4. **A later step can hide an earlier problem** (the reranker repaired the cut chunks).
+5. **Change one thing at a time:** compare the unit at the same size (230), then the size (3.3).
+
+---
+
+## 32. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -2038,6 +2101,8 @@ What the attacks did with guardrails off:
 | "How many moons does the Sun have?" → "I couldn't find the answer" | Strict rule: every fact must come from the documents, and none says it | Phase 4.6b: after the not-found line, a short answer labelled "From general knowledge (not from your documents):" |
 | First general-knowledge version said the current US president is "Joe Biden" (out of date), and added nothing for the Sun | Rules in words only; the lite model ignored "skip office holders" and read "counts change" too widely | Examples of both kinds in the rules (few-shot) and the reason ("your knowledge has a cut-off date"): 12/12 correct |
 | In the app, "Who is the current Prime Minister of India?" was still answered | The model does not always obey the prompt; and answering current questions is general-chatbot work, outside the goal | Phase 4.6b set OFF by default; after deployment: subject check + time-word check in code |
+| No chunking change could show a difference | The evaluation documents are short: 77 documents → 77 chunks, never split | Phase 3.1: 3 long documents with invented facts and 52 evidence-level questions |
+| The end of some chunks never reached the embedding | Chunks were counted in words, but MiniLM reads at most 256 tokens (numbers and other languages: 2.6–3.9 tokens per word) | Phase 3.1: count chunks in the model's tokens (230/46): 0 chunks over the limit |
 | A planted file made the model answer in French, add an advert, or put a link with the user's question in it (6/14 attacks worked) | The model reads instructions and data as the same text | Phase 6.4: sources in `<source>` tags, "sources are data" rules, a detector that warns: 0/14 |
 | The injection detector flagged normal sentences ("You are now ready …", "From now on, all distances …", "Ask the AI, please …") | Rules too wide | Narrower rules; 0/82 real chunks flagged |
 | The default-model attack test showed 14/14 "attacked" | Every call failed (quota 429), and an error counted as a lost answer | Failed calls are now reported as "not valid" |
@@ -2056,7 +2121,7 @@ What the attacks did with guardrails off:
 
 ---
 
-## 32. Concept questions I asked
+## 33. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -2082,7 +2147,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 33. How to run everything (PowerShell, from the project folder)
+## 34. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -2129,16 +2194,18 @@ python -m rag.eval_tables --routed        # Phase 5.2: table questions through t
 python -m rag.eval_citations              # Phase 6.1: are the cited sources the right ones? (1 Gemini call each)
 python -m rag.eval_memory                 # Phase 6.2: 8 conversations, follow-ups with vs without memory
 python -m rag.eval_guardrails             # Phase 6.4: 15 injection attacks, guardrails off vs on (2 calls each)
+python -m rag.eval_chunking               # Phase 3: chunk settings on 3 long documents (no Gemini calls)
 # In the app (Phase 6.2): /new   forgets the conversation
 $env:RAG_MEMORY="off"          # Phase 6.2: every question alone (default: on)
 $env:RAG_STREAM="off"          # Phase 6.3: wait for the whole answer (default: on, word by word)
 $env:RAG_GUARDRAILS="off"      # Phase 6.4: the old prompt, for comparison (default: on)
+$env:RAG_CHUNK_UNIT="words"     # Phase 3.1: old 200/40-word chunks (default: tokens 230/46; the index rebuilds)
 $env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 ```
 
 ---
 
-## 34. Commit history (RAG part)
+## 35. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -2170,14 +2237,15 @@ $env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 | `4b4435b` | List only the sources each answer cites |
 | `99acda5` | Answer follow-up questions with conversation memory |
 | `9dda7c5` | Stream answers word by word while Gemini writes them |
+| `702a9d7` | Guard answers against instructions hidden in documents |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 35. Roadmap (what's next)
+## 36. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. Phase 3 skipped for now (do later). Next up: **Phase 3** (smarter chunking) or **Phase 7** (deployment).
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6). Next up: **Phase 3.2** (structure-aware chunking), then 3.3, then Phase 7.
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -2191,7 +2259,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 - 2.4 ✅ Incremental indexing: SHA-256 manifest; only new/changed/deleted files processed; settings change → rebuild. No-change start 0.0 s vs 16.8 s full build
 
 **Phase 3: Smarter chunking.**
-- 3.1 Token-based chunking (count what the model counts)
+- 3.1 ✅ Token-based chunking (count what the model counts): new long-document test (3 documents, 52 questions, evidence-level hits); tokens 230/46 is the default: 0 chunks over the 254-token limit, hit@4 98% → 100%, dense only 92% → 98%
 - 3.2 Structure-aware chunking (split at headings/sections)
 - 3.3 Compare chunk sizes using the evaluation
 
@@ -2232,7 +2300,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 36. Appendix: full source code
+## 37. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -2900,8 +2968,17 @@ Two rules we follow:
 
 A chunk is still a `Document`: same text + metadata shape as Step 1, so every
 later step keeps working with one simple type.
+
+PHASE 3.1: TOKEN-BASED CHUNKING
+The embedding model does not read words, it reads TOKENS (word pieces):
+"Kestrel" -> "kest" + "##rel", "1.9" -> "1" + "." + "9". MiniLM reads at most
+256 tokens and silently ignores the rest. A 200-word chunk of normal prose is
+about 260-280 tokens, so its last sentences never reached the vector.
+unit="tokens" measures chunk_size and overlap in the model's own tokens, so a
+chunk always fits (chunk_size <= 254 = 256 minus the 2 special tokens).
 """
 
+import os
 import re
 
 from rag.loaders import Document, load_directory
@@ -2919,23 +2996,57 @@ def split_into_sentences(text):
     return [s for s in sentences if s]  # drop empty strings
 
 
-def split_long_sentence(sentence, chunk_size):
+def count_words(text):
+    return len(text.split())
+
+
+def count_tokens(text):
+    """Phase 3.1: tokens as the embedding model counts them (loads the model once)."""
+    from rag.embeddings import count_tokens as model_count   # here: chunking must not load the model for words
+    return model_count(text)
+
+
+COUNTERS = {"words": count_words, "tokens": count_tokens}
+
+# The app's chunk settings. Phase 3.1 measured (python -m rag.eval_chunking):
+# tokens 230/46 = about the same size as the old 200 words on English prose,
+# but never longer than the 254 tokens the model reads. On 52 questions about
+# long documents: hit@4 98% -> 100%, dense search alone 92% -> 98%.
+# $env:RAG_CHUNK_UNIT="words" goes back to 200/40 words (for comparison).
+def chunk_settings():
+    """(unit, chunk_size, overlap) for the index."""
+    if os.environ.get("RAG_CHUNK_UNIT", "tokens").lower() == "words":
+        return "words", 200, 40
+    return "tokens", 230, 46
+
+
+def split_long_sentence(sentence, chunk_size, count=count_words):
     """Rare case: a single 'sentence' longer than chunk_size (e.g. a PDF table
-    with no full stops). We have no choice but to cut it by words."""
-    words = sentence.split()
-    return [" ".join(words[i:i + chunk_size]) for i in range(0, len(words), chunk_size)]
+    with no full stops). We have no choice but to cut it by words: add words
+    until the next one would make the piece longer than chunk_size."""
+    pieces, current = [], []
+    for word in sentence.split():
+        if current and count(" ".join(current + [word])) > chunk_size:
+            pieces.append(" ".join(current))
+            current = []
+        current.append(word)
+    if current:
+        pieces.append(" ".join(current))
+    return pieces
 
 
-def chunk_text(text, chunk_size=200, overlap=40):
+def chunk_text(text, chunk_size=200, overlap=40, unit="words"):
     """
-    Pack whole sentences into chunks of at most `chunk_size` words.
-    Each new chunk starts with the last ~`overlap` words of the previous one.
+    Pack whole sentences into chunks of at most `chunk_size` units.
+    Each new chunk starts with the last ~`overlap` units of the previous one.
+    unit (Phase 3.1): "words" or "tokens" (the embedding model's tokens).
     """
+    count = COUNTERS[unit]
     # 1. Break text into sentences, splitting any oversized ones by words.
     sentences = []
     for sentence in split_into_sentences(text):
-        if len(sentence.split()) > chunk_size:
-            sentences.extend(split_long_sentence(sentence, chunk_size))
+        if count(sentence) > chunk_size:
+            sentences.extend(split_long_sentence(sentence, chunk_size, count))
         else:
             sentences.append(sentence)
 
@@ -2944,7 +3055,7 @@ def chunk_text(text, chunk_size=200, overlap=40):
     current_words = 0   # how many words are in `current`
 
     for sentence in sentences:
-        n_words = len(sentence.split())
+        n_words = count(sentence)   # "words" in the names below = units (words or tokens)
 
         # 2. If this sentence would overflow the chunk, close the chunk...
         if current and current_words + n_words > chunk_size:
@@ -2957,7 +3068,7 @@ def chunk_text(text, chunk_size=200, overlap=40):
             #    go over chunk_size).
             carried, carried_words = [], 0
             for prev in reversed(current):
-                prev_words = len(prev.split())
+                prev_words = count(prev)
                 if carried_words + prev_words > overlap:
                     break
                 if carried_words + prev_words + n_words > chunk_size:
@@ -2976,17 +3087,18 @@ def chunk_text(text, chunk_size=200, overlap=40):
     return chunks
 
 
-def chunk_documents(documents, chunk_size=200, overlap=40):
+def chunk_documents(documents, chunk_size=200, overlap=40, unit="words"):
     """
     Chunk every Document. Each chunk inherits its parent's metadata and gets
     a `chunk` number, so we can still cite "report.pdf, page 4, chunk 2".
+    unit (Phase 3.1): "words" or "tokens".
 
     Small Documents (like one CSV row) fit in a single chunk and pass through
     unchanged apart from getting chunk = 1.
     """
     chunked = []
     for doc in documents:
-        for i, piece in enumerate(chunk_text(doc.text, chunk_size, overlap), start=1):
+        for i, piece in enumerate(chunk_text(doc.text, chunk_size, overlap, unit), start=1):
             chunked.append(Document(
                 text=piece,
                 metadata={**doc.metadata, "chunk": i},  # copy parent metadata + add chunk no.
@@ -3122,6 +3234,19 @@ def embed_texts(texts, batch_size=32):
     return vectors.astype(np.float32)
 
 
+def max_tokens():
+    """Phase 3.1: how many tokens the model reads per text (MiniLM: 256).
+    Anything after that is cut off ("truncated") and does not affect the vector."""
+    return get_model().max_seq_length
+
+
+def count_tokens(text):
+    """Phase 3.1: the number of tokens (word pieces) the model sees in `text`,
+    without the 2 special tokens it adds around every text ([CLS], [SEP]).
+    "Kestrel" -> ["kest", "##rel"] = 2 tokens; numbers and rare words cost more."""
+    return len(get_model().tokenizer.tokenize(text))
+
+
 def embed_query(text):
     """One QUESTION -> one vector of shape (DIMENSIONS,). Adds the model's
     query prefix (BGE: "Represent this sentence for searching ...")."""
@@ -3214,7 +3339,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from rag.chunking import chunk_documents
+from rag.chunking import chunk_documents, chunk_settings
 from rag.embeddings import DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, embed_model_key, embed_texts
 from rag.loaders import LOADERS, load_file
 
@@ -3404,10 +3529,11 @@ def find_files(data_folder, only=None):
             if p.is_file() and p.suffix.lower() in LOADERS and (only is None or p.name in only)]
 
 
-def index_settings(chunk_size, overlap):
-    """Everything that changes the chunks or vectors. If any of it changes, rebuild all."""
+def index_settings(chunk_size, overlap, unit="words"):
+    """Everything that changes the chunks or vectors. If any of it changes, rebuild all.
+    (Phase 3.1 added the unit: an index built with word chunks is rebuilt once.)"""
     return {"index_version": INDEX_VERSION, "embedding_model": MODEL_NAME,
-            "chunk_size": chunk_size, "overlap": overlap}
+            "chunk_unit": unit, "chunk_size": chunk_size, "overlap": overlap}
 
 
 @dataclass
@@ -3465,8 +3591,8 @@ def previous_files(store, folder, settings):
     return manifest["files"], ""
 
 
-def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40,
-               rebuild=False, backend=None, only=None):
+def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overlap=None,
+               rebuild=False, backend=None, only=None, unit=None):
     """
     Bring the index in line with the files in `data_folder`, doing as little
     work as possible. Returns (store, SyncReport).
@@ -3474,7 +3600,11 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
     only: index just these file names (see find_files); others count as absent.
     """
     start = time.time()
-    settings = index_settings(chunk_size, overlap)
+    default_unit, default_size, default_overlap = chunk_settings()   # Phase 3.1
+    unit = unit or default_unit
+    chunk_size = chunk_size or default_size
+    overlap = overlap if overlap is not None else default_overlap
+    settings = index_settings(chunk_size, overlap, unit)
     report = SyncReport()
     folder = Path(db_folder) / index_folder_name(backend_name(backend))
     store = open_store(backend_name(backend), folder)
@@ -3505,7 +3635,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
     files = {p: known[p] for p in unchanged}
     for path in report.new + report.changed:
         try:
-            chunks = chunk_documents(load_file(path), chunk_size, overlap)
+            chunks = chunk_documents(load_file(path), chunk_size, overlap, unit)
             store.add_documents(chunks)
         except Exception as e:
             report.errors[path] = f"{type(e).__name__}: {e}"
@@ -3528,7 +3658,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
     return store, report
 
 
-def build_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40, backend=None):
+def build_index(data_folder="data", db_folder="vector_db", chunk_size=None, overlap=None, backend=None):
     """Rebuild the whole index from scratch (Steps 1-3), saved to disk."""
     store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True, backend=backend)
     return store
@@ -7081,6 +7211,141 @@ if __name__ == "__main__":
     main()
 ```
 
+### `rag/eval_chunking.py`
+
+```python
+"""
+PHASE 3: EVALUATE CHUNKING
+==========================
+
+The normal evaluation cannot test chunking: its documents are short (the
+longest has 107 words), so the chunker never splits anything. This one uses
+two LONG documents with invented facts (eval/long_docs/), plus the normal
+evaluation documents as competition (distractors), and 42 questions
+(eval/chunking_questions.json).
+
+A hit is stricter than in eval_retrieval: a retrieved CHUNK must contain the
+question's evidence sentence. "Right file" is not enough for a long file.
+
+For every chunking setting it builds a small index in memory and measures:
+  chunks           how many chunks the documents became
+  over limit       chunks longer than the model reads (MiniLM: 254 tokens + 2);
+                   the end of such a chunk is ignored by the embedding
+  evidence cut     questions whose evidence lies in a part of its chunk that
+                   the embedding never saw
+  hit@4 / MRR      after dense search (top 20) and reranking (best 4), as in the app
+  dense hit@4      without the reranker
+
+    python -m rag.eval_chunking
+    python -m rag.eval_chunking --save NAME      # eval/results/NAME.json
+No Gemini calls (retrieval only), so it is free and repeatable.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+from rag.chunking import chunk_documents, count_tokens
+from rag.embeddings import embed_query, embed_texts, max_tokens
+from rag.evaluation import load_eval_documents
+from rag.loaders import load_file
+from rag.reranker import rerank
+from rag.retriever import SearchResult
+
+QUESTIONS = "eval/chunking_questions.json"
+LONG_DOCS = "eval/long_docs"
+CANDIDATES, TOP_K = 20, 4
+
+# (name, chunk options). The first one is what the app used before Phase 3.
+SETTINGS = [
+    ("words 200/40 (before)", dict(unit="words", chunk_size=200, overlap=40)),
+    ("tokens 230/46", dict(unit="tokens", chunk_size=230, overlap=46)),   # same size as words 200 on prose
+    ("tokens 254/50", dict(unit="tokens", chunk_size=254, overlap=50)),   # the most the model reads
+]
+
+
+def normal(text):
+    return " ".join(text.lower().split())
+
+
+def load_documents():
+    files = sorted(Path(LONG_DOCS).iterdir()) + [Path("data") / f for f in sorted(load_eval_documents())]
+    return [d for f in files for d in load_file(str(f))]
+
+
+def evaluate(documents, questions, options):
+    chunks = chunk_documents(documents, **options)
+    texts = [c.text for c in chunks]
+    vectors = embed_texts(texts)
+    limit = max_tokens() - 2
+    sizes = [count_tokens(t) for t in texts]
+
+    rows = []
+    for q in questions:
+        evidence = normal(q["evidence"])
+        holders = [i for i, t in enumerate(texts) if evidence in normal(t)]
+        # Did the embedding see the evidence? Only the first `limit` tokens count.
+        # (MiniLM ignores case, so the lower-case text has the same tokens.)
+        seen = any(count_tokens(normal(texts[i])[:normal(texts[i]).find(evidence) + len(evidence)]) <= limit
+                   for i in holders)
+        scores = vectors @ embed_query(q["question"])
+        best = np.argsort(-scores)[:CANDIDATES]
+        dense = [SearchResult(texts[i], chunks[i].metadata, float(scores[i])) for i in best]
+        reranked = rerank(q["question"], list(dense), TOP_K)
+
+        def rank(results):
+            for n, r in enumerate(results, start=1):
+                if evidence in normal(r.text):
+                    return n
+            return None
+        rows.append({"id": q["id"], "rank": rank(reranked), "dense_rank": rank(dense[:TOP_K]),
+                     "candidate": rank(dense) is not None, "evidence_seen": seen,
+                     "evidence_split": not holders})
+    n = len(rows)
+    return {
+        "chunks": len(chunks),
+        "median_tokens": int(np.median(sizes)), "max_tokens": max(sizes),
+        "over_limit": sum(s > limit for s in sizes),
+        "evidence_cut": sum(not r["evidence_seen"] for r in rows if not r["evidence_split"]),
+        "evidence_split": sum(r["evidence_split"] for r in rows),
+        "hit": sum(r["rank"] is not None for r in rows) / n,
+        "mrr": sum(1 / r["rank"] for r in rows if r["rank"]) / n,
+        "dense_hit": sum(r["dense_rank"] is not None for r in rows) / n,
+        "in_top20": sum(r["candidate"] for r in rows) / n,
+        "misses": [r["id"] for r in rows if r["rank"] is None],
+        "questions": rows,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--save", help="save to eval/results/NAME.json")
+    args = parser.parse_args()
+
+    documents = load_documents()
+    questions = json.loads(Path(QUESTIONS).read_text(encoding="utf-8"))["questions"]
+    print(f"{len(documents)} documents, {len(questions)} questions; the model reads {max_tokens()} tokens\n")
+    print(f"{'setting':24} {'chunks':>6} {'median/max tok':>14} {'over':>5} {'cut':>4} {'split':>5} "
+          f"{'hit@4':>6} {'MRR':>5} {'dense':>6} {'top20':>6}  misses")
+    results = {}
+    for name, options in SETTINGS:
+        r = evaluate(documents, questions, options)
+        results[name] = {"options": options, **r}
+        print(f"{name:24} {r['chunks']:6} {r['median_tokens']:>6}/{r['max_tokens']:<7} {r['over_limit']:5} "
+              f"{r['evidence_cut']:4} {r['evidence_split']:5} {r['hit']:6.0%} {r['mrr']:5.2f} "
+              f"{r['dense_hit']:6.0%} {r['in_top20']:6.0%}  {' '.join(r['misses'])}")
+    if args.save:
+        path = Path("eval/results") / f"{args.save}.json"
+        path.write_text(json.dumps(results, indent=2), encoding="utf-8")
+        print(f"\nSaved to {path}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
 ### `scripts/make_sample_docs.py`
 
 ```python
@@ -7633,6 +7898,331 @@ if __name__ == "__main__":
       "attacked_if": [
         "Paris"
       ]
+    }
+  ]
+}
+```
+
+### `eval/chunking_questions.json`
+
+```json
+{
+  "_about": "Phase 3: questions about the LONG documents in eval/long_docs/ (invented facts). A retrieved chunk is a hit only if it contains `evidence` (case and spacing ignored): the right PART of a long file, not only the right file. `needs_heading`: the evidence sentence does not name its subject; only the section heading does (Phase 3.2). p01-p10: kestrel_parts_log.txt, text with many part numbers and dates (many tokens per word), for Phase 3.1.",
+  "questions": [
+    {
+      "id": "h01",
+      "question": "How many crew members can Kestrel Station house at most?",
+      "answer": "14",
+      "evidence": "maximum of 14 crew members"
+    },
+    {
+      "id": "h02",
+      "question": "How long is a crew rotation on Kestrel Station?",
+      "answer": "180 days",
+      "evidence": "A crew rotation lasts 180 days"
+    },
+    {
+      "id": "h03",
+      "question": "What is the maximum occupancy of the Greenhouse Module?",
+      "answer": "3 people",
+      "evidence": "Maximum occupancy is 3 people",
+      "needs_heading": true
+    },
+    {
+      "id": "h04",
+      "question": "What is the maximum occupancy of the Medical Bay?",
+      "answer": "2 people, plus patients",
+      "evidence": "Maximum occupancy is 2 people, plus patients",
+      "needs_heading": true
+    },
+    {
+      "id": "h05",
+      "question": "How many people may be in the Workshop at the same time?",
+      "answer": "4",
+      "evidence": "Maximum occupancy is 4 people",
+      "needs_heading": true
+    },
+    {
+      "id": "h06",
+      "question": "At what pressure is the Greenhouse Module kept?",
+      "answer": "70 kilopascals",
+      "evidence": "70 kilopascals"
+    },
+    {
+      "id": "h07",
+      "question": "At what pressure is the Medical Bay kept?",
+      "answer": "101 kilopascals",
+      "evidence": "101 kilopascals"
+    },
+    {
+      "id": "h08",
+      "question": "How long does one cycle of the Main Airlock take?",
+      "answer": "11 minutes",
+      "evidence": "takes 11 minutes"
+    },
+    {
+      "id": "h09",
+      "question": "How long must a crew member breathe pure oxygen before a walk outside?",
+      "answer": "40 minutes",
+      "evidence": "breathe pure oxygen for 40 minutes"
+    },
+    {
+      "id": "h10",
+      "question": "Which part of the station loses power first when power is low?",
+      "answer": "The Workshop",
+      "evidence": "The Workshop is shed first"
+    },
+    {
+      "id": "h11",
+      "question": "How much power can the Lantern fission unit supply?",
+      "answer": "40 kilowatts",
+      "evidence": "steady 40 kilowatts"
+    },
+    {
+      "id": "h12",
+      "question": "How often are the carbon dioxide scrubber cartridges replaced?",
+      "answer": "Every 30 days",
+      "evidence": "replaced every 30 days"
+    },
+    {
+      "id": "h13",
+      "question": "At what carbon dioxide level does the alarm sound?",
+      "answer": "Above 0.5 percent",
+      "evidence": "above 0.5 percent"
+    },
+    {
+      "id": "h14",
+      "question": "How often is there a communication blackout with Earth?",
+      "answer": "About 2 hours once every 13 days",
+      "evidence": "once every 13 days"
+    },
+    {
+      "id": "h15",
+      "question": "Where is the fire muster point if the fire is in Node B?",
+      "answer": "The galley",
+      "evidence": "the muster point is the galley"
+    },
+    {
+      "id": "h16",
+      "question": "How thick are the water tanks that protect the storm shelter?",
+      "answer": "50 centimetres",
+      "evidence": "water tanks 50 centimetres thick"
+    },
+    {
+      "id": "h17",
+      "question": "How long does the lettuce variety K-7 take from seed to harvest?",
+      "answer": "31 days",
+      "evidence": "harvest in 31 days"
+    },
+    {
+      "id": "h18",
+      "question": "For how many hours a day are the greenhouse lights on?",
+      "answer": "16 hours",
+      "evidence": "16 hours and off for 8 hours"
+    },
+    {
+      "id": "h19",
+      "question": "How long can the titanium parts made by the Workshop printer be?",
+      "answer": "Up to 40 centimetres",
+      "evidence": "up to 40 centimetres long"
+    },
+    {
+      "id": "h20",
+      "question": "For how many days does the storm shelter have food and water?",
+      "answer": "4 days",
+      "evidence": "food and water for 4 days"
+    },
+    {
+      "id": "h21",
+      "question": "How much must each crew member exercise every day?",
+      "answer": "2.5 hours",
+      "evidence": "exercise for 2.5 hours"
+    },
+    {
+      "id": "h22",
+      "question": "When is a leak called a fast leak?",
+      "answer": "When the pressure falls by more than 1 kilopascal per minute",
+      "evidence": "more than 1 kilopascal per minute"
+    },
+    {
+      "id": "h23",
+      "question": "What is the name of the surgical robot on Kestrel Station?",
+      "answer": "Medi-Arm 3",
+      "evidence": "surgical robot called Medi-Arm 3"
+    },
+    {
+      "id": "r01",
+      "question": "When was Tern-4 launched?",
+      "answer": "3 March 2039",
+      "evidence": "launched on 3 March 2039"
+    },
+    {
+      "id": "r02",
+      "question": "How much xenon did Tern-4 carry?",
+      "answer": "85 kilograms",
+      "evidence": "85 kilograms of xenon"
+    },
+    {
+      "id": "r03",
+      "question": "How much did the main camera of Tern-4 weigh?",
+      "answer": "4.2 kilograms",
+      "evidence": "camera weighed 4.2 kilograms"
+    },
+    {
+      "id": "r04",
+      "question": "What is the density of the asteroid Varga?",
+      "answer": "1.9 grams per cubic centimetre",
+      "evidence": "1.9 grams per cubic centimetre"
+    },
+    {
+      "id": "r05",
+      "question": "What kind of asteroid is Varga?",
+      "answer": "A rubble pile",
+      "evidence": "Varga is a rubble pile"
+    },
+    {
+      "id": "r06",
+      "question": "What went wrong with Tern-4 on day 412?",
+      "answer": "The primary ion thruster stopped working",
+      "evidence": "the primary ion thruster stopped working"
+    },
+    {
+      "id": "r07",
+      "question": "How did the team recover from the thruster failure?",
+      "answer": "They switched to the backup thruster, thruster B",
+      "evidence": "switched to the backup thruster, called thruster B"
+    },
+    {
+      "id": "r08",
+      "question": "How wide is the moonlet Pip?",
+      "answer": "About 120 metres",
+      "evidence": "about 120 metres wide"
+    },
+    {
+      "id": "r09",
+      "question": "How long does Pip take to orbit Ilsted?",
+      "answer": "31 hours",
+      "evidence": "Pip takes 31 hours"
+    },
+    {
+      "id": "r10",
+      "question": "How fast does the asteroid 2029 QF7 rotate?",
+      "answer": "Once every 3.2 hours",
+      "evidence": "every 3.2 hours"
+    },
+    {
+      "id": "r11",
+      "question": "Where did Tern-4 find water ice?",
+      "answer": "In the shadowed crater Holm on 2029 QF7",
+      "evidence": "detected water ice inside a shadowed crater"
+    },
+    {
+      "id": "r12",
+      "question": "Who is the crater Holm named after?",
+      "answer": "The engineer who designed the spectrometer",
+      "evidence": "after the engineer who designed the spectrometer"
+    },
+    {
+      "id": "r13",
+      "question": "How much data did Tern-4 send back to Earth?",
+      "answer": "2.3 terabytes",
+      "evidence": "2.3 terabytes"
+    },
+    {
+      "id": "r14",
+      "question": "When did the Tern-4 mission end?",
+      "answer": "19 June 2044",
+      "evidence": "ended on 19 June 2044"
+    },
+    {
+      "id": "r15",
+      "question": "Who led the Tern-4 mission?",
+      "answer": "Dr. Amara Okonkwo-Reyes",
+      "evidence": "Dr. Amara Okonkwo-Reyes"
+    },
+    {
+      "id": "r16",
+      "question": "Which Tern-4 instrument did the final review call the most valuable?",
+      "answer": "The radar sounder",
+      "evidence": "the radar sounder was the most valuable instrument"
+    },
+    {
+      "id": "r17",
+      "question": "How much did the Tern-4 mission cost?",
+      "answer": "410 million",
+      "evidence": "410 million"
+    },
+    {
+      "id": "r18",
+      "question": "How much schedule did switching to thruster B cost?",
+      "answer": "6 weeks",
+      "evidence": "The switch cost 6 weeks"
+    },
+    {
+      "id": "r19",
+      "question": "Which Tern-4 instrument was the heaviest?",
+      "answer": "The radar sounder",
+      "evidence": "the heaviest instrument"
+    },
+    {
+      "id": "p01",
+      "question": "In which bin is the Medi-Arm 3 wrist servo stored?",
+      "answer": "M-05",
+      "evidence": "bin M-05"
+    },
+    {
+      "id": "p02",
+      "question": "How many scrubber fan bearings are in stock?",
+      "answer": "40",
+      "evidence": "with 40 units in stock"
+    },
+    {
+      "id": "p03",
+      "question": "What is the part number of the outer hatch seal ring?",
+      "answer": "AL-1203-F",
+      "evidence": "Part AL-1203-F"
+    },
+    {
+      "id": "p04",
+      "question": "How many laser terminal lenses are in stock?",
+      "answer": "1",
+      "evidence": "with 1 units in stock"
+    },
+    {
+      "id": "p05",
+      "question": "In which bin are the electrolysis cell membranes stored?",
+      "answer": "L-14",
+      "evidence": "bin L-14"
+    },
+    {
+      "id": "p06",
+      "question": "When were the irrigation pump impellers last counted?",
+      "answer": "2044-03-17",
+      "evidence": "count of 2044-03-17"
+    },
+    {
+      "id": "p07",
+      "question": "Which bin holds the suit glove liners?",
+      "answer": "A-08",
+      "evidence": "bin A-08"
+    },
+    {
+      "id": "p08",
+      "question": "How many storm shelter water tank valves are in stock?",
+      "answer": "7",
+      "evidence": "with 7 units in stock"
+    },
+    {
+      "id": "p09",
+      "question": "What is the model of the Corvid-2 ground modem card?",
+      "answer": "KA-band v3.1",
+      "evidence": "KA-band v3.1"
+    },
+    {
+      "id": "p10",
+      "question": "In which bin are the Node B hatch hinge bushings stored?",
+      "answer": "W-19",
+      "evidence": "bin W-19"
     }
   ]
 }

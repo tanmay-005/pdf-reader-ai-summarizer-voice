@@ -48,7 +48,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from rag.chunking import chunk_documents
+from rag.chunking import chunk_documents, chunk_settings
 from rag.embeddings import DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, embed_model_key, embed_texts
 from rag.loaders import LOADERS, load_file
 
@@ -238,10 +238,11 @@ def find_files(data_folder, only=None):
             if p.is_file() and p.suffix.lower() in LOADERS and (only is None or p.name in only)]
 
 
-def index_settings(chunk_size, overlap):
-    """Everything that changes the chunks or vectors. If any of it changes, rebuild all."""
+def index_settings(chunk_size, overlap, unit="words"):
+    """Everything that changes the chunks or vectors. If any of it changes, rebuild all.
+    (Phase 3.1 added the unit: an index built with word chunks is rebuilt once.)"""
     return {"index_version": INDEX_VERSION, "embedding_model": MODEL_NAME,
-            "chunk_size": chunk_size, "overlap": overlap}
+            "chunk_unit": unit, "chunk_size": chunk_size, "overlap": overlap}
 
 
 @dataclass
@@ -299,8 +300,8 @@ def previous_files(store, folder, settings):
     return manifest["files"], ""
 
 
-def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40,
-               rebuild=False, backend=None, only=None):
+def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overlap=None,
+               rebuild=False, backend=None, only=None, unit=None):
     """
     Bring the index in line with the files in `data_folder`, doing as little
     work as possible. Returns (store, SyncReport).
@@ -308,7 +309,11 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
     only: index just these file names (see find_files); others count as absent.
     """
     start = time.time()
-    settings = index_settings(chunk_size, overlap)
+    default_unit, default_size, default_overlap = chunk_settings()   # Phase 3.1
+    unit = unit or default_unit
+    chunk_size = chunk_size or default_size
+    overlap = overlap if overlap is not None else default_overlap
+    settings = index_settings(chunk_size, overlap, unit)
     report = SyncReport()
     folder = Path(db_folder) / index_folder_name(backend_name(backend))
     store = open_store(backend_name(backend), folder)
@@ -339,7 +344,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
     files = {p: known[p] for p in unchanged}
     for path in report.new + report.changed:
         try:
-            chunks = chunk_documents(load_file(path), chunk_size, overlap)
+            chunks = chunk_documents(load_file(path), chunk_size, overlap, unit)
             store.add_documents(chunks)
         except Exception as e:
             report.errors[path] = f"{type(e).__name__}: {e}"
@@ -362,7 +367,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=200, overla
     return store, report
 
 
-def build_index(data_folder="data", db_folder="vector_db", chunk_size=200, overlap=40, backend=None):
+def build_index(data_folder="data", db_folder="vector_db", chunk_size=None, overlap=None, backend=None):
     """Rebuild the whole index from scratch (Steps 1-3), saved to disk."""
     store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True, backend=backend)
     return store

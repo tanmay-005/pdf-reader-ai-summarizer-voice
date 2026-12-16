@@ -1,0 +1,1314 @@
+{
+  "words 200/40 (before)": {
+    "options": {
+      "unit": "words",
+      "chunk_size": 200,
+      "overlap": 40
+    },
+    "chunks": 96,
+    "median_tokens": 29,
+    "max_tokens": 367,
+    "over_limit": 2,
+    "evidence_cut": 1,
+    "evidence_split": 0,
+    "hit": 0.9807692307692307,
+    "mrr": 0.9567307692307693,
+    "dense_hit": 0.9230769230769231,
+    "in_top20": 0.9807692307692307,
+    "misses": [
+      "r15"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h19",
+        "rank": 2,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r06",
+        "rank": 1,
+        "dense_rank": 3,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "dense_rank": null,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r11",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "dense_rank": 3,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r15",
+        "rank": null,
+        "dense_rank": null,
+        "candidate": false,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "dense_rank": null,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r17",
+        "rank": 4,
+        "dense_rank": 3,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "dense_rank": null,
+        "candidate": true,
+        "evidence_seen": false,
+        "evidence_split": false
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      }
+    ]
+  },
+  "tokens 230/46": {
+    "options": {
+      "unit": "tokens",
+      "chunk_size": 230,
+      "overlap": 46
+    },
+    "chunks": 99,
+    "median_tokens": 29,
+    "max_tokens": 230,
+    "over_limit": 0,
+    "evidence_cut": 0,
+    "evidence_split": 0,
+    "hit": 1.0,
+    "mrr": 0.9759615384615384,
+    "dense_hit": 0.9807692307692307,
+    "in_top20": 1.0,
+    "misses": [],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "dense_rank": 4,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h13",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h16",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h18",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h23",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "dense_rank": 3,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r06",
+        "rank": 4,
+        "dense_rank": 4,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "dense_rank": null,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r11",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "dense_rank": 3,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r15",
+        "rank": 1,
+        "dense_rank": 3,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "dense_rank": 3,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r17",
+        "rank": 2,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p09",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      }
+    ]
+  },
+  "tokens 254/50": {
+    "options": {
+      "unit": "tokens",
+      "chunk_size": 254,
+      "overlap": 50
+    },
+    "chunks": 96,
+    "median_tokens": 29,
+    "max_tokens": 253,
+    "over_limit": 0,
+    "evidence_cut": 0,
+    "evidence_split": 0,
+    "hit": 0.9807692307692307,
+    "mrr": 0.8910256410256411,
+    "dense_hit": 0.9615384615384616,
+    "in_top20": 0.9807692307692307,
+    "misses": [
+      "r15"
+    ],
+    "questions": [
+      {
+        "id": "h01",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h02",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h03",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h04",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h05",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h06",
+        "rank": 1,
+        "dense_rank": 4,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h07",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h08",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h09",
+        "rank": 1,
+        "dense_rank": 4,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h10",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h11",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h12",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h13",
+        "rank": 2,
+        "dense_rank": 3,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h14",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h15",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h16",
+        "rank": 2,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h17",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h18",
+        "rank": 2,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h19",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h20",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h21",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h22",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "h23",
+        "rank": 4,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r01",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r02",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r03",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r04",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r05",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r06",
+        "rank": 2,
+        "dense_rank": 3,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r07",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r08",
+        "rank": 1,
+        "dense_rank": 4,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r09",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r10",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r11",
+        "rank": 4,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r12",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r13",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r14",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r15",
+        "rank": null,
+        "dense_rank": null,
+        "candidate": false,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r16",
+        "rank": 1,
+        "dense_rank": null,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r17",
+        "rank": 3,
+        "dense_rank": 3,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r18",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "r19",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p01",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p02",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p03",
+        "rank": 1,
+        "dense_rank": 2,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p04",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p05",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p06",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p07",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p08",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p09",
+        "rank": 2,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      },
+      {
+        "id": "p10",
+        "rank": 1,
+        "dense_rank": 1,
+        "candidate": true,
+        "evidence_seen": true,
+        "evidence_split": false
+      }
+    ]
+  }
+}

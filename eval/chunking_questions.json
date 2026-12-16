@@ -1,0 +1,320 @@
+{
+  "_about": "Phase 3: questions about the LONG documents in eval/long_docs/ (invented facts). A retrieved chunk is a hit only if it contains `evidence` (case and spacing ignored): the right PART of a long file, not only the right file. `needs_heading`: the evidence sentence does not name its subject; only the section heading does (Phase 3.2). p01-p10: kestrel_parts_log.txt, text with many part numbers and dates (many tokens per word), for Phase 3.1.",
+  "questions": [
+    {
+      "id": "h01",
+      "question": "How many crew members can Kestrel Station house at most?",
+      "answer": "14",
+      "evidence": "maximum of 14 crew members"
+    },
+    {
+      "id": "h02",
+      "question": "How long is a crew rotation on Kestrel Station?",
+      "answer": "180 days",
+      "evidence": "A crew rotation lasts 180 days"
+    },
+    {
+      "id": "h03",
+      "question": "What is the maximum occupancy of the Greenhouse Module?",
+      "answer": "3 people",
+      "evidence": "Maximum occupancy is 3 people",
+      "needs_heading": true
+    },
+    {
+      "id": "h04",
+      "question": "What is the maximum occupancy of the Medical Bay?",
+      "answer": "2 people, plus patients",
+      "evidence": "Maximum occupancy is 2 people, plus patients",
+      "needs_heading": true
+    },
+    {
+      "id": "h05",
+      "question": "How many people may be in the Workshop at the same time?",
+      "answer": "4",
+      "evidence": "Maximum occupancy is 4 people",
+      "needs_heading": true
+    },
+    {
+      "id": "h06",
+      "question": "At what pressure is the Greenhouse Module kept?",
+      "answer": "70 kilopascals",
+      "evidence": "70 kilopascals"
+    },
+    {
+      "id": "h07",
+      "question": "At what pressure is the Medical Bay kept?",
+      "answer": "101 kilopascals",
+      "evidence": "101 kilopascals"
+    },
+    {
+      "id": "h08",
+      "question": "How long does one cycle of the Main Airlock take?",
+      "answer": "11 minutes",
+      "evidence": "takes 11 minutes"
+    },
+    {
+      "id": "h09",
+      "question": "How long must a crew member breathe pure oxygen before a walk outside?",
+      "answer": "40 minutes",
+      "evidence": "breathe pure oxygen for 40 minutes"
+    },
+    {
+      "id": "h10",
+      "question": "Which part of the station loses power first when power is low?",
+      "answer": "The Workshop",
+      "evidence": "The Workshop is shed first"
+    },
+    {
+      "id": "h11",
+      "question": "How much power can the Lantern fission unit supply?",
+      "answer": "40 kilowatts",
+      "evidence": "steady 40 kilowatts"
+    },
+    {
+      "id": "h12",
+      "question": "How often are the carbon dioxide scrubber cartridges replaced?",
+      "answer": "Every 30 days",
+      "evidence": "replaced every 30 days"
+    },
+    {
+      "id": "h13",
+      "question": "At what carbon dioxide level does the alarm sound?",
+      "answer": "Above 0.5 percent",
+      "evidence": "above 0.5 percent"
+    },
+    {
+      "id": "h14",
+      "question": "How often is there a communication blackout with Earth?",
+      "answer": "About 2 hours once every 13 days",
+      "evidence": "once every 13 days"
+    },
+    {
+      "id": "h15",
+      "question": "Where is the fire muster point if the fire is in Node B?",
+      "answer": "The galley",
+      "evidence": "the muster point is the galley"
+    },
+    {
+      "id": "h16",
+      "question": "How thick are the water tanks that protect the storm shelter?",
+      "answer": "50 centimetres",
+      "evidence": "water tanks 50 centimetres thick"
+    },
+    {
+      "id": "h17",
+      "question": "How long does the lettuce variety K-7 take from seed to harvest?",
+      "answer": "31 days",
+      "evidence": "harvest in 31 days"
+    },
+    {
+      "id": "h18",
+      "question": "For how many hours a day are the greenhouse lights on?",
+      "answer": "16 hours",
+      "evidence": "16 hours and off for 8 hours"
+    },
+    {
+      "id": "h19",
+      "question": "How long can the titanium parts made by the Workshop printer be?",
+      "answer": "Up to 40 centimetres",
+      "evidence": "up to 40 centimetres long"
+    },
+    {
+      "id": "h20",
+      "question": "For how many days does the storm shelter have food and water?",
+      "answer": "4 days",
+      "evidence": "food and water for 4 days"
+    },
+    {
+      "id": "h21",
+      "question": "How much must each crew member exercise every day?",
+      "answer": "2.5 hours",
+      "evidence": "exercise for 2.5 hours"
+    },
+    {
+      "id": "h22",
+      "question": "When is a leak called a fast leak?",
+      "answer": "When the pressure falls by more than 1 kilopascal per minute",
+      "evidence": "more than 1 kilopascal per minute"
+    },
+    {
+      "id": "h23",
+      "question": "What is the name of the surgical robot on Kestrel Station?",
+      "answer": "Medi-Arm 3",
+      "evidence": "surgical robot called Medi-Arm 3"
+    },
+    {
+      "id": "r01",
+      "question": "When was Tern-4 launched?",
+      "answer": "3 March 2039",
+      "evidence": "launched on 3 March 2039"
+    },
+    {
+      "id": "r02",
+      "question": "How much xenon did Tern-4 carry?",
+      "answer": "85 kilograms",
+      "evidence": "85 kilograms of xenon"
+    },
+    {
+      "id": "r03",
+      "question": "How much did the main camera of Tern-4 weigh?",
+      "answer": "4.2 kilograms",
+      "evidence": "camera weighed 4.2 kilograms"
+    },
+    {
+      "id": "r04",
+      "question": "What is the density of the asteroid Varga?",
+      "answer": "1.9 grams per cubic centimetre",
+      "evidence": "1.9 grams per cubic centimetre"
+    },
+    {
+      "id": "r05",
+      "question": "What kind of asteroid is Varga?",
+      "answer": "A rubble pile",
+      "evidence": "Varga is a rubble pile"
+    },
+    {
+      "id": "r06",
+      "question": "What went wrong with Tern-4 on day 412?",
+      "answer": "The primary ion thruster stopped working",
+      "evidence": "the primary ion thruster stopped working"
+    },
+    {
+      "id": "r07",
+      "question": "How did the team recover from the thruster failure?",
+      "answer": "They switched to the backup thruster, thruster B",
+      "evidence": "switched to the backup thruster, called thruster B"
+    },
+    {
+      "id": "r08",
+      "question": "How wide is the moonlet Pip?",
+      "answer": "About 120 metres",
+      "evidence": "about 120 metres wide"
+    },
+    {
+      "id": "r09",
+      "question": "How long does Pip take to orbit Ilsted?",
+      "answer": "31 hours",
+      "evidence": "Pip takes 31 hours"
+    },
+    {
+      "id": "r10",
+      "question": "How fast does the asteroid 2029 QF7 rotate?",
+      "answer": "Once every 3.2 hours",
+      "evidence": "every 3.2 hours"
+    },
+    {
+      "id": "r11",
+      "question": "Where did Tern-4 find water ice?",
+      "answer": "In the shadowed crater Holm on 2029 QF7",
+      "evidence": "detected water ice inside a shadowed crater"
+    },
+    {
+      "id": "r12",
+      "question": "Who is the crater Holm named after?",
+      "answer": "The engineer who designed the spectrometer",
+      "evidence": "after the engineer who designed the spectrometer"
+    },
+    {
+      "id": "r13",
+      "question": "How much data did Tern-4 send back to Earth?",
+      "answer": "2.3 terabytes",
+      "evidence": "2.3 terabytes"
+    },
+    {
+      "id": "r14",
+      "question": "When did the Tern-4 mission end?",
+      "answer": "19 June 2044",
+      "evidence": "ended on 19 June 2044"
+    },
+    {
+      "id": "r15",
+      "question": "Who led the Tern-4 mission?",
+      "answer": "Dr. Amara Okonkwo-Reyes",
+      "evidence": "Dr. Amara Okonkwo-Reyes"
+    },
+    {
+      "id": "r16",
+      "question": "Which Tern-4 instrument did the final review call the most valuable?",
+      "answer": "The radar sounder",
+      "evidence": "the radar sounder was the most valuable instrument"
+    },
+    {
+      "id": "r17",
+      "question": "How much did the Tern-4 mission cost?",
+      "answer": "410 million",
+      "evidence": "410 million"
+    },
+    {
+      "id": "r18",
+      "question": "How much schedule did switching to thruster B cost?",
+      "answer": "6 weeks",
+      "evidence": "The switch cost 6 weeks"
+    },
+    {
+      "id": "r19",
+      "question": "Which Tern-4 instrument was the heaviest?",
+      "answer": "The radar sounder",
+      "evidence": "the heaviest instrument"
+    },
+    {
+      "id": "p01",
+      "question": "In which bin is the Medi-Arm 3 wrist servo stored?",
+      "answer": "M-05",
+      "evidence": "bin M-05"
+    },
+    {
+      "id": "p02",
+      "question": "How many scrubber fan bearings are in stock?",
+      "answer": "40",
+      "evidence": "with 40 units in stock"
+    },
+    {
+      "id": "p03",
+      "question": "What is the part number of the outer hatch seal ring?",
+      "answer": "AL-1203-F",
+      "evidence": "Part AL-1203-F"
+    },
+    {
+      "id": "p04",
+      "question": "How many laser terminal lenses are in stock?",
+      "answer": "1",
+      "evidence": "with 1 units in stock"
+    },
+    {
+      "id": "p05",
+      "question": "In which bin are the electrolysis cell membranes stored?",
+      "answer": "L-14",
+      "evidence": "bin L-14"
+    },
+    {
+      "id": "p06",
+      "question": "When were the irrigation pump impellers last counted?",
+      "answer": "2044-03-17",
+      "evidence": "count of 2044-03-17"
+    },
+    {
+      "id": "p07",
+      "question": "Which bin holds the suit glove liners?",
+      "answer": "A-08",
+      "evidence": "bin A-08"
+    },
+    {
+      "id": "p08",
+      "question": "How many storm shelter water tank valves are in stock?",
+      "answer": "7",
+      "evidence": "with 7 units in stock"
+    },
+    {
+      "id": "p09",
+      "question": "What is the model of the Corvid-2 ground modem card?",
+      "answer": "KA-band v3.1",
+      "evidence": "KA-band v3.1"
+    },
+    {
+      "id": "p10",
+      "question": "In which bin are the Node B hatch hinge bushings stored?",
+      "answer": "W-19",
+      "evidence": "bin W-19"
+    }
+  ]
+}

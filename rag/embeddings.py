@@ -108,6 +108,19 @@ def embed_texts(texts, batch_size=32):
     return vectors.astype(np.float32)
 
 
+def max_tokens():
+    """Phase 3.1: how many tokens the model reads per text (MiniLM: 256).
+    Anything after that is cut off ("truncated") and does not affect the vector."""
+    return get_model().max_seq_length
+
+
+def count_tokens(text):
+    """Phase 3.1: the number of tokens (word pieces) the model sees in `text`,
+    without the 2 special tokens it adds around every text ([CLS], [SEP]).
+    "Kestrel" -> ["kest", "##rel"] = 2 tokens; numbers and rare words cost more."""
+    return len(get_model().tokenizer.tokenize(text))
+
+
 def embed_query(text):
     """One QUESTION -> one vector of shape (DIMENSIONS,). Adds the model's
     query prefix (BGE: "Represent this sentence for searching ...")."""
