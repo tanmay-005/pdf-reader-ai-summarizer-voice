@@ -1,0 +1,590 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "routing": {
+    "summary": {
+      "questions": 30,
+      "route_correct": 30,
+      "route_and_file_correct": 30
+    },
+    "rows": [
+      {
+        "id": "d01",
+        "question": "Summarize the whole document.",
+        "route": "document",
+        "document": "",
+        "got_route": "document",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d02",
+        "question": "What is this document about?",
+        "route": "document",
+        "document": "",
+        "got_route": "document",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d03",
+        "question": "What is the document talking about?",
+        "route": "document",
+        "document": "",
+        "got_route": "document",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d04",
+        "question": "Give me the gist of the space report.",
+        "route": "document",
+        "document": "space_report.pdf",
+        "got_route": "document",
+        "got_document": "space_report.pdf",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d05",
+        "question": "What is each section of the telescopes document about?",
+        "route": "document",
+        "document": "telescopes.docx",
+        "got_route": "document",
+        "got_document": "telescopes.docx",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d06",
+        "question": "Explain the Mars rovers slides in short.",
+        "route": "document",
+        "document": "mars_rovers.pptx",
+        "got_route": "document",
+        "got_document": "mars_rovers.pptx",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d07",
+        "question": "What does the Sun web page say?",
+        "route": "document",
+        "document": "sun.html",
+        "got_route": "document",
+        "got_document": "sun.html",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d08",
+        "question": "Give me the key points of solar_system.txt as bullets.",
+        "route": "document",
+        "document": "solar_system.txt",
+        "got_route": "document",
+        "got_document": "solar_system.txt",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d09",
+        "question": "tl;dr of the ISS fact sheet",
+        "route": "document",
+        "document": "iss_factsheet.pdf",
+        "got_route": "document",
+        "got_document": "iss_factsheet.pdf",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d10",
+        "question": "Summarize space_report.pdf section by section in a table.",
+        "route": "document",
+        "document": "space_report.pdf",
+        "got_route": "document",
+        "got_document": "space_report.pdf",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d11",
+        "question": "Outline the telescopes document.",
+        "route": "document",
+        "document": "telescopes.docx",
+        "got_route": "document",
+        "got_document": "telescopes.docx",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d12",
+        "question": "What is the solar system file telling us?",
+        "route": "document",
+        "document": "solar_system.txt",
+        "got_route": "document",
+        "got_document": "solar_system.txt",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d13",
+        "question": "What's the crux of the missions file?",
+        "route": "document",
+        "document": "missions.json",
+        "got_route": "document",
+        "got_document": "missions.json",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d14",
+        "question": "Give me an overview of the space report for a beginner.",
+        "route": "document",
+        "document": "space_report.pdf",
+        "got_route": "document",
+        "got_document": "space_report.pdf",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d15",
+        "question": "What are the main takeaways from the ISS fact sheet?",
+        "route": "document",
+        "document": "iss_factsheet.pdf",
+        "got_route": "document",
+        "got_document": "iss_factsheet.pdf",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d16",
+        "question": "Summarize the attention paper.",
+        "route": "document",
+        "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "got_route": "document",
+        "got_document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d17",
+        "question": "What is the crux of the Transformer paper?",
+        "route": "document",
+        "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "got_route": "document",
+        "got_document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d18",
+        "question": "Explain in simple words what the Attention Is All You Need paper is about.",
+        "route": "document",
+        "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "got_route": "document",
+        "got_document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "d19",
+        "question": "What does each section of the attention paper cover? One line each.",
+        "route": "document",
+        "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "got_route": "document",
+        "got_document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "s01",
+        "question": "What does the space report say about Kepler?",
+        "route": "search",
+        "document": "",
+        "got_route": "search",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "s02",
+        "question": "Summarize what the attention paper says about positional encoding.",
+        "route": "search",
+        "document": "",
+        "got_route": "search",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "s03",
+        "question": "How many attention heads does the Transformer use?",
+        "route": "search",
+        "document": "",
+        "got_route": "search",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "s04",
+        "question": "Which planet is the hottest?",
+        "route": "search",
+        "document": "",
+        "got_route": "search",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "s05",
+        "question": "Why is Venus hotter than Mercury?",
+        "route": "search",
+        "document": "",
+        "got_route": "search",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "s06",
+        "question": "When was the James Webb Space Telescope launched?",
+        "route": "search",
+        "document": "",
+        "got_route": "search",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "s07",
+        "question": "What does the ISS fact sheet say about its crew?",
+        "route": "search",
+        "document": "",
+        "got_route": "search",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "s08",
+        "question": "Explain how scaled dot-product attention works.",
+        "route": "search",
+        "document": "",
+        "got_route": "search",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "s09",
+        "question": "Summarize the Perseverance rover's goals.",
+        "route": "search",
+        "document": "",
+        "got_route": "search",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "t01",
+        "question": "Which planet has the most moons?",
+        "route": "table",
+        "document": "",
+        "got_route": "table",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      },
+      {
+        "id": "t02",
+        "question": "How many probes in the catalog were launched after 2000?",
+        "route": "table",
+        "document": "",
+        "got_route": "table",
+        "got_document": "",
+        "route_ok": true,
+        "file_ok": true
+      }
+    ]
+  },
+  "answers": {
+    "summary": {
+      "answers": 18,
+      "section_coverage": 0.9933333333333333,
+      "format_ok": "12/12",
+      "cited_lines": 0.8981481481481483,
+      "bad_citations": 0,
+      "unsupported_statements": 0,
+      "answers_fully_supported": "18/18",
+      "before": [
+        "space_report.pdf: 1 chunks = 8% of the document seen, answer of 17 words",
+        "telescopes.docx: 3 chunks = 30% of the document seen, answer of 31 words",
+        "NIPS-2017-attention-is-all-you-need-Paper.pdf: 1 chunks = 0% of the document seen, answer of 10 words"
+      ]
+    },
+    "rows": [
+      {
+        "document": "kestrel_station_handbook.md",
+        "request": "sections",
+        "coverage": 1.0,
+        "format_ok": null,
+        "words": 217,
+        "bullets": 15,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "* **Kestrel Station Operations Handbook**: An introduction to the station's purpose and the requirement to follow orders over the handbook [1].\n* **1. Station Overview**: Details on the station's location, construction, crew capacity, and physical layout [2].\n* **2. Modules**: General rules regarding air supply and occupancy limits for the station's modules [3].\n* **2.1 Greenhouse Module**: Information on food production, oxygen generation, and environmental controls [4].\n* **2.2 Medical Bay**: Procedures and equipment for the station's clinic and surgical capabilities [5].\n* **2.3 Workshop**: Guidelines for equipment repair, 3D printing, and safety protocols [6].\n* **2.4 Main Airlock**: Requirements for lunar surface operations and airlock cycle procedures [7].\n* **3. Power**: Explanations of power generation, battery storage, and load-shedding priorities [8].\n* **4. Life Support**: Systems for oxygen production, carbon dioxide scrubbing, and emergency air supplies [9].\n* **5. Communications**: Methods for contacting Earth and managing communication delays or blackouts [10].\n* **6. Emergency Procedures**: Requirements for crew training and regular safety drills [11].\n* **6.1 Fire**: Protocols for identifying, containing, and extinguishing fires [12].\n* **6.2 Depressurisation**: Procedures for handling slow leaks versus fast, dangerous pressure drops [13].\n* **6.3 Solar Storm**: Instructions for seeking shelter during radiation events [14].\n* **7. Daily Schedule**: The standard daily routine, including exercise requirements and sleep cycles [15]."
+      },
+      {
+        "document": "kestrel_station_handbook.md",
+        "request": "bullets",
+        "coverage": 0.6428571428571429,
+        "format_ok": true,
+        "words": 78,
+        "bullets": 3,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "* The Kestrel Station Operations Handbook provides essential guidelines for crew members on a lunar research base, covering station infrastructure, daily routines, and emergency protocols [1][11].\n* The station features specialized modules for research, medical care, and maintenance, all supported by solar power, life support systems, and communication links to Earth [2][8][9][10].\n* Crew members must adhere to strict safety procedures, including daily exercise, power management, and specific responses to hazards like fires, leaks, or solar storms [8][12][13][14][15]."
+      },
+      {
+        "document": "kestrel_station_handbook.md",
+        "request": "short",
+        "coverage": 0.07142857142857142,
+        "format_ok": true,
+        "words": 55,
+        "bullets": 0,
+        "cited_lines": 0.3333333333333333,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "The Kestrel Station Operations Handbook provides essential guidelines for crew members living and working on a lunar research base. It covers station infrastructure, module-specific rules, life support systems, communication protocols, and emergency procedures. The document ensures crew safety and operational efficiency, requiring all personnel to be familiar with these protocols before beginning their first shift. [1][11]"
+      },
+      {
+        "document": "kestrel_vehicle_specs.md",
+        "request": "sections",
+        "coverage": 1.0,
+        "format_ok": null,
+        "words": 89,
+        "bullets": 7,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "* **Kestrel Station Vehicle Specifications**: An introduction to the document listing surface vehicles at Kestrel Station [1].\n* **Rover Ibis**: Specifications and operational procedures for the Ibis rover [2].\n* **Rover Petrel**: Specifications and operational procedures for the Petrel rover [3].\n* **Hopper Wren**: Specifications and operational procedures for the Wren hopper [4].\n* **Crawler Gannet**: Specifications and operational procedures for the Gannet crawler [5].\n* **Tug Skua**: Specifications and operational procedures for the Skua tug [6].\n* **Rover Avocet**: Specifications and operational procedures for the Avocet rover [7]."
+      },
+      {
+        "document": "kestrel_vehicle_specs.md",
+        "request": "bullets",
+        "coverage": 1.0,
+        "format_ok": true,
+        "words": 66,
+        "bullets": 3,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "* This document outlines the technical specifications and operational requirements for various surface vehicles stationed at Kestrel Station [1].\n* Each vehicle follows standardized safety and maintenance protocols, including pre-trip inspections, post-trip cleaning to mitigate lunar dust damage, and strict communication and emergency procedures [2][3][4][5][6][7].\n* Individual vehicle performance varies significantly regarding cargo capacity, battery life, climbing ability, and maximum operational distance from the station [2][3][4][5][6][7]."
+      },
+      {
+        "document": "kestrel_vehicle_specs.md",
+        "request": "short",
+        "coverage": 1.0,
+        "format_ok": true,
+        "words": 54,
+        "bullets": 0,
+        "cited_lines": 0.5,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "This document outlines the technical specifications and operational protocols for surface vehicles at Kestrel Station. It details vehicle capabilities, such as mass, cargo capacity, speed, and battery life, while establishing mandatory safety procedures for all trips, including maintenance requirements, communication rules, and emergency protocols to protect crews from harsh lunar conditions and solar storms. [1][2][3][4][5][6][7]"
+      },
+      {
+        "document": "tern4_survey_report.txt",
+        "request": "sections",
+        "coverage": 1.0,
+        "format_ok": null,
+        "words": 106,
+        "bullets": 7,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "The document has no section headings; here are the main topics in order:\n\n*   Mission overview, spacecraft specifications, and scientific payload details [1].\n*   Exploration of the first target, the asteroid Varga, and its rubble pile structure [1].\n*   Technical failure of the primary ion thruster and the successful switch to the backup [1].\n*   Discovery of the moonlet Pip orbiting the second target, the asteroid Ilsted [1].\n*   Analysis of the third target, 2029 QF7, and the detection of water ice [1].\n*   Data transmission processes and the final controlled impact on Ilsted [1].\n*   Mission leadership, final lessons learned, and total project costs [1]."
+      },
+      {
+        "document": "tern4_survey_report.txt",
+        "request": "bullets",
+        "coverage": 1.0,
+        "format_ok": true,
+        "words": 80,
+        "bullets": 3,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "* Launched in 2039, the Tern-4 mission surveyed three asteroids—Varga, Ilsted, and 2029 QF7—using an ion-propelled spacecraft equipped with four scientific instruments [1].\n* Key findings included identifying Varga as a rubble pile, discovering a moonlet named Pip orbiting Ilsted, and detecting water ice within a crater on 2029 QF7 [1].\n* The mission concluded in 2044 with a controlled impact on Ilsted, providing lessons on the importance of redundant power systems, early instrument integration, and high-capacity data transmission [1]."
+      },
+      {
+        "document": "tern4_survey_report.txt",
+        "request": "short",
+        "coverage": 1.0,
+        "format_ok": true,
+        "words": 58,
+        "bullets": 0,
+        "cited_lines": 0.3333333333333333,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "The Tern-4 mission was an asteroid survey that visited three targets—Varga, Ilsted, and 2029 QF7—between 2039 and 2044. The spacecraft gathered data on asteroid composition, discovered a moonlet named Pip, and identified water ice. The mission concluded with a controlled impact on Ilsted, providing valuable lessons for future deep space exploration regarding hardware design and data transmission [1]."
+      },
+      {
+        "document": "space_report.pdf",
+        "request": "sections",
+        "coverage": 1.0,
+        "format_ok": null,
+        "words": 78,
+        "bullets": 5,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "1 chunks = 8% of the document seen, answer of 17 words",
+        "answer": "* Space Exploration Report: This section introduces the report's focus on exoplanets and space mission rockets [1].\n* Exoplanets: This section defines exoplanets and describes the TRAPPIST-1 star system [2].\n* The Kepler Mission: This section details the NASA telescope's role in discovering thousands of exoplanets [3].\n* Rocket Comparison: This section provides context for a table comparing various rockets used for space missions [5].\n* Table 1: This section lists technical specifications for four specific rockets [4]."
+      },
+      {
+        "document": "space_report.pdf",
+        "request": "bullets",
+        "coverage": 1.0,
+        "format_ok": true,
+        "words": 87,
+        "bullets": 3,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "* The report provides an overview of exoplanet research, highlighting the discovery of thousands of planets orbiting distant stars, including the seven Earth-sized planets found in the TRAPPIST-1 system [1][2].\n* NASA's Kepler space telescope significantly advanced this field by monitoring 150,000 stars simultaneously and confirming over 2,600 exoplanets between 2009 and 2018 [3].\n* Various international agencies utilize different rockets for space missions, ranging from the historic Saturn V used for Moon landings to modern vehicles like the Falcon 9, PSLV, and Long March 5 [4][5]."
+      },
+      {
+        "document": "space_report.pdf",
+        "request": "short",
+        "coverage": 1.0,
+        "format_ok": true,
+        "words": 53,
+        "bullets": 0,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "This report covers space exploration, specifically focusing on exoplanets and launch vehicles [1]. It details the discovery of exoplanets, including the TRAPPIST-1 system and the Kepler mission's findings [2][3]. Additionally, it provides a comparison of various rockets used by space agencies, such as NASA’s Saturn V, which transported astronauts to the Moon [4][5]."
+      },
+      {
+        "document": "telescopes.docx",
+        "request": "sections",
+        "coverage": 1.0,
+        "format_ok": null,
+        "words": 75,
+        "bullets": 4,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "3 chunks = 30% of the document seen, answer of 31 words",
+        "answer": "* Space Telescopes: Explains the advantage of placing telescopes in space to avoid atmospheric blur [1].\n* Hubble Space Telescope: Details the launch, orbit, observation range, and maintenance history of the Hubble telescope [2].\n* James Webb Space Telescope: Describes the launch, observation capabilities, and unique location of the James Webb telescope [3].\n* Table 1: Provides a comparison of the mirror diameters and light observation types for the Hubble and James Webb telescopes [4]."
+      },
+      {
+        "document": "telescopes.docx",
+        "request": "bullets",
+        "coverage": 1.0,
+        "format_ok": true,
+        "words": 69,
+        "bullets": 3,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "* Space telescopes provide clear views of the universe by operating above the blurring effects of Earth's atmosphere [1].\n* The Hubble Space Telescope, launched in 1990, orbits Earth and focuses on capturing visible and ultraviolet light with a 2.4-meter mirror [2][4].\n* The James Webb Space Telescope, launched in 2021, uses a 6.5-meter mirror to observe infrared light from a location 1.5 million kilometers away from Earth [3][4]."
+      },
+      {
+        "document": "telescopes.docx",
+        "request": "short",
+        "coverage": 1.0,
+        "format_ok": true,
+        "words": 58,
+        "bullets": 0,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "This document describes space telescopes, which avoid atmospheric blur to observe the universe [1]. It details the Hubble Space Telescope, launched in 1990 to observe visible and ultraviolet light [2], and the James Webb Space Telescope, launched in 2021 to observe infrared light from distant galaxies [3]. A table compares their mirror sizes and light detection capabilities [4]."
+      },
+      {
+        "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "request": "sections",
+        "coverage": 0.96,
+        "format_ok": null,
+        "words": 393,
+        "bullets": 23,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "1 chunks = 0% of the document seen, answer of 10 words",
+        "answer": "The document \"Attention Is All You Need\" is organized into the following sections:\n\n*   **Attention Is All You Need:** Lists the authors and their affiliations [1].\n*   **Abstract:** Summarizes the Transformer architecture, its performance on machine translation tasks, and its training efficiency [2].\n*   **1 Introduction:** Discusses the limitations of recurrent neural networks and introduces the Transformer as a parallelizable, attention-based alternative [3].\n*   **2 Background:** Reviews existing sequence transduction models and defines self-attention [4].\n*   **3 Model Architecture:** Outlines the encoder-decoder structure and the use of stacked self-attention and feed-forward layers [5].\n*   **3.1 Encoder and Decoder Stacks:** Describes the composition of the encoder and decoder layers, including residual connections and layer normalization [6].\n*   **3.2 Attention:** Defines the general attention function as a mapping of queries and key-value pairs to an output [7].\n*   **3.2.1 Scaled Dot-Product Attention:** Details the specific attention mechanism used, including the scaling factor and softmax function [8].\n*   **3.2.2 Multi-Head Attention:** Explains the use of multiple parallel attention heads to attend to information from different representation subspaces [9].\n*   **3.2.3 Applications of Attention in our Model:** Describes the three ways multi-head attention is utilized within the encoder and decoder [10].\n*   **3.3 Position-wise Feed-Forward Networks:** Details the fully connected feed-forward networks applied to each position [11].\n*   **3.4 Embeddings and Softmax:** Explains the use of learned embeddings and the final linear transformation and softmax layer [12].\n*   **3.5 Positional Encoding:** Describes the method of injecting sequence order information using sine and cosine functions [13].\n*   **4 Why Self-Attention:** Compares the computational complexity, parallelization, and path lengths of self-attention against recurrent and convolutional layers [14].\n*   **5 Training:** Introduces the training regime [15].\n*   **5.1 Training Data and Batching:** Details the datasets and batching strategies used for training [16].\n*   **5.2 Hardware and Schedule:** Specifies the hardware, training steps, and time required for the base and big models [17].\n*   **5.3 Optimizer:** Describes the Adam optimizer and the learning rate schedule [18].\n*   **5.4 Regularization:** Outlines the use of residual dropout and label smoothing [19].\n*   **6.1 Machine Translation:** Reports the translation results and compares them to previous state-of-the-art models [20].\n*   **6.2 Model Variations:** Discusses experiments conducted to evaluate the impact of different architectural components [21][23].\n*   **7 Conclusion:** Summarizes the Transformer's success and potential future research directions [24].\n*   **References:** Lists the cited literature [25][26]."
+      },
+      {
+        "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "request": "bullets",
+        "coverage": 0.32,
+        "format_ok": true,
+        "words": 82,
+        "bullets": 3,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "* The Transformer is a novel sequence transduction model that replaces traditional recurrent or convolutional layers with a simple architecture based entirely on attention mechanisms [2][3][24].\n* By eschewing sequential computation, the model allows for significantly higher parallelization and faster training times, achieving state-of-the-art translation quality on WMT 2014 English-to-German and English-to-French tasks [2][3][20].\n* The architecture utilizes multi-head self-attention to draw global dependencies between input and output, while employing residual connections, layer normalization, and position-wise feed-forward networks to improve performance [5][6][9][11]."
+      },
+      {
+        "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf",
+        "request": "short",
+        "coverage": 0.12,
+        "format_ok": true,
+        "words": 59,
+        "bullets": 0,
+        "cited_lines": 1.0,
+        "bad_citations": 0,
+        "unsupported": [],
+        "before": "",
+        "answer": "The document introduces the Transformer, a novel sequence transduction model architecture that relies entirely on attention mechanisms, eliminating the need for recurrent or convolutional layers [2][3]. This design allows for significantly more parallelization and faster training times, achieving state-of-the-art translation quality on WMT 2014 English-to-German and English-to-French tasks at a fraction of the computational cost of previous models [2][24]."
+      }
+    ]
+  },
+  "long": {
+    "one call": {
+      "answers": 4,
+      "section_coverage": 0.98,
+      "format_ok": "2/2",
+      "cited_lines": 1.0,
+      "bad_citations": 0,
+      "unsupported_statements": 0,
+      "answers_fully_supported": "4/4",
+      "before": [
+        "NIPS-2017-attention-is-all-you-need-Paper.pdf: 1 chunks = 0% of the document seen, answer of 10 words"
+      ]
+    },
+    "map-reduce (limit 1500 tokens)": {
+      "answers": 4,
+      "section_coverage": 0.98,
+      "format_ok": "2/2",
+      "cited_lines": 1.0,
+      "bad_citations": 0,
+      "unsupported_statements": 0,
+      "answers_fully_supported": "4/4",
+      "before": [
+        "NIPS-2017-attention-is-all-you-need-Paper.pdf: 1 chunks = 0% of the document seen, answer of 10 words"
+      ]
+    }
+  }
+}
