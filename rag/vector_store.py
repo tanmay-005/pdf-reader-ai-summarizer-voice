@@ -238,11 +238,13 @@ def find_files(data_folder, only=None):
             if p.is_file() and p.suffix.lower() in LOADERS and (only is None or p.name in only)]
 
 
-def index_settings(chunk_size, overlap, unit="words"):
+def index_settings(chunk_size, overlap, unit="words", headings=False, paragraphs=False):
     """Everything that changes the chunks or vectors. If any of it changes, rebuild all.
-    (Phase 3.1 added the unit: an index built with word chunks is rebuilt once.)"""
+    (Phase 3.1 added the unit, Phase 3.2 headings and paragraphs: an index
+    built with other chunk settings is rebuilt once.)"""
     return {"index_version": INDEX_VERSION, "embedding_model": MODEL_NAME,
-            "chunk_unit": unit, "chunk_size": chunk_size, "overlap": overlap}
+            "chunk_unit": unit, "chunk_size": chunk_size, "overlap": overlap,
+            "chunk_headings": headings, "chunk_paragraphs": paragraphs}
 
 
 @dataclass
@@ -309,11 +311,12 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
     only: index just these file names (see find_files); others count as absent.
     """
     start = time.time()
-    default_unit, default_size, default_overlap = chunk_settings()   # Phase 3.1
-    unit = unit or default_unit
-    chunk_size = chunk_size or default_size
-    overlap = overlap if overlap is not None else default_overlap
-    settings = index_settings(chunk_size, overlap, unit)
+    options = chunk_settings()   # Phase 3.1 / 3.2; arguments given here win
+    options["unit"] = unit or options["unit"]
+    options["chunk_size"] = chunk_size or options["chunk_size"]
+    options["overlap"] = overlap if overlap is not None else options["overlap"]
+    settings = index_settings(options["chunk_size"], options["overlap"], options["unit"],
+                              options["headings"], options["paragraphs"])
     report = SyncReport()
     folder = Path(db_folder) / index_folder_name(backend_name(backend))
     store = open_store(backend_name(backend), folder)
@@ -344,7 +347,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
     files = {p: known[p] for p in unchanged}
     for path in report.new + report.changed:
         try:
-            chunks = chunk_documents(load_file(path), chunk_size, overlap, unit)
+            chunks = chunk_documents(load_file(path), **options)
             store.add_documents(chunks)
         except Exception as e:
             report.errors[path] = f"{type(e).__name__}: {e}"

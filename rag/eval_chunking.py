@@ -19,6 +19,10 @@ For every chunking setting it builds a small index in memory and measures:
                    the embedding never saw
   hit@4 / MRR      after dense search (top 20) and reranking (best 4), as in the app
   dense hit@4      without the reranker
+  head@1           Phase 3.2: questions whose evidence does not name its subject
+                   (only the heading does), found at rank 1
+  paper / p.MRR    hit@4 and MRR on the 18 questions about the research paper
+                   "Attention Is All You Need" (only if the PDF is in data/)
 
     python -m rag.eval_chunking
     python -m rag.eval_chunking --save NAME      # eval/results/NAME.json
@@ -34,19 +38,31 @@ import numpy as np
 from rag.chunking import chunk_documents, count_tokens
 from rag.embeddings import embed_query, embed_texts, max_tokens
 from rag.evaluation import load_eval_documents
-from rag.loaders import load_file
+from rag.loaders import load_file, load_markdown
 from rag.reranker import rerank
 from rag.retriever import SearchResult
 
 QUESTIONS = "eval/chunking_questions.json"
+PAPER_QUESTIONS = "eval/chunking_questions_paper.json"   # used only if the paper is in data/
 LONG_DOCS = "eval/long_docs"
 CANDIDATES, TOP_K = 20, 4
 
-# (name, chunk options). The first one is what the app used before Phase 3.
+# (name, chunk options, split Markdown at headings?). Each Phase 3.2 line adds ONE change.
+T = dict(unit="tokens", chunk_size=230, overlap=46)
 SETTINGS = [
-    ("words 200/40 (before)", dict(unit="words", chunk_size=200, overlap=40)),
-    ("tokens 230/46", dict(unit="tokens", chunk_size=230, overlap=46)),   # same size as words 200 on prose
-    ("tokens 254/50", dict(unit="tokens", chunk_size=254, overlap=50)),   # the most the model reads
+    ("words 200/40 (before)", dict(unit="words", chunk_size=200, overlap=40), False),
+    ("tokens 230/46 (3.1)", T, False),                                     # same size as words 200 on prose
+    ("tokens 254/50", dict(unit="tokens", chunk_size=254, overlap=50), False),   # the most the model reads
+    ("3.2 + split .md", T, True),                                          # one Document per Markdown section
+    ("3.2 + heading path", {**T, "headings": True}, True),                 # the path starts every chunk
+    ("3.2 + paragraphs", {**T, "headings": True, "paragraphs": True}, True),
+    ("3.2 paragraphs only", {**T, "paragraphs": True}, False),
+    # Small chunks: now a section is longer than one chunk, so later chunks
+    # lose their heading. This is where the heading path should matter.
+    ("small 100/20", S := dict(unit="tokens", chunk_size=100, overlap=20), False),
+    ("small + split .md", S, True),
+    ("small + heading path", {**S, "headings": True}, True),
+    ("small + paragraphs", {**S, "headings": True, "paragraphs": True}, True),
 ]
 
 
@@ -54,9 +70,17 @@ def normal(text):
     return " ".join(text.lower().split())
 
 
-def load_documents():
+def paper_file():
+    """The research paper (not in the repository): its path if it is in data/, else None."""
+    path = Path(json.loads(Path(PAPER_QUESTIONS).read_text(encoding="utf-8"))["document"])
+    return path if path.exists() else None
+
+
+def load_documents(split_md=True):
     files = sorted(Path(LONG_DOCS).iterdir()) + [Path("data") / f for f in sorted(load_eval_documents())]
-    return [d for f in files for d in load_file(str(f))]
+    files += [paper_file()] if paper_file() else []
+    return [d for f in files
+            for d in (load_markdown(str(f), split_md) if f.suffix == ".md" else load_file(str(f)))]
 
 
 def evaluate(documents, questions, options):
@@ -84,11 +108,14 @@ def evaluate(documents, questions, options):
                 if evidence in normal(r.text):
                     return n
             return None
-        rows.append({"id": q["id"], "rank": rank(reranked), "dense_rank": rank(dense[:TOP_K]),
+        rows.append({"id": q["id"], "needs_heading": q.get("needs_heading", False), "rank": rank(reranked), "dense_rank": rank(dense[:TOP_K]),
                      "candidate": rank(dense) is not None, "evidence_seen": seen,
                      "evidence_split": not holders})
     n = len(rows)
+    paper = [r for r in rows if r["id"].startswith("pa")]
     return {
+        "paper_hit": sum(r["rank"] is not None for r in paper) / len(paper) if paper else None,
+        "paper_mrr": sum(1 / r["rank"] for r in paper if r["rank"]) / len(paper) if paper else None,
         "chunks": len(chunks),
         "median_tokens": int(np.median(sizes)), "max_tokens": max(sizes),
         "over_limit": sum(s > limit for s in sizes),
@@ -99,6 +126,8 @@ def evaluate(documents, questions, options):
         "dense_hit": sum(r["dense_rank"] is not None for r in rows) / n,
         "in_top20": sum(r["candidate"] for r in rows) / n,
         "misses": [r["id"] for r in rows if r["rank"] is None],
+        "needs_heading_rank1": f"{sum(r['rank'] == 1 for r in rows if r['needs_heading'])}"
+                               f"/{sum(r['needs_heading'] for r in rows)}",
         "questions": rows,
     }
 
@@ -108,18 +137,22 @@ def main():
     parser.add_argument("--save", help="save to eval/results/NAME.json")
     args = parser.parse_args()
 
-    documents = load_documents()
     questions = json.loads(Path(QUESTIONS).read_text(encoding="utf-8"))["questions"]
-    print(f"{len(documents)} documents, {len(questions)} questions; the model reads {max_tokens()} tokens\n")
+    if paper_file():
+        questions += json.loads(Path(PAPER_QUESTIONS).read_text(encoding="utf-8"))["questions"]
+    else:
+        print(f"(the research paper is not in data/, so its questions are skipped; see {PAPER_QUESTIONS})")
+    print(f"{len(questions)} questions; the model reads {max_tokens()} tokens\n")
     print(f"{'setting':24} {'chunks':>6} {'median/max tok':>14} {'over':>5} {'cut':>4} {'split':>5} "
-          f"{'hit@4':>6} {'MRR':>5} {'dense':>6} {'top20':>6}  misses")
+          f"{'hit@4':>6} {'MRR':>5} {'dense':>6} {'top20':>6} {'head@1':>6} {'paper':>6} {'p.MRR':>5}  misses")
     results = {}
-    for name, options in SETTINGS:
-        r = evaluate(documents, questions, options)
-        results[name] = {"options": options, **r}
+    for name, options, split_md in SETTINGS:
+        r = evaluate(load_documents(split_md), questions, options)
+        results[name] = {"options": options, "split_md": split_md, **r}
         print(f"{name:24} {r['chunks']:6} {r['median_tokens']:>6}/{r['max_tokens']:<7} {r['over_limit']:5} "
               f"{r['evidence_cut']:4} {r['evidence_split']:5} {r['hit']:6.0%} {r['mrr']:5.2f} "
-              f"{r['dense_hit']:6.0%} {r['in_top20']:6.0%}  {' '.join(r['misses'])}")
+              f"{r['dense_hit']:6.0%} {r['in_top20']:6.0%} {r['needs_heading_rank1']:>6} "
+              f"{(r['paper_hit'] or 0):6.0%} {(r['paper_mrr'] or 0):5.2f}  {' '.join(r['misses'])}")
     if args.save:
         path = Path("eval/results") / f"{args.save}.json"
         path.write_text(json.dumps(results, indent=2), encoding="utf-8")

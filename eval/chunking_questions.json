@@ -1,5 +1,5 @@
 {
-  "_about": "Phase 3: questions about the LONG documents in eval/long_docs/ (invented facts). A retrieved chunk is a hit only if it contains `evidence` (case and spacing ignored): the right PART of a long file, not only the right file. `needs_heading`: the evidence sentence does not name its subject; only the section heading does (Phase 3.2). p01-p10: kestrel_parts_log.txt, text with many part numbers and dates (many tokens per word), for Phase 3.1.",
+  "_about": "Phase 3: questions about the LONG documents in eval/long_docs/ (invented facts). A retrieved chunk is a hit only if it contains `evidence` (case and spacing ignored): the right PART of a long file, not only the right file. `needs_heading`: the evidence sentence does not name its subject; only the section heading does (Phase 3.2). p01-p10: kestrel_parts_log.txt, text with many part numbers and dates (many tokens per word), for Phase 3.1. v01-v12: kestrel_vehicle_specs.md, sections with the same layout; only the heading names the vehicle, and the asked facts are at the end of each section (Phase 3.2).",
   "questions": [
     {
       "id": "h01",
@@ -315,6 +315,90 @@
       "question": "In which bin are the Node B hatch hinge bushings stored?",
       "answer": "W-19",
       "evidence": "bin W-19"
+    },
+    {
+      "id": "v01",
+      "question": "What is the steepest slope the Rover Ibis can climb?",
+      "answer": "18 degrees",
+      "evidence": "can climb is 18 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v02",
+      "question": "What is the service interval of the Rover Ibis?",
+      "answer": "300 driving hours",
+      "evidence": "service interval is 300 driving hours",
+      "needs_heading": true
+    },
+    {
+      "id": "v03",
+      "question": "What is the steepest slope the Rover Petrel can climb?",
+      "answer": "15 degrees",
+      "evidence": "can climb is 15 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v04",
+      "question": "What is the service interval of the Rover Petrel?",
+      "answer": "350 driving hours",
+      "evidence": "service interval is 350 driving hours",
+      "needs_heading": true
+    },
+    {
+      "id": "v05",
+      "question": "What is the steepest slope the Hopper Wren can climb?",
+      "answer": "32 degrees",
+      "evidence": "can climb is 32 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v06",
+      "question": "What is the service interval of the Hopper Wren?",
+      "answer": "150 driving hours",
+      "evidence": "service interval is 150 driving hours",
+      "needs_heading": true
+    },
+    {
+      "id": "v07",
+      "question": "What is the steepest slope the Crawler Gannet can climb?",
+      "answer": "24 degrees",
+      "evidence": "can climb is 24 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v08",
+      "question": "What is the service interval of the Crawler Gannet?",
+      "answer": "500 driving hours",
+      "evidence": "service interval is 500 driving hours",
+      "needs_heading": true
+    },
+    {
+      "id": "v09",
+      "question": "What is the steepest slope the Tug Skua can climb?",
+      "answer": "12 degrees",
+      "evidence": "can climb is 12 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v10",
+      "question": "What is the service interval of the Tug Skua?",
+      "answer": "450 driving hours",
+      "evidence": "service interval is 450 driving hours",
+      "needs_heading": true
+    },
+    {
+      "id": "v11",
+      "question": "What is the steepest slope the Rover Avocet can climb?",
+      "answer": "21 degrees",
+      "evidence": "can climb is 21 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v12",
+      "question": "What is the service interval of the Rover Avocet?",
+      "answer": "325 driving hours",
+      "evidence": "service interval is 325 driving hours",
+      "needs_heading": true
     }
   ]
 }

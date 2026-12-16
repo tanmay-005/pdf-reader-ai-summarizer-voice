@@ -1,0 +1,114 @@
+{
+  "_about": "Phase 3.2: questions about the 'Attention Is All You Need' paper (NIPS 2017). The paper itself is NOT in the repository: eval_chunking uses it only if it is in data/ (file name below). Evidence phrases are copied from the EXTRACTED text, so they contain extraction artefacts such as 'warmup _ steps'.",
+  "document": "data/NIPS-2017-attention-is-all-you-need-Paper.pdf",
+  "questions": [
+    {
+      "id": "pa01",
+      "question": "What BLEU score does the Transformer reach on the WMT 2014 English-to-German task?",
+      "answer": "28.4 BLEU",
+      "evidence": "achieves 28.4 BLEU on the WMT 2014 English-to-German"
+    },
+    {
+      "id": "pa02",
+      "question": "How long did the Transformer train to reach its English-to-French result, and on how many GPUs?",
+      "answer": "3.5 days on eight GPUs",
+      "evidence": "41.0 after training for 3.5 days on eight GPUs"
+    },
+    {
+      "id": "pa03",
+      "question": "How many identical layers does the Transformer encoder have?",
+      "answer": "6 (N = 6)",
+      "evidence": "The encoder is composed of a stack of N = 6 identical layers"
+    },
+    {
+      "id": "pa04",
+      "question": "How many attention heads does the Transformer use?",
+      "answer": "8 (h = 8)",
+      "evidence": "we employ h = 8 parallel attention layers"
+    },
+    {
+      "id": "pa05",
+      "question": "What is the inner-layer dimensionality of the feed-forward networks?",
+      "answer": "2048",
+      "evidence": "the inner-layer has dimensionality"
+    },
+    {
+      "id": "pa06",
+      "question": "How many warmup steps were used for the learning rate?",
+      "answer": "4000",
+      "evidence": "warmup _ steps = 4000"
+    },
+    {
+      "id": "pa07",
+      "question": "What value of label smoothing was used during training?",
+      "answer": "0.1",
+      "evidence": "employed label smoothing of value"
+    },
+    {
+      "id": "pa08",
+      "question": "How many sentence pairs are in the WMT 2014 English-German dataset?",
+      "answer": "About 4.5 million",
+      "evidence": "about 4.5 million sentence pairs"
+    },
+    {
+      "id": "pa09",
+      "question": "How large is the shared byte-pair vocabulary for English-German?",
+      "answer": "About 37000 tokens",
+      "evidence": "vocabulary of about 37000 tokens"
+    },
+    {
+      "id": "pa10",
+      "question": "How long did one training step take for the base models?",
+      "answer": "About 0.4 seconds",
+      "evidence": "each training step took about 0.4 seconds"
+    },
+    {
+      "id": "pa11",
+      "question": "For how many steps were the big models trained?",
+      "answer": "300,000 steps (3.5 days)",
+      "evidence": "The big models were trained for 300,000 steps"
+    },
+    {
+      "id": "pa12",
+      "question": "On what hardware were the models trained?",
+      "answer": "One machine with 8 NVIDIA P100 GPUs",
+      "evidence": "one machine with 8 NVIDIA P100 GPUs"
+    },
+    {
+      "id": "pa13",
+      "question": "What beam size was used for beam search?",
+      "answer": "4",
+      "evidence": "beam search with a beam size of 4"
+    },
+    {
+      "id": "pa14",
+      "question": "How many checkpoints were averaged for the base models?",
+      "answer": "The last 5",
+      "evidence": "averaging the last 5 checkpoints"
+    },
+    {
+      "id": "pa15",
+      "question": "How did learned positional embeddings compare with the sinusoidal version?",
+      "answer": "Nearly identical results",
+      "evidence": "found that the two versions produced nearly identical results"
+    },
+    {
+      "id": "pa16",
+      "question": "Why did the authors choose the sinusoidal positional encoding?",
+      "answer": "It may let the model extrapolate to longer sequences",
+      "evidence": "it may allow the model to extrapolate"
+    },
+    {
+      "id": "pa17",
+      "question": "To which other kinds of input do the authors plan to apply attention?",
+      "answer": "Images, audio and video",
+      "evidence": "such as images, audio and video"
+    },
+    {
+      "id": "pa18",
+      "question": "How large is the WMT 2014 English-French dataset?",
+      "answer": "36M sentences",
+      "evidence": "consisting of 36M sentences"
+    }
+  ]
+}

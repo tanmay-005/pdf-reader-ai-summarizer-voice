@@ -20,6 +20,7 @@ A Document has two parts:
 
 import csv
 import json
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -53,6 +54,18 @@ class Document:
 # The functions below rebuild that structure from the word positions.
 
 HEADING_SIZE_RATIO = 1.2   # a line this much bigger than body text is a heading
+SIZE_TOLERANCE = 0.99      # Phase 3.2: 11.955 pt counts as 12 (= 1.2 x 10 pt body text)
+BOLD_FONT = re.compile(r"bold|medi|semi|black|heavy|demi", re.IGNORECASE)
+SECTION_NUMBER = re.compile(r"^\d+(\.\d+)*\.?$")    # "3", "3.2", "3.2.1", "4."
+
+
+def is_bold_numbered(line):
+    """Phase 3.2: a short, fully bold line that starts with a section number
+    ("3.2.1 Scaled Dot-Product Attention") is a heading, even at body size.
+    Papers often use bold, not bigger letters, for sub-headings."""
+    if len(line) < 2 or len(line) > 12 or not SECTION_NUMBER.match(line[0]["text"]):
+        return False
+    return all(BOLD_FONT.search(w.get("fontname", "")) for w in line)
 LINE_TOLERANCE = 3         # words whose tops differ by <= 3pt are on the same line
 GUTTER_HALF_WIDTH = 6      # a column gap must be >= 12pt wide (a word space is ~3pt)
 
@@ -186,7 +199,8 @@ def words_to_docs(words, page_width, body_size, section, metadata,
     for line in lines:
         text = " ".join(w["text"] for w in line)
         size = max(w[size_key] for w in line)
-        if body_size and size >= body_size * heading_ratio and len(line) <= 12:
+        big = body_size and size >= body_size * heading_ratio * SIZE_TOLERANCE and len(line) <= 12
+        if big or is_bold_numbered(line):
             close_section()
             section = text
         else:
@@ -218,6 +232,25 @@ def ocr_words_to_docs(words, page_width, section, metadata):
 def ocr_metadata(confidence):
     """Mark OCR'd Documents, so we always know the text may contain recognition mistakes."""
     return {"ocr": True, "ocr_confidence": round(confidence, 2)}
+
+
+def looks_glued(words):
+    """Phase 3.2 fix: True if many 'words' are really several words joined
+    together ("Recurrentmodelstypicallyfactor..."). pdfplumber joins letters
+    that are closer than x_tolerance (3 points); some fonts set the spaces
+    between words narrower than that."""
+    letters = sum(len(w["text"]) for w in words)
+    glued = sum(len(w["text"]) for w in words if len(w["text"]) > 25)
+    return letters > 0 and glued / letters > 0.15
+
+
+def extract_page_words(page):
+    """Words with their font size. If the normal rule joins words, read the
+    page again with a smaller gap (1 point). Other PDFs are not changed."""
+    words = page.extract_words(extra_attrs=["size", "fontname"])
+    if looks_glued(words):
+        words = page.extract_words(extra_attrs=["size", "fontname"], x_tolerance=1)
+    return words
 
 
 def load_pdf(path):
@@ -279,7 +312,7 @@ def load_pdf(path):
             carried_header = header if reaches_bottom else None
 
             # 2-3. Words -> lines in reading order -> sections at headings.
-            words = text_page.extract_words(extra_attrs=["size"])
+            words = extract_page_words(text_page)   # Phase 3.2: repairs joined words
             page_docs, section = words_to_docs(words, page.width, body_size, section, base)
             docs.extend(page_docs)
     return docs
@@ -307,9 +340,57 @@ def load_image(path):
 
 
 def load_text(path):
-    """Plain .txt / .md files: the whole file becomes one Document."""
+    """Plain .txt files: the whole file becomes one Document."""
     text = Path(path).read_text(encoding="utf-8")
     return [Document(text=text, metadata={"source": str(path), "type": "text"})]
+
+
+MD_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+
+
+def load_markdown(path, split_headings=True):
+    """
+    Phase 3.2: Markdown files are split at their HEADINGS, like Word files:
+    one Document per section, with its own heading as the first line.
+
+        # Handbook            ->  heading_path "Handbook"
+        ## 2. Modules         ->  heading_path "Handbook > 2. Modules"
+        ### 2.1 Greenhouse    ->  heading_path "Handbook > 2. Modules > 2.1 Greenhouse"
+
+    metadata "section" is the section's own heading (for citations);
+    "heading_path" is the whole path (the chunker puts it in every chunk).
+    Lines inside ``` code blocks are never headings.
+    split_headings=False: the whole file is one Document (as before Phase 3.2).
+    """
+    text = Path(path).read_text(encoding="utf-8")
+    if not split_headings:
+        return [Document(text=text, metadata={"source": str(path), "type": "text"})]
+    docs, path_parts, lines = [], [], []      # path_parts: [(level, heading), ...]
+    in_code = False
+
+    def close_section():
+        body = "\n".join(lines).strip()
+        heading = path_parts[-1][1] if path_parts else None
+        if body and body != heading:          # skip a section that is only its heading
+            metadata = {"source": str(path), "type": "text"}
+            if heading:
+                metadata["section"] = heading
+                metadata["heading_path"] = " > ".join(h for _, h in path_parts)
+            docs.append(Document(text=body, metadata=metadata))
+
+    for line in text.splitlines():
+        if line.strip().startswith("```"):
+            in_code = not in_code
+        match = None if in_code else MD_HEADING.match(line)
+        if match:
+            close_section()
+            level, heading = len(match.group(1)), match.group(2).strip()
+            path_parts = [(l, h) for l, h in path_parts if l < level] + [(level, heading)]
+            lines = [heading]                 # the heading stays the first line, as in load_docx
+        else:
+            lines.append(line)
+    close_section()
+    return docs
 
 
 # ---------------------------------------------------------------------------
@@ -513,7 +594,7 @@ def load_html(path):
 LOADERS = {
     ".pdf": load_pdf,
     ".txt": load_text,
-    ".md": load_text,
+    ".md": load_markdown,
     ".csv": load_csv,
     ".json": load_json,
     ".docx": load_docx,

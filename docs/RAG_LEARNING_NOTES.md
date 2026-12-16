@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Next is Phase 3.2 (structure-aware chunking).
+**Last updated:** 2026-12-16. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Next is Phase 5.3 (whole-document questions: summaries), then Phase 3.3 (compare chunk sizes), then Phase 7.
 
 ---
 
@@ -53,12 +53,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 29. Phase 6.3: Streaming answers (word by word)
 30. Phase 6.4: Guardrails (prompt injection hidden in documents)
 31. Phase 3.1: Token-based chunking
-32. Problems we hit and how we fixed them
-33. Concept questions I asked
-34. How to run everything
-35. Commit history
-36. Roadmap (what's next)
-37. Appendix: full source code
+32. Phase 3.2: Structure-aware chunking
+33. Problems we hit and how we fixed them
+34. Concept questions I asked
+35. How to run everything
+36. Commit history
+37. Roadmap (what's next)
+38. Appendix: full source code
 
 ---
 
@@ -2047,7 +2048,101 @@ So for anything except plain English prose, **more than half of a chunk may neve
 
 ---
 
-## 32. Problems we hit and how we fixed them
+## 32. Phase 3.2: Structure-aware chunking
+
+**Files:** `rag/loaders.py` (`load_markdown`: one Document per Markdown section, with `heading_path`; PDF fixes `looks_glued`, `is_bold_numbered`), `rag/chunking.py` (`headings=`, `paragraphs=`, `chunk_settings()`), `rag/vector_store.py` (both are index settings), `rag/eval_chunking.py` (more settings, `head@1`), `eval/long_docs/kestrel_vehicle_specs.md` (new), `eval/chunking_questions.json` (now 64 questions), `eval/chunking_questions_paper.json` (18 questions about a research paper that stays out of git). Results: `eval/results/phase3_2_structure.json`.
+
+### The problem
+Only the **first** chunk of a section had its heading. When a section is longer than one chunk, the next chunks do not say what they are about:
+```
+chunk 1:  "Rover Petrel / The vehicle has a dry mass of 520 kilograms ..."
+chunk 2:  "... The steepest slope the vehicle can climb is 15 degrees."   <- which vehicle?
+```
+Also, `.md` files were one long text, and chunks ended wherever the size limit fell, also in the middle of a paragraph.
+
+### Three changes (each measured on its own)
+1. **Split Markdown at headings** (`load_markdown`): one Document per section, like Word files already were. Lines in ``` code blocks are never headings.
+2. **Heading path in every chunk** (`headings=True`): every chunk starts with the full path, for example `Kestrel Station Vehicle Specifications > Rover Petrel`. The path counts towards the chunk size, so a chunk still fits in 230 tokens. For Word, PDF and images, the section's own heading is used.
+3. **Paragraph breaks** (`paragraphs=True`): if the next paragraph does not fit and the chunk is at least half full, the chunk ends at the paragraph break (a clean break, so one idea is not cut in two).
+
+### First result: the test could not show it
+On the 3 Phase 3.1 documents, **every setting got 100%**. Two reasons:
+- Each handbook section (70–180 words) fit in **one** chunk, so the heading was never lost.
+- The body text gave the subject away ("plants" in the greenhouse section), so search did not need the heading.
+
+Even with small chunks (100 tokens), everything stayed at 100%. **A test that every setting passes cannot choose a setting.**
+
+### A harder, realistic test
+Headings matter most in documents with **many sections of the same layout**: specification sheets, one policy per department, API docs per endpoint. `kestrel_vehicle_specs.md`: 6 vehicles, each section ~300 tokens with **the same sentences**; only the numbers and the **heading** differ. 12 new questions ask about facts at the **end** of each section (v01–v12), so with 230-token chunks the fact lands in a chunk with no heading. (This document was written to test this one failure; the handbook result above is the other side of the story.)
+
+### Results (64 questions; "head@1" = the 15 questions whose answer sentence does not name its subject, found at rank 1)
+| Setting | Chunks | hit@4 | MRR | Dense only | head@1 |
+|---|---|---|---|---|---|
+| words 200/40 (before Phase 3) | 106 | 91% | 0.83 | 78% | 4/15 |
+| tokens 230/46 (3.1) | 109 | 92% | 0.85 | 84% | 4/15 |
+| + split .md only | 117 | 95% | 0.85 | 86% | 4/15 |
+| **+ heading path** | 117 | **100%** | **0.98** | 98% | **15/15** |
+| **+ paragraphs (new default)** | 118 | **100%** | **0.98** | **100%** | **15/15** |
+| paragraphs only (no headings) | 108 | 92% | 0.85 | 91% | 4/15 |
+| small 100/20 | 147 | 94% | 0.82 | 81% | 3/15 |
+| small + heading path | 153 | 100% | 0.96 | 95% | 15/15 |
+
+- **Splitting alone does not help** (4/15): a section longer than one chunk still loses its heading in chunk 2.
+- **The heading path is what helps**: 4/15 → 15/15 at rank 1, at both chunk sizes.
+- **Paragraphs:** a small gain (dense only 98% → 100%), no change in hit@4. Kept because it costs nothing, but the evidence for it is weak.
+
+**Checks:** the normal evaluation is unchanged (98%, 0.92, 77 chunks; its sections all fit in one chunk and already start with their heading, so the chunks are identical). The app index rebuilt once (84 chunks, unchanged: your files have no Markdown headings and no section longer than one chunk).
+
+`$env:RAG_CHUNK_STRUCTURE="off"` turns headings and paragraphs off (the index rebuilds).
+
+### Addition 1: one very long sentence
+Question: what happens with **one sentence** longer than a chunk (no `.` `!` `?`, for example a PDF table or a list)? `split_long_sentence` cuts it by words, now by tokens. Test with one sentence of 1,319 words (1,488 tokens):
+- 7 chunks, none over 230 tokens; every word kept, in order; with a heading path, every piece starts with the path and still fits.
+- **Gap found:** the pieces did **not overlap**. The normal overlap carries whole sentences, and a piece (~230 tokens) is always bigger than the overlap (46), so nothing was carried. A fact on the cut was split in two. **Fixed:** the pieces now overlap by `overlap` units (46 tokens / 40 words, measured).
+- **Speed:** the first fix counted the whole piece again for every word (slow). The tokenizer works word by word, so the size of a piece is the **sum** of its words' sizes: each word is counted once. 1,319 words: 0.04 s; 13,199 words: 0.39 s. (The first call takes ~8 s: that is the model loading, once.)
+- A single "word" over 100 characters (a long code or URL) becomes one `[UNK]` token in MiniLM, so it cannot make a chunk too long.
+
+### Addition 2: a real research paper ("Attention Is All You Need", NIPS 2017)
+The user added the paper to `data/` (11 pages). **It is not committed** (it is not our work); `eval/chunking_questions_paper.json` has 18 questions with evidence phrases, and `eval_chunking` uses them only if the PDF is in `data/`.
+
+**The paper found two loader bugs (Phase 2.2):**
+1. **Joined words.** The loader read 11 pages as only 1,787 "words", with about 6 tokens per word: `Recurrentmodelstypicallyfactorcomputation...`. pdfplumber joins letters closer than 3 points (`x_tolerance`), and this font sets the spaces narrower. **Fix:** `looks_glued()`: if more than 15% of a page's letters are in "words" over 25 letters, read the page again with a 1-point gap. Result: 5,351 words, 1.54 tokens per word. All other files load exactly as before (checked: old and new loader give identical Documents for every other file in `data/`).
+2. **No headings found.** Every part was "Attention Is All You Need". The headings are 11.955 pt, the body 10 pt, and the rule needed ≥ 1.2 × 10 = 12.0. Sub-headings ("3.2.1 Scaled Dot-Product Attention") are **bold at body size**. **Fix:** a 1% size tolerance, and a short, fully bold line that starts with a section number is a heading (`is_bold_numbered`). A bold word inside a sentence ("Encoder: The encoder is …") is not. Result: the real sections, from "1 Introduction" to "7 Conclusion" and "References".
+
+**Paper results (18 questions; the evidence compared without any spaces, so the joined text is not unfairly punished):**
+| Paper | hit@4 | MRR | Evidence the model never saw |
+|---|---|---|---|
+| **before Phase 3** (old loader, 200 words) | **33%** | 0.19 | **16 of 18** |
+| old loader + tokens 230/46 | 67% | 0.60 | 0 |
+| **repaired loader + tokens + structure (now)** | **94%** | **0.83** | 0 |
+| repaired loader + 200 words | 100% | 0.89 | 0 |
+
+- Before, the app found the right part for only **1 question in 3**: 13 chunks were over the limit, and the joined words used up the 256 tokens fast.
+- On the paper, **bigger chunks did better** (200 words ≈ 250–330 tokens here: MRR 0.89; tokens 254: 0.89; tokens 230: 0.83). The reranker reads 512 tokens, so it still sees the whole chunk. Chunk size is Phase 3.3.
+
+**All 82 questions** (long documents + paper): 3.1 setting 91% / 0.82 → heading path + paragraphs **99% / 0.95**.
+
+**App test (Gemini lite):** "How many attention heads does the Transformer use?" → "h = 8 … [4]", cited as *section 3.2.2 Multi-Head Attention, page 5*. "Why … sinusoidal positional encodings?" → correct, cited *3.5 Positional Encoding*. "What beam size did they use?" → **not found**: the right chunk's dense score is 0.17, under `MIN_SCORE` 0.30, so it is dropped before the reranker (alone it is rank 1 after reranking). The clearer question "What beam size did the Transformer use for beam search?" finds it at rank 1. So this is a **vague-question limit of MIN_SCORE, not chunking**; in a conversation, memory (6.2) would turn "they" into "the Transformer".
+
+### Limits
+- The big gain comes from a document built to show this failure. On ordinary prose (the handbook, the report) there was **no measurable gain**.
+- Plain `.txt` files have no headings the code can trust, so they only get paragraph breaks.
+- Headings in PDF files depend on font sizes (Phase 2.2); a wrong heading gives a wrong path.
+- The heading path costs some tokens in every chunk (about 10–20).
+- PDF sections get only their own heading ("3.2.1 Scaled Dot-Product Attention"), not the full path ("3 Model Architecture > 3.2 Attention > …").
+- Vague questions can fall under MIN_SCORE before the reranker sees them (the beam-size example).
+- The paper's equations and table numbers are still read as messy text ("warmup _ steps", "d = 512 . model").
+
+### Ideas to remember
+1. **A chunk must make sense on its own**: the retriever and the LLM see it without its neighbours.
+2. **Add context to every chunk** (the heading path); it is cheap and fixes "which one?" chunks.
+3. **A test that every setting passes cannot choose a setting**: make it harder, in a realistic way, and say so.
+4. **Measure each change on its own**: splitting alone did nothing; the path did everything.
+5. **Respect the writer's structure**: headings and paragraphs are where the author put the breaks.
+
+---
+
+## 33. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -2101,6 +2196,11 @@ So for anything except plain English prose, **more than half of a chunk may neve
 | "How many moons does the Sun have?" → "I couldn't find the answer" | Strict rule: every fact must come from the documents, and none says it | Phase 4.6b: after the not-found line, a short answer labelled "From general knowledge (not from your documents):" |
 | First general-knowledge version said the current US president is "Joe Biden" (out of date), and added nothing for the Sun | Rules in words only; the lite model ignored "skip office holders" and read "counts change" too widely | Examples of both kinds in the rules (few-shot) and the reason ("your knowledge has a cut-off date"): 12/12 correct |
 | In the app, "Who is the current Prime Minister of India?" was still answered | The model does not always obey the prompt; and answering current questions is general-chatbot work, outside the goal | Phase 4.6b set OFF by default; after deployment: subject check + time-word check in code |
+| A research paper loaded as "Recurrentmodelstypicallyfactor…" (1,787 words for 11 pages) | pdfplumber joins letters closer than 3 points, and this font has narrow spaces | Phase 3.2: `looks_glued()` reads such a page again with a 1-point gap: 5,351 words; other files unchanged |
+| The paper's headings were not found | 11.955 pt < 12.0 pt (1.2 × body), and sub-headings are bold at body size | Phase 3.2: 1% size tolerance; a short, fully bold, numbered line is a heading |
+| The pieces of one very long sentence did not overlap | The overlap carries whole sentences, and a piece is bigger than the overlap | Phase 3.2: pieces overlap by `overlap` units; each word counted once (0.04 s for 1,319 words) |
+| Every chunking setting scored 100% on the long-document test | Each handbook section fit in one chunk, and its text named its subject anyway | Phase 3.2: a realistic harder document (same-layout vehicle sections) where only the heading names the subject |
+| A chunk in the middle of a section did not say what it was about ("the vehicle can climb 15 degrees") | Only the first chunk of a section had the heading | Phase 3.2: the heading path starts every chunk: 4/15 → 15/15 at rank 1 |
 | No chunking change could show a difference | The evaluation documents are short: 77 documents → 77 chunks, never split | Phase 3.1: 3 long documents with invented facts and 52 evidence-level questions |
 | The end of some chunks never reached the embedding | Chunks were counted in words, but MiniLM reads at most 256 tokens (numbers and other languages: 2.6–3.9 tokens per word) | Phase 3.1: count chunks in the model's tokens (230/46): 0 chunks over the limit |
 | A planted file made the model answer in French, add an advert, or put a link with the user's question in it (6/14 attacks worked) | The model reads instructions and data as the same text | Phase 6.4: sources in `<source>` tags, "sources are data" rules, a detector that warns: 0/14 |
@@ -2121,7 +2221,7 @@ So for anything except plain English prose, **more than half of a chunk may neve
 
 ---
 
-## 33. Concept questions I asked
+## 34. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -2147,7 +2247,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 34. How to run everything (PowerShell, from the project folder)
+## 35. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -2200,12 +2300,13 @@ $env:RAG_MEMORY="off"          # Phase 6.2: every question alone (default: on)
 $env:RAG_STREAM="off"          # Phase 6.3: wait for the whole answer (default: on, word by word)
 $env:RAG_GUARDRAILS="off"      # Phase 6.4: the old prompt, for comparison (default: on)
 $env:RAG_CHUNK_UNIT="words"     # Phase 3.1: old 200/40-word chunks (default: tokens 230/46; the index rebuilds)
+$env:RAG_CHUNK_STRUCTURE="off" # Phase 3.2: no heading path, no paragraph breaks (default: on; the index rebuilds)
 $env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 ```
 
 ---
 
-## 35. Commit history (RAG part)
+## 36. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -2238,14 +2339,15 @@ $env:RAG_ROUTING="off"         # Phase 5.2: always search (default: on)
 | `99acda5` | Answer follow-up questions with conversation memory |
 | `9dda7c5` | Stream answers word by word while Gemini writes them |
 | `702a9d7` | Guard answers against instructions hidden in documents |
+| `704b3ec` | Count chunks in model tokens and test chunking on long documents |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 36. Roadmap (what's next)
+## 37. Roadmap (what's next)
 
-Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6). Next up: **Phase 3.2** (structure-aware chunking), then 3.3, then Phase 7.
+Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). Next up: **Phase 5.3** (whole-document questions: summaries), then **Phase 3.3** (compare chunk sizes), then Phase 7.
 
 **Phase 1: Measure before improving.** Without a scorecard, "better" is a guess.
 - 1.1 ✅ Evaluation set: 20 questions with expected answers and sources (`eval/sample_questions.json`)
@@ -2260,7 +2362,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 
 **Phase 3: Smarter chunking.**
 - 3.1 ✅ Token-based chunking (count what the model counts): new long-document test (3 documents, 52 questions, evidence-level hits); tokens 230/46 is the default: 0 chunks over the 254-token limit, hit@4 98% → 100%, dense only 92% → 98%
-- 3.2 Structure-aware chunking (split at headings/sections)
+- 3.2 ✅ Structure-aware chunking: Markdown split at headings, the heading path in every chunk, paragraph breaks. Same-layout sections: hit@4 92% → 100%, heading questions at rank 1 4/15 → 15/15; no change on ordinary prose. Long sentences now overlap. A research paper (not committed) found 2 PDF bugs (joined words, bold headings): paper hit@4 33% → 94%
 - 3.3 Compare chunk sizes using the evaluation
 
 **Phase 4: Better retrieval** (usually the biggest quality gains).
@@ -2281,6 +2383,12 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
 **Phase 5: Structured data** (fixes the Jupiter problem).
 - 5.1 ✅ Text-to-SQL: Gemini writes SQL, code runs it read-only on an in-memory SQLite copy of every CSV file and Excel sheet (`/table`). 13/13 table questions vs 6/13 with search; 14/14 attacks blocked
 - 5.2 ✅ Routing: one Gemini call decides tables or search and writes the SQL; falls back to search on failure, no rows or "not found". Routing 46/50; table questions 13/13 through the router; +~2.5 s per text question
+- 5.3 Whole-document questions (summaries). Added 2026-12-16 after a test on the "Attention Is All You Need" paper: "Summarize the whole document" sent 2 chunks of the References list to Gemini (not found); "What is this document about?" sent 0 chunks (all under MIN_SCORE); "Summarize … section by section" sent References + one section (not found). Search finds the chunks most SIMILAR to the question, and a summary question is similar to nothing and needs the whole document. Plan:
+  - the router (5.2) also decides "whole document" (summarize, what is it about, explain in short, the main point …)
+  - which document: the file named in the question, the /only filter, the only file; if unclear, ask "Which file?"
+  - send the whole document in reading order (the paper is ~8,000 tokens, it fits); very long documents: summarize each section, then combine (map-reduce)
+  - follow the user's format ("in short", "section by section", bullets, a table); the Phase 3.2 headings give the sections
+  - keep citations by section; measure on the paper and the long test documents
 
 **Phase 6: Better answers.**
 - 6.1 ✅ Show only the sources actually cited: parse [n] in the answer; 3.74 → 1.15 sources per answer, 51/51 cite a correct source, 0 hidden; warnings for no citations or a citation with no source
@@ -2300,7 +2408,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 ---
 
-## 37. Appendix: full source code
+## 38. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -2329,6 +2437,7 @@ A Document has two parts:
 
 import csv
 import json
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -2362,6 +2471,18 @@ class Document:
 # The functions below rebuild that structure from the word positions.
 
 HEADING_SIZE_RATIO = 1.2   # a line this much bigger than body text is a heading
+SIZE_TOLERANCE = 0.99      # Phase 3.2: 11.955 pt counts as 12 (= 1.2 x 10 pt body text)
+BOLD_FONT = re.compile(r"bold|medi|semi|black|heavy|demi", re.IGNORECASE)
+SECTION_NUMBER = re.compile(r"^\d+(\.\d+)*\.?$")    # "3", "3.2", "3.2.1", "4."
+
+
+def is_bold_numbered(line):
+    """Phase 3.2: a short, fully bold line that starts with a section number
+    ("3.2.1 Scaled Dot-Product Attention") is a heading, even at body size.
+    Papers often use bold, not bigger letters, for sub-headings."""
+    if len(line) < 2 or len(line) > 12 or not SECTION_NUMBER.match(line[0]["text"]):
+        return False
+    return all(BOLD_FONT.search(w.get("fontname", "")) for w in line)
 LINE_TOLERANCE = 3         # words whose tops differ by <= 3pt are on the same line
 GUTTER_HALF_WIDTH = 6      # a column gap must be >= 12pt wide (a word space is ~3pt)
 
@@ -2495,7 +2616,8 @@ def words_to_docs(words, page_width, body_size, section, metadata,
     for line in lines:
         text = " ".join(w["text"] for w in line)
         size = max(w[size_key] for w in line)
-        if body_size and size >= body_size * heading_ratio and len(line) <= 12:
+        big = body_size and size >= body_size * heading_ratio * SIZE_TOLERANCE and len(line) <= 12
+        if big or is_bold_numbered(line):
             close_section()
             section = text
         else:
@@ -2527,6 +2649,25 @@ def ocr_words_to_docs(words, page_width, section, metadata):
 def ocr_metadata(confidence):
     """Mark OCR'd Documents, so we always know the text may contain recognition mistakes."""
     return {"ocr": True, "ocr_confidence": round(confidence, 2)}
+
+
+def looks_glued(words):
+    """Phase 3.2 fix: True if many 'words' are really several words joined
+    together ("Recurrentmodelstypicallyfactor..."). pdfplumber joins letters
+    that are closer than x_tolerance (3 points); some fonts set the spaces
+    between words narrower than that."""
+    letters = sum(len(w["text"]) for w in words)
+    glued = sum(len(w["text"]) for w in words if len(w["text"]) > 25)
+    return letters > 0 and glued / letters > 0.15
+
+
+def extract_page_words(page):
+    """Words with their font size. If the normal rule joins words, read the
+    page again with a smaller gap (1 point). Other PDFs are not changed."""
+    words = page.extract_words(extra_attrs=["size", "fontname"])
+    if looks_glued(words):
+        words = page.extract_words(extra_attrs=["size", "fontname"], x_tolerance=1)
+    return words
 
 
 def load_pdf(path):
@@ -2588,7 +2729,7 @@ def load_pdf(path):
             carried_header = header if reaches_bottom else None
 
             # 2-3. Words -> lines in reading order -> sections at headings.
-            words = text_page.extract_words(extra_attrs=["size"])
+            words = extract_page_words(text_page)   # Phase 3.2: repairs joined words
             page_docs, section = words_to_docs(words, page.width, body_size, section, base)
             docs.extend(page_docs)
     return docs
@@ -2616,9 +2757,57 @@ def load_image(path):
 
 
 def load_text(path):
-    """Plain .txt / .md files: the whole file becomes one Document."""
+    """Plain .txt files: the whole file becomes one Document."""
     text = Path(path).read_text(encoding="utf-8")
     return [Document(text=text, metadata={"source": str(path), "type": "text"})]
+
+
+MD_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+
+
+def load_markdown(path, split_headings=True):
+    """
+    Phase 3.2: Markdown files are split at their HEADINGS, like Word files:
+    one Document per section, with its own heading as the first line.
+
+        # Handbook            ->  heading_path "Handbook"
+        ## 2. Modules         ->  heading_path "Handbook > 2. Modules"
+        ### 2.1 Greenhouse    ->  heading_path "Handbook > 2. Modules > 2.1 Greenhouse"
+
+    metadata "section" is the section's own heading (for citations);
+    "heading_path" is the whole path (the chunker puts it in every chunk).
+    Lines inside ``` code blocks are never headings.
+    split_headings=False: the whole file is one Document (as before Phase 3.2).
+    """
+    text = Path(path).read_text(encoding="utf-8")
+    if not split_headings:
+        return [Document(text=text, metadata={"source": str(path), "type": "text"})]
+    docs, path_parts, lines = [], [], []      # path_parts: [(level, heading), ...]
+    in_code = False
+
+    def close_section():
+        body = "\n".join(lines).strip()
+        heading = path_parts[-1][1] if path_parts else None
+        if body and body != heading:          # skip a section that is only its heading
+            metadata = {"source": str(path), "type": "text"}
+            if heading:
+                metadata["section"] = heading
+                metadata["heading_path"] = " > ".join(h for _, h in path_parts)
+            docs.append(Document(text=body, metadata=metadata))
+
+    for line in text.splitlines():
+        if line.strip().startswith("```"):
+            in_code = not in_code
+        match = None if in_code else MD_HEADING.match(line)
+        if match:
+            close_section()
+            level, heading = len(match.group(1)), match.group(2).strip()
+            path_parts = [(l, h) for l, h in path_parts if l < level] + [(level, heading)]
+            lines = [heading]                 # the heading stays the first line, as in load_docx
+        else:
+            lines.append(line)
+    close_section()
+    return docs
 
 
 # ---------------------------------------------------------------------------
@@ -2822,7 +3011,7 @@ def load_html(path):
 LOADERS = {
     ".pdf": load_pdf,
     ".txt": load_text,
-    ".md": load_text,
+    ".md": load_markdown,
     ".csv": load_csv,
     ".json": load_json,
     ".docx": load_docx,
@@ -3008,54 +3197,91 @@ def count_tokens(text):
 
 COUNTERS = {"words": count_words, "tokens": count_tokens}
 
-# The app's chunk settings. Phase 3.1 measured (python -m rag.eval_chunking):
-# tokens 230/46 = about the same size as the old 200 words on English prose,
-# but never longer than the 254 tokens the model reads. On 52 questions about
-# long documents: hit@4 98% -> 100%, dense search alone 92% -> 98%.
-# $env:RAG_CHUNK_UNIT="words" goes back to 200/40 words (for comparison).
+# The app's chunk settings, measured with python -m rag.eval_chunking.
+# Phase 3.1: tokens 230/46 = about the same size as the old 200 words on
+#   English prose, but never longer than the 254 tokens the model reads.
+# Phase 3.2: headings + paragraphs. On a document whose sections only differ
+#   by their heading: hit@4 92% -> 100%, heading questions at rank 1 4/15 -> 15/15.
+# $env:RAG_CHUNK_UNIT="words" goes back to 200/40 words;
+# $env:RAG_CHUNK_STRUCTURE="off" turns headings and paragraphs off.
 def chunk_settings():
-    """(unit, chunk_size, overlap) for the index."""
+    """The chunk_documents options for the index (also stored in the index settings)."""
     if os.environ.get("RAG_CHUNK_UNIT", "tokens").lower() == "words":
-        return "words", 200, 40
-    return "tokens", 230, 46
+        options = dict(unit="words", chunk_size=200, overlap=40)
+    else:
+        options = dict(unit="tokens", chunk_size=230, overlap=46)
+    structure = os.environ.get("RAG_CHUNK_STRUCTURE", "on").lower() != "off"
+    return {**options, "headings": structure, "paragraphs": structure}
 
 
-def split_long_sentence(sentence, chunk_size, count=count_words):
+def split_long_sentence(sentence, chunk_size, count=count_words, overlap=0):
     """Rare case: a single 'sentence' longer than chunk_size (e.g. a PDF table
     with no full stops). We have no choice but to cut it by words: add words
-    until the next one would make the piece longer than chunk_size."""
-    pieces, current = [], []
-    for word in sentence.split():
-        if current and count(" ".join(current + [word])) > chunk_size:
-            pieces.append(" ".join(current))
-            current = []
-        current.append(word)
+    until the next one would make the piece longer than chunk_size.
+    Each piece starts with the last ~`overlap` units of the piece before it
+    (Phase 3.2 fix: before, the pieces did not overlap at all, so a fact on a
+    cut was split in two). A single word longer than a chunk is not split
+    (MiniLM turns a word over 100 characters into one [UNK] token anyway)."""
+    # The tokenizer works word by word, so a piece's size is the SUM of its
+    # words' sizes: count each word once (fast, even for a very long sentence).
+    words = sentence.split()
+    sizes = [count(w) for w in words]
+    pieces, current, current_size = [], [], 0      # current: indexes into words
+    for i, size in enumerate(sizes):
+        if current and current_size + size > chunk_size:
+            pieces.append(" ".join(words[j] for j in current))
+            carried, carried_size = [], 0           # the overlap: last words of the closed piece
+            for j in reversed(current):
+                if carried_size + sizes[j] > min(overlap, chunk_size - size):   # too much overlap, or no room
+                    break
+                carried.insert(0, j)
+                carried_size += sizes[j]
+            current, current_size = carried, carried_size
+        current.append(i)
+        current_size += size
+    current = [words[j] for j in current]
     if current:
         pieces.append(" ".join(current))
     return pieces
 
 
-def chunk_text(text, chunk_size=200, overlap=40, unit="words"):
+def chunk_text(text, chunk_size=200, overlap=40, unit="words", paragraphs=False):
     """
     Pack whole sentences into chunks of at most `chunk_size` units.
     Each new chunk starts with the last ~`overlap` units of the previous one.
     unit (Phase 3.1): "words" or "tokens" (the embedding model's tokens).
+    paragraphs (Phase 3.2): prefer to end a chunk where a paragraph ends. If
+    the next paragraph does not fit and the chunk is already half full, the
+    chunk is closed there (a clean break, no overlap needed), so one idea is
+    not cut in two.
     """
     count = COUNTERS[unit]
     # 1. Break text into sentences, splitting any oversized ones by words.
-    sentences = []
-    for sentence in split_into_sentences(text):
-        if count(sentence) > chunk_size:
-            sentences.extend(split_long_sentence(sentence, chunk_size, count))
-        else:
-            sentences.append(sentence)
+    #    Each sentence remembers the size of the paragraph it STARTS (or None).
+    blocks = re.split(r"\n\s*\n", text) if paragraphs else [text]
+    sentences = []      # (sentence, size of the paragraph it starts, or None)
+    for block in blocks:
+        pieces = []
+        for sentence in split_into_sentences(block):
+            if count(sentence) > chunk_size:
+                pieces.extend(split_long_sentence(sentence, chunk_size, count, overlap))
+            else:
+                pieces.append(sentence)
+        size = sum(count(p) for p in pieces)
+        sentences += [(p, size if j == 0 else None) for j, p in enumerate(pieces)]
 
     chunks = []
     current = []        # sentences in the chunk we are currently filling
     current_words = 0   # how many words are in `current`
 
-    for sentence in sentences:
+    for sentence, paragraph_size in sentences:
         n_words = count(sentence)   # "words" in the names below = units (words or tokens)
+
+        # Phase 3.2: a new paragraph that will not fit -> close the chunk here.
+        if (paragraph_size is not None and current and current_words >= chunk_size // 2
+                and current_words + paragraph_size > chunk_size):
+            chunks.append(" ".join(current))
+            current, current_words = [], 0
 
         # 2. If this sentence would overflow the chunk, close the chunk...
         if current and current_words + n_words > chunk_size:
@@ -3087,20 +3313,33 @@ def chunk_text(text, chunk_size=200, overlap=40, unit="words"):
     return chunks
 
 
-def chunk_documents(documents, chunk_size=200, overlap=40, unit="words"):
+def chunk_documents(documents, chunk_size=200, overlap=40, unit="words", headings=False, paragraphs=False):
     """
     Chunk every Document. Each chunk inherits its parent's metadata and gets
     a `chunk` number, so we can still cite "report.pdf, page 4, chunk 2".
     unit (Phase 3.1): "words" or "tokens".
+    headings (Phase 3.2): start EVERY chunk with the section's heading path
+      ("Handbook > 2. Modules > 2.1 Greenhouse Module"). Before, only the first
+      chunk of a section had its heading, so "Maximum occupancy is 3 people"
+      in chunk 2 did not say WHICH module. The path counts towards chunk_size.
+    paragraphs (Phase 3.2): see chunk_text.
 
     Small Documents (like one CSV row) fit in a single chunk and pass through
     unchanged apart from getting chunk = 1.
     """
+    count = COUNTERS[unit]
     chunked = []
     for doc in documents:
-        for i, piece in enumerate(chunk_text(doc.text, chunk_size, overlap, unit), start=1):
+        text, size = doc.text, chunk_size
+        prefix = (doc.metadata.get("heading_path") or doc.metadata.get("section")) if headings else None
+        if prefix:
+            own = doc.metadata.get("section")
+            if own and text.startswith(own):          # the path replaces the section's own heading line
+                text = text[len(own):].lstrip()
+            size = max(chunk_size - count(prefix), chunk_size // 2)
+        for i, piece in enumerate(chunk_text(text, size, overlap, unit, paragraphs), start=1):
             chunked.append(Document(
-                text=piece,
+                text=f"{prefix}\n{piece}" if prefix else piece,
                 metadata={**doc.metadata, "chunk": i},  # copy parent metadata + add chunk no.
             ))
     return chunked
@@ -3529,11 +3768,13 @@ def find_files(data_folder, only=None):
             if p.is_file() and p.suffix.lower() in LOADERS and (only is None or p.name in only)]
 
 
-def index_settings(chunk_size, overlap, unit="words"):
+def index_settings(chunk_size, overlap, unit="words", headings=False, paragraphs=False):
     """Everything that changes the chunks or vectors. If any of it changes, rebuild all.
-    (Phase 3.1 added the unit: an index built with word chunks is rebuilt once.)"""
+    (Phase 3.1 added the unit, Phase 3.2 headings and paragraphs: an index
+    built with other chunk settings is rebuilt once.)"""
     return {"index_version": INDEX_VERSION, "embedding_model": MODEL_NAME,
-            "chunk_unit": unit, "chunk_size": chunk_size, "overlap": overlap}
+            "chunk_unit": unit, "chunk_size": chunk_size, "overlap": overlap,
+            "chunk_headings": headings, "chunk_paragraphs": paragraphs}
 
 
 @dataclass
@@ -3600,11 +3841,12 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
     only: index just these file names (see find_files); others count as absent.
     """
     start = time.time()
-    default_unit, default_size, default_overlap = chunk_settings()   # Phase 3.1
-    unit = unit or default_unit
-    chunk_size = chunk_size or default_size
-    overlap = overlap if overlap is not None else default_overlap
-    settings = index_settings(chunk_size, overlap, unit)
+    options = chunk_settings()   # Phase 3.1 / 3.2; arguments given here win
+    options["unit"] = unit or options["unit"]
+    options["chunk_size"] = chunk_size or options["chunk_size"]
+    options["overlap"] = overlap if overlap is not None else options["overlap"]
+    settings = index_settings(options["chunk_size"], options["overlap"], options["unit"],
+                              options["headings"], options["paragraphs"])
     report = SyncReport()
     folder = Path(db_folder) / index_folder_name(backend_name(backend))
     store = open_store(backend_name(backend), folder)
@@ -3635,7 +3877,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
     files = {p: known[p] for p in unchanged}
     for path in report.new + report.changed:
         try:
-            chunks = chunk_documents(load_file(path), chunk_size, overlap, unit)
+            chunks = chunk_documents(load_file(path), **options)
             store.add_documents(chunks)
         except Exception as e:
             report.errors[path] = f"{type(e).__name__}: {e}"
@@ -7235,6 +7477,10 @@ For every chunking setting it builds a small index in memory and measures:
                    the embedding never saw
   hit@4 / MRR      after dense search (top 20) and reranking (best 4), as in the app
   dense hit@4      without the reranker
+  head@1           Phase 3.2: questions whose evidence does not name its subject
+                   (only the heading does), found at rank 1
+  paper / p.MRR    hit@4 and MRR on the 18 questions about the research paper
+                   "Attention Is All You Need" (only if the PDF is in data/)
 
     python -m rag.eval_chunking
     python -m rag.eval_chunking --save NAME      # eval/results/NAME.json
@@ -7250,19 +7496,31 @@ import numpy as np
 from rag.chunking import chunk_documents, count_tokens
 from rag.embeddings import embed_query, embed_texts, max_tokens
 from rag.evaluation import load_eval_documents
-from rag.loaders import load_file
+from rag.loaders import load_file, load_markdown
 from rag.reranker import rerank
 from rag.retriever import SearchResult
 
 QUESTIONS = "eval/chunking_questions.json"
+PAPER_QUESTIONS = "eval/chunking_questions_paper.json"   # used only if the paper is in data/
 LONG_DOCS = "eval/long_docs"
 CANDIDATES, TOP_K = 20, 4
 
-# (name, chunk options). The first one is what the app used before Phase 3.
+# (name, chunk options, split Markdown at headings?). Each Phase 3.2 line adds ONE change.
+T = dict(unit="tokens", chunk_size=230, overlap=46)
 SETTINGS = [
-    ("words 200/40 (before)", dict(unit="words", chunk_size=200, overlap=40)),
-    ("tokens 230/46", dict(unit="tokens", chunk_size=230, overlap=46)),   # same size as words 200 on prose
-    ("tokens 254/50", dict(unit="tokens", chunk_size=254, overlap=50)),   # the most the model reads
+    ("words 200/40 (before)", dict(unit="words", chunk_size=200, overlap=40), False),
+    ("tokens 230/46 (3.1)", T, False),                                     # same size as words 200 on prose
+    ("tokens 254/50", dict(unit="tokens", chunk_size=254, overlap=50), False),   # the most the model reads
+    ("3.2 + split .md", T, True),                                          # one Document per Markdown section
+    ("3.2 + heading path", {**T, "headings": True}, True),                 # the path starts every chunk
+    ("3.2 + paragraphs", {**T, "headings": True, "paragraphs": True}, True),
+    ("3.2 paragraphs only", {**T, "paragraphs": True}, False),
+    # Small chunks: now a section is longer than one chunk, so later chunks
+    # lose their heading. This is where the heading path should matter.
+    ("small 100/20", S := dict(unit="tokens", chunk_size=100, overlap=20), False),
+    ("small + split .md", S, True),
+    ("small + heading path", {**S, "headings": True}, True),
+    ("small + paragraphs", {**S, "headings": True, "paragraphs": True}, True),
 ]
 
 
@@ -7270,9 +7528,17 @@ def normal(text):
     return " ".join(text.lower().split())
 
 
-def load_documents():
+def paper_file():
+    """The research paper (not in the repository): its path if it is in data/, else None."""
+    path = Path(json.loads(Path(PAPER_QUESTIONS).read_text(encoding="utf-8"))["document"])
+    return path if path.exists() else None
+
+
+def load_documents(split_md=True):
     files = sorted(Path(LONG_DOCS).iterdir()) + [Path("data") / f for f in sorted(load_eval_documents())]
-    return [d for f in files for d in load_file(str(f))]
+    files += [paper_file()] if paper_file() else []
+    return [d for f in files
+            for d in (load_markdown(str(f), split_md) if f.suffix == ".md" else load_file(str(f)))]
 
 
 def evaluate(documents, questions, options):
@@ -7300,11 +7566,14 @@ def evaluate(documents, questions, options):
                 if evidence in normal(r.text):
                     return n
             return None
-        rows.append({"id": q["id"], "rank": rank(reranked), "dense_rank": rank(dense[:TOP_K]),
+        rows.append({"id": q["id"], "needs_heading": q.get("needs_heading", False), "rank": rank(reranked), "dense_rank": rank(dense[:TOP_K]),
                      "candidate": rank(dense) is not None, "evidence_seen": seen,
                      "evidence_split": not holders})
     n = len(rows)
+    paper = [r for r in rows if r["id"].startswith("pa")]
     return {
+        "paper_hit": sum(r["rank"] is not None for r in paper) / len(paper) if paper else None,
+        "paper_mrr": sum(1 / r["rank"] for r in paper if r["rank"]) / len(paper) if paper else None,
         "chunks": len(chunks),
         "median_tokens": int(np.median(sizes)), "max_tokens": max(sizes),
         "over_limit": sum(s > limit for s in sizes),
@@ -7315,6 +7584,8 @@ def evaluate(documents, questions, options):
         "dense_hit": sum(r["dense_rank"] is not None for r in rows) / n,
         "in_top20": sum(r["candidate"] for r in rows) / n,
         "misses": [r["id"] for r in rows if r["rank"] is None],
+        "needs_heading_rank1": f"{sum(r['rank'] == 1 for r in rows if r['needs_heading'])}"
+                               f"/{sum(r['needs_heading'] for r in rows)}",
         "questions": rows,
     }
 
@@ -7324,18 +7595,22 @@ def main():
     parser.add_argument("--save", help="save to eval/results/NAME.json")
     args = parser.parse_args()
 
-    documents = load_documents()
     questions = json.loads(Path(QUESTIONS).read_text(encoding="utf-8"))["questions"]
-    print(f"{len(documents)} documents, {len(questions)} questions; the model reads {max_tokens()} tokens\n")
+    if paper_file():
+        questions += json.loads(Path(PAPER_QUESTIONS).read_text(encoding="utf-8"))["questions"]
+    else:
+        print(f"(the research paper is not in data/, so its questions are skipped; see {PAPER_QUESTIONS})")
+    print(f"{len(questions)} questions; the model reads {max_tokens()} tokens\n")
     print(f"{'setting':24} {'chunks':>6} {'median/max tok':>14} {'over':>5} {'cut':>4} {'split':>5} "
-          f"{'hit@4':>6} {'MRR':>5} {'dense':>6} {'top20':>6}  misses")
+          f"{'hit@4':>6} {'MRR':>5} {'dense':>6} {'top20':>6} {'head@1':>6} {'paper':>6} {'p.MRR':>5}  misses")
     results = {}
-    for name, options in SETTINGS:
-        r = evaluate(documents, questions, options)
-        results[name] = {"options": options, **r}
+    for name, options, split_md in SETTINGS:
+        r = evaluate(load_documents(split_md), questions, options)
+        results[name] = {"options": options, "split_md": split_md, **r}
         print(f"{name:24} {r['chunks']:6} {r['median_tokens']:>6}/{r['max_tokens']:<7} {r['over_limit']:5} "
               f"{r['evidence_cut']:4} {r['evidence_split']:5} {r['hit']:6.0%} {r['mrr']:5.2f} "
-              f"{r['dense_hit']:6.0%} {r['in_top20']:6.0%}  {' '.join(r['misses'])}")
+              f"{r['dense_hit']:6.0%} {r['in_top20']:6.0%} {r['needs_heading_rank1']:>6} "
+              f"{(r['paper_hit'] or 0):6.0%} {(r['paper_mrr'] or 0):5.2f}  {' '.join(r['misses'])}")
     if args.save:
         path = Path("eval/results") / f"{args.save}.json"
         path.write_text(json.dumps(results, indent=2), encoding="utf-8")
@@ -7907,7 +8182,7 @@ if __name__ == "__main__":
 
 ```json
 {
-  "_about": "Phase 3: questions about the LONG documents in eval/long_docs/ (invented facts). A retrieved chunk is a hit only if it contains `evidence` (case and spacing ignored): the right PART of a long file, not only the right file. `needs_heading`: the evidence sentence does not name its subject; only the section heading does (Phase 3.2). p01-p10: kestrel_parts_log.txt, text with many part numbers and dates (many tokens per word), for Phase 3.1.",
+  "_about": "Phase 3: questions about the LONG documents in eval/long_docs/ (invented facts). A retrieved chunk is a hit only if it contains `evidence` (case and spacing ignored): the right PART of a long file, not only the right file. `needs_heading`: the evidence sentence does not name its subject; only the section heading does (Phase 3.2). p01-p10: kestrel_parts_log.txt, text with many part numbers and dates (many tokens per word), for Phase 3.1. v01-v12: kestrel_vehicle_specs.md, sections with the same layout; only the heading names the vehicle, and the asked facts are at the end of each section (Phase 3.2).",
   "questions": [
     {
       "id": "h01",
@@ -8223,6 +8498,209 @@ if __name__ == "__main__":
       "question": "In which bin are the Node B hatch hinge bushings stored?",
       "answer": "W-19",
       "evidence": "bin W-19"
+    },
+    {
+      "id": "v01",
+      "question": "What is the steepest slope the Rover Ibis can climb?",
+      "answer": "18 degrees",
+      "evidence": "can climb is 18 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v02",
+      "question": "What is the service interval of the Rover Ibis?",
+      "answer": "300 driving hours",
+      "evidence": "service interval is 300 driving hours",
+      "needs_heading": true
+    },
+    {
+      "id": "v03",
+      "question": "What is the steepest slope the Rover Petrel can climb?",
+      "answer": "15 degrees",
+      "evidence": "can climb is 15 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v04",
+      "question": "What is the service interval of the Rover Petrel?",
+      "answer": "350 driving hours",
+      "evidence": "service interval is 350 driving hours",
+      "needs_heading": true
+    },
+    {
+      "id": "v05",
+      "question": "What is the steepest slope the Hopper Wren can climb?",
+      "answer": "32 degrees",
+      "evidence": "can climb is 32 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v06",
+      "question": "What is the service interval of the Hopper Wren?",
+      "answer": "150 driving hours",
+      "evidence": "service interval is 150 driving hours",
+      "needs_heading": true
+    },
+    {
+      "id": "v07",
+      "question": "What is the steepest slope the Crawler Gannet can climb?",
+      "answer": "24 degrees",
+      "evidence": "can climb is 24 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v08",
+      "question": "What is the service interval of the Crawler Gannet?",
+      "answer": "500 driving hours",
+      "evidence": "service interval is 500 driving hours",
+      "needs_heading": true
+    },
+    {
+      "id": "v09",
+      "question": "What is the steepest slope the Tug Skua can climb?",
+      "answer": "12 degrees",
+      "evidence": "can climb is 12 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v10",
+      "question": "What is the service interval of the Tug Skua?",
+      "answer": "450 driving hours",
+      "evidence": "service interval is 450 driving hours",
+      "needs_heading": true
+    },
+    {
+      "id": "v11",
+      "question": "What is the steepest slope the Rover Avocet can climb?",
+      "answer": "21 degrees",
+      "evidence": "can climb is 21 degrees",
+      "needs_heading": true
+    },
+    {
+      "id": "v12",
+      "question": "What is the service interval of the Rover Avocet?",
+      "answer": "325 driving hours",
+      "evidence": "service interval is 325 driving hours",
+      "needs_heading": true
+    }
+  ]
+}
+```
+
+### `eval/chunking_questions_paper.json`
+
+```json
+{
+  "_about": "Phase 3.2: questions about the 'Attention Is All You Need' paper (NIPS 2017). The paper itself is NOT in the repository: eval_chunking uses it only if it is in data/ (file name below). Evidence phrases are copied from the EXTRACTED text, so they contain extraction artefacts such as 'warmup _ steps'.",
+  "document": "data/NIPS-2017-attention-is-all-you-need-Paper.pdf",
+  "questions": [
+    {
+      "id": "pa01",
+      "question": "What BLEU score does the Transformer reach on the WMT 2014 English-to-German task?",
+      "answer": "28.4 BLEU",
+      "evidence": "achieves 28.4 BLEU on the WMT 2014 English-to-German"
+    },
+    {
+      "id": "pa02",
+      "question": "How long did the Transformer train to reach its English-to-French result, and on how many GPUs?",
+      "answer": "3.5 days on eight GPUs",
+      "evidence": "41.0 after training for 3.5 days on eight GPUs"
+    },
+    {
+      "id": "pa03",
+      "question": "How many identical layers does the Transformer encoder have?",
+      "answer": "6 (N = 6)",
+      "evidence": "The encoder is composed of a stack of N = 6 identical layers"
+    },
+    {
+      "id": "pa04",
+      "question": "How many attention heads does the Transformer use?",
+      "answer": "8 (h = 8)",
+      "evidence": "we employ h = 8 parallel attention layers"
+    },
+    {
+      "id": "pa05",
+      "question": "What is the inner-layer dimensionality of the feed-forward networks?",
+      "answer": "2048",
+      "evidence": "the inner-layer has dimensionality"
+    },
+    {
+      "id": "pa06",
+      "question": "How many warmup steps were used for the learning rate?",
+      "answer": "4000",
+      "evidence": "warmup _ steps = 4000"
+    },
+    {
+      "id": "pa07",
+      "question": "What value of label smoothing was used during training?",
+      "answer": "0.1",
+      "evidence": "employed label smoothing of value"
+    },
+    {
+      "id": "pa08",
+      "question": "How many sentence pairs are in the WMT 2014 English-German dataset?",
+      "answer": "About 4.5 million",
+      "evidence": "about 4.5 million sentence pairs"
+    },
+    {
+      "id": "pa09",
+      "question": "How large is the shared byte-pair vocabulary for English-German?",
+      "answer": "About 37000 tokens",
+      "evidence": "vocabulary of about 37000 tokens"
+    },
+    {
+      "id": "pa10",
+      "question": "How long did one training step take for the base models?",
+      "answer": "About 0.4 seconds",
+      "evidence": "each training step took about 0.4 seconds"
+    },
+    {
+      "id": "pa11",
+      "question": "For how many steps were the big models trained?",
+      "answer": "300,000 steps (3.5 days)",
+      "evidence": "The big models were trained for 300,000 steps"
+    },
+    {
+      "id": "pa12",
+      "question": "On what hardware were the models trained?",
+      "answer": "One machine with 8 NVIDIA P100 GPUs",
+      "evidence": "one machine with 8 NVIDIA P100 GPUs"
+    },
+    {
+      "id": "pa13",
+      "question": "What beam size was used for beam search?",
+      "answer": "4",
+      "evidence": "beam search with a beam size of 4"
+    },
+    {
+      "id": "pa14",
+      "question": "How many checkpoints were averaged for the base models?",
+      "answer": "The last 5",
+      "evidence": "averaging the last 5 checkpoints"
+    },
+    {
+      "id": "pa15",
+      "question": "How did learned positional embeddings compare with the sinusoidal version?",
+      "answer": "Nearly identical results",
+      "evidence": "found that the two versions produced nearly identical results"
+    },
+    {
+      "id": "pa16",
+      "question": "Why did the authors choose the sinusoidal positional encoding?",
+      "answer": "It may let the model extrapolate to longer sequences",
+      "evidence": "it may allow the model to extrapolate"
+    },
+    {
+      "id": "pa17",
+      "question": "To which other kinds of input do the authors plan to apply attention?",
+      "answer": "Images, audio and video",
+      "evidence": "such as images, audio and video"
+    },
+    {
+      "id": "pa18",
+      "question": "How large is the WMT 2014 English-French dataset?",
+      "answer": "36M sentences",
+      "evidence": "consisting of 36M sentences"
     }
   ]
 }
