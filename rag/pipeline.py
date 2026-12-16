@@ -30,6 +30,8 @@ questions from the last 3 turns; /new forgets them; $env:RAG_MEMORY="off" turns 
 Phase 6.3: the answer is printed while Gemini writes it; $env:RAG_STREAM="off" waits for all of it.
 Phase 6.4: sources are marked as data (prompt injection), suspicious sources and
 made-up links are reported; $env:RAG_GUARDRAILS="off" turns this off.
+Phase 5.3: questions about a whole document ("Summarize the paper", "What is
+each section about?") read the whole file instead of searching.
 Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
@@ -46,6 +48,7 @@ from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import rerank_enabled
 from rag import memory
+from rag.documents import MAX_FILES, answer_document
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.memory import Conversation, condense, memory_enabled
 from rag.router import choose_route, routing_enabled
@@ -122,7 +125,37 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None
     return answer, results
 
 
-def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None):
+def pick_documents(hint, sources, files):
+    """
+    Phase 5.3: which files does a whole-document question mean?
+      1. the filter: a file named in the question, or /only
+      2. the file the router named ("the attention paper" -> NIPS-...pdf)
+      3. the only file, if there is just one
+    [] = not clear: the app asks the user.
+    """
+    if sources:
+        return sorted(sources)
+    if hint:
+        hint = Path(hint).name.lower()
+        exact = [s for s in files if Path(s).name.lower() == hint]
+        close = [s for s in files if Path(hint).stem in Path(s).name.lower()]
+        for found in (exact, close):
+            if len(found) == 1:
+                return found
+    return list(files) if len(files) == 1 else []
+
+
+def which_document(files, show=20):
+    names = sorted(Path(s).name for s in files)
+    more = f" ... and {len(names) - show} more (type /files)" if len(names) > show else ""
+    names = ", ".join(names[:show]) + more
+    return ("Which document do you mean? Write its name in the question (for example: "
+            "\"Summarize space_report.pdf\"), or choose it first with /only <file>.\n"
+            f"Files: {names}")
+
+
+def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None,
+                    files=None):
     """
     Phase 5.2: route first, then answer. Returns (answer, results, route, sql):
       route  "table" (answered with SQL) or "search"
@@ -134,8 +167,27 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
     (A COUNT that finds nothing returns one row, 0, so it is not affected.)
     stream (Phase 6.3): an AnswerPrinter; a table "not found" is held back, so
     the user sees only the search answer that replaces it.
+    Phase 5.3: route "document": the whole file is read (rag/documents.py);
+    then sql is the file names, and results are the document's parts.
     """
-    route, sql = choose_route(tables, question, sources)
+    files = list_files(store) if files is None else files
+    route, sql = choose_route(tables, question, sources, files=files)
+    if route == "document":
+        paths = pick_documents(sql, sources, files)
+        if not paths:
+            return which_document(files), [], "document", "which file?"
+        if len(paths) > MAX_FILES:
+            return (f"That is {len(paths)} files. A whole-document answer reads at most {MAX_FILES}: "
+                    f"choose fewer with /only.", [], "document", "too many files")
+        names = ", ".join(Path(s).name for s in paths)
+        header = f"\n(reading the whole document: {names})"
+        if stream is None:
+            answer, results = answer_document(question, paths)
+        else:
+            stream.begin(header=header)
+            answer, results = answer_document(question, paths, on_text=stream.feed, on_progress=print)
+            stream.end(answer)
+        return answer, results, "document", names
     if route == "table":
         try:
             columns, rows = run_sql(tables, sql)
@@ -163,7 +215,8 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
 HELP = ("Commands: /files (list files), /only <file or type> (search only there), "
         "/all (search everything), /table <question> (always use the CSV/Excel tables), "
         "/new (forget the conversation). "
-        "Table questions (count, compare, sum, average) are sent to the tables automatically. A question can follow a command: /only pdf How many moons ...?")
+        "Table questions (count, compare, sum, average) are sent to the tables automatically; "
+        "questions about a whole document (summarize, what is it about, each section) read the whole file. A question can follow a command: /only pdf How many moons ...?")
 
 
 def run_command(line, files, only):
@@ -202,13 +255,14 @@ def run_command(line, files, only):
     return only, "", f"Unknown command '{command}'. {HELP}"
 
 
-def print_sources(answer, results, show_scores=True):
+def print_sources(answer, results, show_scores=True, used="searched"):
     """
     Phase 6.1: list only the sources the answer cites, with their original
     numbers, so [2] in the answer is [2] in the list. The others are counted.
       - a "not found" answer used nothing: list what was searched instead
       - an answer that cites nothing: list everything, with a warning
       - a citation with no source (e.g. [7] of 4): a warning
+    used (Phase 5.3): "read" for the parts of a whole document
     """
     if not results:
         return
@@ -232,8 +286,8 @@ def print_sources(answer, results, show_scores=True):
         print("Sources:")
         print("\n".join(line(n, r) for n, r in cited))
         if not_cited:
-            print(f"  ({len(not_cited)} more searched, not used: "
-                  f"{', '.join(f'[{n}]' for n, _ in not_cited)})")
+            numbers = f": {', '.join(f'[{n}]' for n, _ in not_cited)}" if len(not_cited) <= 8 else ""
+            print(f"  ({len(not_cited)} more {used}, not used{numbers})")
     if invalid:
         print(f"  Warning: the answer cites {', '.join(f'[{n}]' for n in invalid)}, "
               f"but there are only {len(results)} sources.")
@@ -365,7 +419,7 @@ def main():
 
             stream = AnswerPrinter() if streaming_enabled() else None   # Phase 6.3
             answer, results, route, sql = answer_question(store, tables, question, sources=sources,
-                                                          stream=stream)
+                                                          stream=stream, files=files)
         except KeyboardInterrupt:  # Ctrl+C while waiting for Gemini: stop this question only
             print("\n(Cancelled. Ask again, or type 'exit'.)\n")
             continue
@@ -375,6 +429,14 @@ def main():
 
         conversation.add(question, answer)
         streamed = stream is not None and stream.printed   # Phase 6.3: the answer is already on screen
+        if route == "document":   # Phase 5.3: the whole document was read
+            if not streamed:
+                if results:
+                    print(f"\n(reading the whole document: {sql})")
+                print(f"\nAI: {answer}\n")
+            print_sources(answer, results, show_scores=False, used="read")
+            print()
+            continue
         if route == "table":    # Phase 5.2: the router chose the tables
             if not streamed:
                 print(f"\n(answered from the tables) SQL: {sql}")

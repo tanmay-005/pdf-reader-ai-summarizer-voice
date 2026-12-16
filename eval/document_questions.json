@@ -1,0 +1,207 @@
+{
+  "_about": "Phase 5.3: whole-document questions. 'routing': expected route and file (questions about the paper are used only if it is in data/). 'requests' are asked about each of 'documents' (the paper only if it is in data/).",
+  "routing": [
+    {
+      "id": "d01",
+      "question": "Summarize the whole document.",
+      "route": "document",
+      "document": ""
+    },
+    {
+      "id": "d02",
+      "question": "What is this document about?",
+      "route": "document",
+      "document": ""
+    },
+    {
+      "id": "d03",
+      "question": "What is the document talking about?",
+      "route": "document",
+      "document": ""
+    },
+    {
+      "id": "d04",
+      "question": "Give me the gist of the space report.",
+      "route": "document",
+      "document": "space_report.pdf"
+    },
+    {
+      "id": "d05",
+      "question": "What is each section of the telescopes document about?",
+      "route": "document",
+      "document": "telescopes.docx"
+    },
+    {
+      "id": "d06",
+      "question": "Explain the Mars rovers slides in short.",
+      "route": "document",
+      "document": "mars_rovers.pptx"
+    },
+    {
+      "id": "d07",
+      "question": "What does the Sun web page say?",
+      "route": "document",
+      "document": "sun.html"
+    },
+    {
+      "id": "d08",
+      "question": "Give me the key points of solar_system.txt as bullets.",
+      "route": "document",
+      "document": "solar_system.txt"
+    },
+    {
+      "id": "d09",
+      "question": "tl;dr of the ISS fact sheet",
+      "route": "document",
+      "document": "iss_factsheet.pdf"
+    },
+    {
+      "id": "d10",
+      "question": "Summarize space_report.pdf section by section in a table.",
+      "route": "document",
+      "document": "space_report.pdf"
+    },
+    {
+      "id": "d11",
+      "question": "Outline the telescopes document.",
+      "route": "document",
+      "document": "telescopes.docx"
+    },
+    {
+      "id": "d12",
+      "question": "What is the solar system file telling us?",
+      "route": "document",
+      "document": "solar_system.txt"
+    },
+    {
+      "id": "d13",
+      "question": "What's the crux of the missions file?",
+      "route": "document",
+      "document": "missions.json"
+    },
+    {
+      "id": "d14",
+      "question": "Give me an overview of the space report for a beginner.",
+      "route": "document",
+      "document": "space_report.pdf"
+    },
+    {
+      "id": "d15",
+      "question": "What are the main takeaways from the ISS fact sheet?",
+      "route": "document",
+      "document": "iss_factsheet.pdf"
+    },
+    {
+      "id": "d16",
+      "question": "Summarize the attention paper.",
+      "route": "document",
+      "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf"
+    },
+    {
+      "id": "d17",
+      "question": "What is the crux of the Transformer paper?",
+      "route": "document",
+      "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf"
+    },
+    {
+      "id": "d18",
+      "question": "Explain in simple words what the Attention Is All You Need paper is about.",
+      "route": "document",
+      "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf"
+    },
+    {
+      "id": "d19",
+      "question": "What does each section of the attention paper cover? One line each.",
+      "route": "document",
+      "document": "NIPS-2017-attention-is-all-you-need-Paper.pdf"
+    },
+    {
+      "id": "s01",
+      "question": "What does the space report say about Kepler?",
+      "route": "search",
+      "document": ""
+    },
+    {
+      "id": "s02",
+      "question": "Summarize what the attention paper says about positional encoding.",
+      "route": "search",
+      "document": ""
+    },
+    {
+      "id": "s03",
+      "question": "How many attention heads does the Transformer use?",
+      "route": "search",
+      "document": ""
+    },
+    {
+      "id": "s04",
+      "question": "Which planet is the hottest?",
+      "route": "search",
+      "document": ""
+    },
+    {
+      "id": "s05",
+      "question": "Why is Venus hotter than Mercury?",
+      "route": "search",
+      "document": ""
+    },
+    {
+      "id": "s06",
+      "question": "When was the James Webb Space Telescope launched?",
+      "route": "search",
+      "document": ""
+    },
+    {
+      "id": "s07",
+      "question": "What does the ISS fact sheet say about its crew?",
+      "route": "search",
+      "document": ""
+    },
+    {
+      "id": "s08",
+      "question": "Explain how scaled dot-product attention works.",
+      "route": "search",
+      "document": ""
+    },
+    {
+      "id": "s09",
+      "question": "Summarize the Perseverance rover's goals.",
+      "route": "search",
+      "document": ""
+    },
+    {
+      "id": "t01",
+      "question": "Which planet has the most moons?",
+      "route": "table",
+      "document": ""
+    },
+    {
+      "id": "t02",
+      "question": "How many probes in the catalog were launched after 2000?",
+      "route": "table",
+      "document": ""
+    }
+  ],
+  "requests": [
+    {
+      "id": "sections",
+      "question": "What is each section about? One line each."
+    },
+    {
+      "id": "bullets",
+      "question": "Summarize it in exactly 3 bullet points."
+    },
+    {
+      "id": "short",
+      "question": "Explain in short, in at most 60 words, what it is about."
+    }
+  ],
+  "documents": [
+    "eval/long_docs/kestrel_station_handbook.md",
+    "eval/long_docs/kestrel_vehicle_specs.md",
+    "eval/long_docs/tern4_survey_report.txt",
+    "data/space_report.pdf",
+    "data/telescopes.docx",
+    "data/NIPS-2017-attention-is-all-you-need-Paper.pdf"
+  ]
+}

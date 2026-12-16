@@ -16,26 +16,61 @@ the tables fit the question, and if they do, it writes the SQL. So:
 This is the first building block of an AGENT: the LLM picks a TOOL (search
 or SQL) instead of always running the same steps.
 
+PHASE 5.3 adds a third way: "document". Questions about a WHOLE document
+("Summarize it", "What is this paper about?", "What does each section say?")
+cannot be answered by search: search finds the 4 chunks most SIMILAR to the
+question, and "summarize" is similar to nothing. The router recognises them
+and names the file the question means (it gets the list of file names), and
+rag/documents.py reads the whole file:
+
+    question --> router --> "table":    SQL over the tables
+                       |--> "search":   hybrid search + rerank
+                       \-> "document": the whole document, in reading order
+
+Because of this, the router is now called for every question (before 5.3 it
+was skipped when there were no tables).
+
 Safe defaults: if the router fails (no internet, quota) or the SQL fails,
 the app searches, exactly as before Phase 5.2. $env:RAG_ROUTING="off" always searches
 (/table still works).
 """
 
 import os
+from pathlib import Path
 
-from rag.table_qa import SQL_RULES, SqlReply, tables_in, write_sql
+from pydantic import BaseModel
+
+from rag.table_qa import SQL_RULES, tables_in
 
 ROUTE_INSTRUCTION = """You decide how a question about the user's documents is answered.
-There are two ways:
-  1. A SQL query over the tables below.
-  2. A text search over all the documents (text files, PDFs, Word, slides, web pages,
-     and these tables too). Search finds passages; it cannot count or compare rows.
+There are three ways (route):
+  "table"    A SQL query over the tables below.
+  "search"   A text search over all the documents (text files, PDFs, Word, slides, web
+             pages, and these tables too). Search finds a few passages; it cannot count
+             or compare rows, and it cannot see a whole document.
+  "document" Read one WHOLE document (or a few) from start to end.
 
-Choose the tables (can_answer = true, and write the query) when the question needs:
+Choose "document" when the question is about a document AS A WHOLE, in any words:
+  summarize / sum up / give a summary or overview / tl;dr / the gist / the crux,
+  what is it about / what is it telling or talking about / what does it say,
+  the main point, idea or message / the key points or takeaways,
+  explain it in short or simply / an outline / what each section or part is about.
+  Also when "it", "this" or "the document" refers to a file and the question asks
+  for a summary of it.
+Do NOT choose "document" for a question about ONE topic or fact inside a document,
+even if it says "summarize" ("What does the paper say about dropout?", "Summarize
+what the report says about Mars", "How many heads does the model use?"): use search.
+For "document", put in "document" the file name from the file list below that the
+question means: written in the question, or clearly described ("the attention paper",
+"the space report", "the rovers slides"). Put "" if the question does not say which
+file: "this document", "the document", "the file" or "it" alone do not name a file.
+Never guess a file from the topic of the question or from the file list.
+
+Choose "table" (write the query in "sql") when the question needs:
   - counting rows, comparing or ranking rows (most, least, largest, first, closest),
     sums, averages, or a list of ALL rows that match a condition,
   and the columns it needs are in the tables below.
-Otherwise choose search (can_answer = false, sql = ""): explanations ("why", "how does"),
+Otherwise choose "search" (sql = ""): explanations ("why", "how does"),
 descriptions, anything that is not in these columns, and simple look-ups of one
 fact, which search finds well.
 
@@ -43,31 +78,61 @@ When you choose the tables, the query must follow these:
 """ + SQL_RULES + """
 
 Tables:
-{schema}"""
+{schema}
+
+Files:
+{files}"""
+
+
+class RouteReply(BaseModel):
+    route: str       # "table", "search" or "document"
+    sql: str         # the query, for "table"
+    document: str    # the file name, for "document" ("" = not clear)
+
+
+def write_route(tables, question, files, model=None):
+    """Phase 5.3: one Gemini call -> RouteReply (structured output)."""
+    from google.genai import types
+    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    names = "\n".join(sorted({Path(f).name for f in files})) or "(no files)"
+    response = get_client().models.generate_content(
+        model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        contents=f"Question: {question}",
+        config=types.GenerateContentConfig(
+            system_instruction=ROUTE_INSTRUCTION.format(schema=tables.schema() if len(tables) else "(no tables)",
+                                                        files=names),
+            temperature=0.0,                    # same question -> same route
+            response_mime_type="application/json",
+            response_schema=RouteReply,
+        ),
+    )
+    return response.parsed or RouteReply(route="search", sql="", document="")
 
 
 def routing_enabled():
     return os.environ.get("RAG_ROUTING", "on").lower() != "off"
 
 
-def choose_route(tables, question, sources=None, model=None):
+def choose_route(tables, question, sources=None, model=None, files=()):
     """
-    Returns ("table", sql) or ("search", reason).
+    Returns ("table", sql), ("search", reason) or ("document", file name or "").
     sources: the /only filter (stored sources), or None = all files. A query may
     use only tables from files inside the filter; otherwise the app searches.
+    files (Phase 5.3): the stored sources of all indexed files, so the router can
+    name the file a whole-document question means.
     """
     if not routing_enabled():
         return "search", "routing off"
-    if len(tables) == 0:
-        return "search", "no tables"
-    if sources is not None and not any(m["source"] in sources for m in tables.sources.values()):
-        return "search", "filter has no tables"         # skip the Gemini call
     try:
-        reply = write_sql(tables, question, model, instruction=ROUTE_INSTRUCTION)
+        reply = write_route(tables, question, files, model)
     except Exception as e:                               # no key, no internet, quota ...
         return "search", f"router failed ({type(e).__name__})"
-    if not reply.can_answer or not reply.sql.strip():
+    if reply.route == "document":
+        return "document", reply.document.strip()
+    if reply.route != "table" or not reply.sql.strip():
         return "search", "the tables do not fit"
+    if sources is not None and not any(m["source"] in sources for m in tables.sources.values()):
+        return "search", "filter has no tables"
     if sources is not None and any(tables.sources[t]["source"] not in sources
                                    for t in tables_in(tables, reply.sql)):
         return "search", "query uses a table outside the filter"

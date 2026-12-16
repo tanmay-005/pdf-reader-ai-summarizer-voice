@@ -23,6 +23,7 @@ Only "table" and "search" questions are scored. One Gemini call per question.
 
 import argparse
 import json
+import time
 from pathlib import Path
 
 from rag.eval_tables import TABLE_QUESTIONS, with_retry
@@ -51,8 +52,12 @@ def main():
     items = load_eval_set(DEFAULT_EVAL_FILE) + json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
     rows = []
     for item in items:
-        reply = with_retry(choose_route, tables, item["question"])
-        route, detail = ("search", reply) if isinstance(reply, str) else reply
+        for attempt in range(3):   # Phase 5.3: a failed router call is "search": not a real decision
+            reply = with_retry(choose_route, tables, item["question"])
+            route, detail = ("search", reply) if isinstance(reply, str) else reply
+            if not str(detail).startswith("router failed"):
+                break
+            time.sleep(20)
         expected = expected_route(item)
         ok = None if expected == "either" else route == expected
         rows.append({"id": item["id"], "question": item["question"], "expected": expected,

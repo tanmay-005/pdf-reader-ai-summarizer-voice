@@ -172,8 +172,12 @@ def format_sources(results):
     return "Sources:\n" + "\n\n".join(blocks)
 
 
-def system_instruction():
-    """The rules for this call: the base rules, plus the optional parts."""
+def system_instruction(base=None):
+    """The rules for this call: the base rules, plus the optional parts.
+    base (Phase 5.3): other base rules (whole-document questions); they get the
+    guardrails but never the general-knowledge part."""
+    if base is not None:
+        return base + (SOURCE_RULES if guardrails_enabled() else "")
     rules = SYSTEM_INSTRUCTION
     if general_knowledge_enabled():
         rules += GENERAL_KNOWLEDGE_RULES      # Phase 4.6b (refers to "the line above": keep it next)
@@ -187,7 +191,7 @@ def streaming_enabled():
     return os.environ.get("RAG_STREAM", "on").lower() != "off"
 
 
-def generate_answer(question, results, model=None, temperature=0.2, on_text=None):
+def generate_answer(question, results, model=None, temperature=0.2, on_text=None, instruction=None):
     """
     Send the prompt to Gemini and return the answer text.
 
@@ -199,13 +203,21 @@ def generate_answer(question, results, model=None, temperature=0.2, on_text=None
     pieces while it writes, and on_text(piece) is called for each one (the app
     prints them at once). The full text is still returned at the end, because
     the citations, the sources and the memory need all of it.
+    instruction (Phase 5.3): other base rules instead of SYSTEM_INSTRUCTION.
     """
+    return generate_text(build_prompt(question, results), system_instruction(instruction),
+                         model, temperature, on_text)
+
+
+def generate_text(contents, instruction, model=None, temperature=0.2, on_text=None):
+    """One Gemini call with these rules; streamed to on_text if it is given.
+    (Phase 5.3 split this out of generate_answer, for the long-document steps.)"""
     client = get_client()
     request = dict(
         model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
-        contents=build_prompt(question, results),
+        contents=contents,
         config=types.GenerateContentConfig(
-            system_instruction=system_instruction(),
+            system_instruction=instruction,
             temperature=temperature,
         ),
     )
