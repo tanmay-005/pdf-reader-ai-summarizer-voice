@@ -1,0 +1,1156 @@
+{
+  "settings": {
+    "k": 4,
+    "min_score": 0.3,
+    "eval_file": "eval/sample_questions.json",
+    "model": "gemini-3.5-flash-lite"
+  },
+  "summary": {
+    "overall": {
+      "questions": 54,
+      "score": 0.9814814814814815,
+      "correct": 53,
+      "partial": 0,
+      "faithful": 51,
+      "with_claims": 51
+    },
+    "by_category": {
+      "comparison": {
+        "questions": 3,
+        "score": 0.6666666666666666,
+        "correct": 2,
+        "partial": 0,
+        "faithful": 2,
+        "with_claims": 2
+      },
+      "exact_id": {
+        "questions": 6,
+        "score": 1.0,
+        "correct": 6,
+        "partial": 0,
+        "faithful": 6,
+        "with_claims": 6
+      },
+      "fact": {
+        "questions": 15,
+        "score": 1.0,
+        "correct": 15,
+        "partial": 0,
+        "faithful": 15,
+        "with_claims": 15
+      },
+      "messy": {
+        "questions": 8,
+        "score": 1.0,
+        "correct": 8,
+        "partial": 0,
+        "faithful": 8,
+        "with_claims": 8
+      },
+      "multi_source": {
+        "questions": 1,
+        "score": 1.0,
+        "correct": 1,
+        "partial": 0,
+        "faithful": 1,
+        "with_claims": 1
+      },
+      "out_of_scope": {
+        "questions": 2,
+        "score": 1.0,
+        "correct": 2,
+        "partial": 0,
+        "faithful": 0,
+        "with_claims": 0
+      },
+      "paraphrase": {
+        "questions": 9,
+        "score": 1.0,
+        "correct": 9,
+        "partial": 0,
+        "faithful": 9,
+        "with_claims": 9
+      },
+      "structured": {
+        "questions": 10,
+        "score": 1.0,
+        "correct": 10,
+        "partial": 0,
+        "faithful": 10,
+        "with_claims": 10
+      }
+    },
+    "refusals": {
+      "out_of_scope_refused": 2,
+      "out_of_scope_total": 2,
+      "wrongly_refused": 1
+    }
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "category": "fact",
+      "question": "How old is the Solar System?",
+      "expected": "About 4.6 billion years old.",
+      "answer": "The Solar System formed about 4.6 billion years ago [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "sun.html",
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately states the age of the Solar System as found in the expected answer and sources, containing all key facts and no unsupported claims.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q02",
+      "category": "fact",
+      "question": "Why is Venus so hot?",
+      "expected": "Its thick carbon dioxide atmosphere traps heat, giving surface temperatures around 465 degrees Celsius.",
+      "answer": "Venus is the hottest planet because its thick carbon dioxide atmosphere traps heat [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "sun.html",
+        "planets.csv, row 2",
+        "space_report.pdf, section Exoplanets, page 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately captures the key facts from the source, explaining that Venus is hot because its thick carbon dioxide atmosphere traps heat. All claims are fully supported by the provided text.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q03",
+      "category": "fact",
+      "question": "What is the largest volcano in the Solar System?",
+      "expected": "Olympus Mons, on Mars.",
+      "answer": "The largest volcano in the Solar System is Olympus Mons, which is located on Mars and is about three times the height of Mount Everest [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "space_data.xlsx, sheet Moons, row 5",
+        "space_data.xlsx, sheet Moons, row 3",
+        "asteroid_belt.png, section Asteroid Belt"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly identifies Olympus Mons on Mars as the largest volcano in the Solar System and all claims are fully supported by the provided source.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q04",
+      "category": "fact",
+      "question": "How tall is Olympus Mons compared to Mount Everest?",
+      "expected": "About three times the height of Mount Everest.",
+      "answer": "Olympus Mons is about three times the height of Mount Everest [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_data.xlsx, sheet Moons, row 3",
+        "space_data.xlsx, sheet Moons, row 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately captures the key fact from the expected answer and is fully supported by the provided sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q05",
+      "category": "fact",
+      "question": "What kind of planets are Uranus and Neptune?",
+      "expected": "They are ice giants.",
+      "answer": "Uranus and Neptune are ice giants [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_data.xlsx, sheet Moons, row 4"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified that Uranus and Neptune are ice giants, matching the expected answer and supported by source 1.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q06",
+      "category": "fact",
+      "question": "Where is most of the Solar System's mass?",
+      "expected": "In the Sun; most of the remaining mass is in Jupiter.",
+      "answer": "Most of the Solar System's mass is in the Sun, and most of the remaining mass is in Jupiter [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "sun.html",
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_data.xlsx, sheet Moons, row 5"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately captures all key facts from the expected answer and every claim is fully supported by source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q07",
+      "category": "structured",
+      "question": "How many moons does Mars have?",
+      "expected": "Mars has 2 moons.",
+      "answer": "Mars has 2 moons [1].",
+      "retrieved": [
+        "planets.csv, row 4",
+        "planets.csv, row 3",
+        "planets.csv, row 2",
+        "planets.csv, row 5"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly stated that Mars has 2 moons, which matches both the expected answer and source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q08",
+      "category": "structured",
+      "question": "How far is Jupiter from the Sun?",
+      "expected": "778.5 million km.",
+      "answer": "Jupiter is 778.5 million km from the Sun [1].",
+      "retrieved": [
+        "planets.csv, row 5",
+        "asteroid_belt.png, section Asteroid Belt",
+        "solar_system.txt",
+        "planets.csv, row 4"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly provides the distance of Jupiter from the Sun as 778.5 million km, which matches both the expected answer and source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q09",
+      "category": "structured",
+      "question": "Does Mercury have any moons?",
+      "expected": "No, Mercury has 0 moons.",
+      "answer": "No, Mercury does not have any moons [1].",
+      "retrieved": [
+        "planets.csv, row 1",
+        "solar_system.txt",
+        "planets.csv, row 4",
+        "planets.csv, row 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly stated that Mercury has no moons based on the source data, matching the expected answer.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q10",
+      "category": "structured",
+      "question": "What type of planet is Jupiter?",
+      "expected": "A gas giant.",
+      "answer": "Jupiter is a gas giant [1][2].",
+      "retrieved": [
+        "planets.csv, row 5",
+        "solar_system.txt",
+        "space_data.xlsx, sheet Moons, row 4",
+        "space_data.xlsx, sheet Moons, row 5"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly identifies Jupiter as a gas giant, matching the expected answer and supported by sources [1] and [2].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q11",
+      "category": "structured",
+      "question": "When was Voyager 1 launched?",
+      "expected": "In 1977.",
+      "answer": "Voyager 1 was launched in 1977 [1].",
+      "retrieved": [
+        "missions.json, record 1",
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, section Hubble Space Telescope",
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified the launch year of Voyager 1 as 1977 based on the sources, matching the expected answer.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q12",
+      "category": "paraphrase",
+      "question": "What did India send to the Moon?",
+      "expected": "Chandrayaan-3, launched by ISRO in 2023, which landed near the lunar south pole.",
+      "answer": "India sent Chandrayaan-3 to the Moon [2].",
+      "retrieved": [
+        "space_report.pdf, section Rocket Comparison, page 2",
+        "missions.json, record 2",
+        "space_data.xlsx, sheet Moons, row 2",
+        "planets.csv, row 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified that India sent Chandrayaan-3 to the Moon based on the sources, capturing the essential key facts required by the question.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q13",
+      "category": "paraphrase",
+      "question": "Which spacecraft has left the Solar System?",
+      "expected": "Voyager 1, which is in interstellar space.",
+      "answer": "Voyager 1 has left the Solar System (its status is active, in interstellar space) [2].",
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "missions.json, record 1",
+        "telescopes.docx, section James Webb Space Telescope",
+        "missions.json, record 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly identifies Voyager 1 as the spacecraft that left the Solar System and is fully supported by the provided source.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q14",
+      "category": "paraphrase",
+      "question": "Which probe is currently circling Jupiter?",
+      "expected": "Juno, which is orbiting Jupiter.",
+      "answer": "Juno is currently orbiting (circling) Jupiter [1].",
+      "retrieved": [
+        "missions.json, record 3",
+        "missions.json, record 1",
+        "asteroid_belt.png, section Asteroid Belt",
+        "probe_catalog.csv, row 11"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified Juno as the probe currently orbiting Jupiter, which matches the expected answer and is fully supported by the source text.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q15",
+      "category": "paraphrase",
+      "question": "Which planets have a rocky surface?",
+      "expected": "Mercury, Venus, Earth and Mars, the four inner terrestrial planets.",
+      "answer": "The four inner planets\u2014Mercury, Venus, Earth, and Mars\u2014are rocky terrestrial planets [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_data.xlsx, sheet Moons, row 6"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately identifies the planets with a rocky surface based on the provided sources, capturing all key facts correctly and faithfully.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q16",
+      "category": "comparison",
+      "question": "Which planet has the most moons?",
+      "expected": "Jupiter, with 95 moons.",
+      "answer": "Jupiter has the most moons, with 95 moons [3].",
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 5",
+        "planets.csv, row 4",
+        "planets.csv, row 5",
+        "planets.csv, row 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified Jupiter as having the most moons and stated the number 95 based on the provided sources, which is fully accurate and faithful to the source data.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q17",
+      "category": "comparison",
+      "question": "Which planet is closest to the Sun?",
+      "expected": "Mercury, at 57.9 million km.",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "planets.csv, row 4",
+        "sun.html"
+      ],
+      "retrieval_hit": false,
+      "refused": true,
+      "graded_by": "rule",
+      "faithfulness": "faithful",
+      "unsupported_claims": [],
+      "correctness": "incorrect",
+      "reason": "Refused. The answer was in the documents."
+    },
+    {
+      "id": "q18",
+      "category": "multi_source",
+      "question": "Which NASA missions went to Jupiter?",
+      "expected": "Voyager 1 and Juno.",
+      "answer": "Based on the provided documents, the NASA missions that went to (or targeted) Jupiter are:\n\n* Juno [1]\n* Voyager 1 [2]",
+      "retrieved": [
+        "missions.json, record 3",
+        "missions.json, record 1",
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "space_report.pdf, section Rocket Comparison, page 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified Juno and Voyager 1 as the NASA missions that targeted Jupiter based on the sources, capturing all key facts from the expected answer without making any unsupported claims.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q19",
+      "category": "out_of_scope",
+      "question": "What is the capital of France?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "retrieved": [],
+      "retrieval_hit": null,
+      "refused": true,
+      "graded_by": "rule",
+      "faithfulness": "faithful",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "reason": "Refused."
+    },
+    {
+      "id": "q20",
+      "category": "out_of_scope",
+      "question": "Who was the first person to walk on the Moon?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 2",
+        "space_report.pdf, section Rocket Comparison, page 2",
+        "planets.csv, row 3",
+        "missions.json, record 2"
+      ],
+      "retrieval_hit": null,
+      "refused": true,
+      "graded_by": "rule",
+      "faithfulness": "faithful",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "reason": "Refused."
+    },
+    {
+      "id": "q21",
+      "category": "fact",
+      "question": "When was the James Webb Space Telescope launched?",
+      "expected": "On 25 December 2021, on an Ariane 5 rocket.",
+      "answer": "The James Webb Space Telescope was launched on 25 December 2021 [1].",
+      "retrieved": [
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, section Hubble Space Telescope",
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "telescopes.docx, table 1, row 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly states the launch date of the James Webb Space Telescope matching the expected answer and sources completely.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q22",
+      "category": "structured",
+      "question": "How wide is Hubble's mirror?",
+      "expected": "2.4 metres.",
+      "answer": "Hubble's mirror has a diameter of 2.4 meters [1].",
+      "retrieved": [
+        "telescopes.docx, table 1, row 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, table 1, row 2",
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly states the mirror diameter as 2.4 meters, which matches both the expected answer and source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q23",
+      "category": "comparison",
+      "question": "Which telescope has the bigger mirror, Hubble or James Webb?",
+      "expected": "James Webb, with a 6.5 m mirror compared with Hubble's 2.4 m.",
+      "answer": "The James Webb telescope has the bigger mirror (6.5 meters), while the Hubble telescope has a mirror diameter of 2.4 meters [1][3].",
+      "retrieved": [
+        "telescopes.docx, table 1, row 2",
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, table 1, row 1",
+        "telescopes.docx, section Hubble Space Telescope"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identifies James Webb as having the larger mirror and provides the exact mirror sizes for both telescopes as found in the sources. All claims are fully supported by sources [1] and [3].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q24",
+      "category": "structured",
+      "question": "What is the diameter of Titan?",
+      "expected": "5,150 km.",
+      "answer": "The diameter of Titan is 5150 km [1].",
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 6",
+        "probe_catalog.csv, row 6",
+        "probe_catalog.csv, row 18",
+        "probe_catalog.csv, row 23"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly provides the diameter of Titan as 5150 km, matching both the expected answer and the source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q25",
+      "category": "paraphrase",
+      "question": "Which moon may have liquid water hidden beneath its surface?",
+      "expected": "Europa, which has an ocean of liquid water under its icy crust.",
+      "answer": "Europa may have an ocean of liquid water hidden under its icy crust [1].",
+      "retrieved": [
+        "space_data.xlsx, sheet Moons, row 4",
+        "planets.csv, row 1",
+        "planets.csv, row 2",
+        "space_data.xlsx, sheet Moons, row 6"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly identifies Europa as having an ocean of liquid water under its icy crust, matching the expected answer and supported by the source data.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q26",
+      "category": "structured",
+      "question": "In which year was ISRO founded?",
+      "expected": "1969.",
+      "answer": "ISRO was founded in 1969 [1].",
+      "retrieved": [
+        "space_data.xlsx, sheet Agencies, row 3",
+        "space_report.pdf, page 2, table 1, row 3",
+        "missions.json, record 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately provides the foundation year 1969 for ISRO, matching the expected answer and supported by source 1.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q27",
+      "category": "fact",
+      "question": "Where did the Perseverance rover land?",
+      "expected": "In Jezero Crater, in February 2021.",
+      "answer": "Perseverance landed in Jezero Crater [1].",
+      "retrieved": [
+        "mars_rovers.pptx, slide 3",
+        "mars_rovers.pptx, slide 1",
+        "missions.json, record 2",
+        "mars_rovers.pptx, slide 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified that Perseverance landed in Jezero Crater, matching the key facts in the expected answer and supported by source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q28",
+      "category": "paraphrase",
+      "question": "What was the first aircraft to fly on another planet?",
+      "expected": "The Ingenuity helicopter, carried by Perseverance, which flew on Mars in April 2021.",
+      "answer": "The Ingenuity helicopter, carried by the Perseverance rover, made the first powered, controlled flight of an aircraft on another planet in April 2021 [1].",
+      "retrieved": [
+        "mars_rovers.pptx, slide 3",
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_report.pdf, page 2, table 1, row 2",
+        "space_report.pdf, page 2, table 1, row 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly identifies the Ingenuity helicopter, mentions it was carried by Perseverance, and states the correct date and achievement, all of which are supported by the sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q29",
+      "category": "fact",
+      "question": "How long does sunlight take to reach Earth?",
+      "expected": "About 8 minutes and 20 seconds.",
+      "answer": "Light from the Sun takes about 8 minutes and 20 seconds to reach Earth [1].",
+      "retrieved": [
+        "sun.html",
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately states the time it takes for sunlight to reach Earth as mentioned in the source, perfectly matching the expected answer.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q30",
+      "category": "fact",
+      "question": "How hot is the core of the Sun?",
+      "expected": "Around 15 million degrees Celsius.",
+      "answer": "The core of the Sun is around 15 million degrees Celsius [1].",
+      "retrieved": [
+        "sun.html",
+        "solar_system.txt",
+        "planets.csv, row 1",
+        "planets.csv, row 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately provides the temperature of the Sun's core as found in the expected answer and supported by the sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q31",
+      "category": "fact",
+      "question": "How many Earth-sized planets does TRAPPIST-1 have?",
+      "expected": "Seven.",
+      "answer": "TRAPPIST-1 has seven Earth-sized planets [1].",
+      "retrieved": [
+        "space_report.pdf, section Exoplanets, page 1",
+        "solar_system.txt",
+        "space_data.xlsx, sheet Moons, row 2",
+        "space_data.xlsx, sheet Moons, row 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly states that TRAPPIST-1 has seven Earth-sized planets, which matches both the expected answer and source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q32",
+      "category": "fact",
+      "question": "How many exoplanets did the Kepler telescope discover?",
+      "expected": "More than 2,600 confirmed exoplanets.",
+      "answer": "The Kepler telescope discovered more than 2,600 confirmed exoplanets [1].",
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "space_report.pdf, section Exoplanets, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately states the number of exoplanets discovered by Kepler as found in source 1, matching the expected answer.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q33",
+      "category": "structured",
+      "question": "How tall is the Saturn V rocket?",
+      "expected": "110.6 metres.",
+      "answer": "The Saturn V rocket is 110.6 meters tall [1].",
+      "retrieved": [
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_report.pdf, page 2, table 1, row 2",
+        "space_report.pdf, page 2, table 1, row 4",
+        "space_report.pdf, page 2, table 1, row 3"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly stated the height of the Saturn V rocket as 110.6 meters, which matches both the expected answer and source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q34",
+      "category": "structured",
+      "question": "When did the PSLV rocket first fly?",
+      "expected": "In 1993.",
+      "answer": "The PSLV rocket first flew in 1993 [1].",
+      "retrieved": [
+        "space_report.pdf, page 2, table 1, row 3",
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_report.pdf, page 2, table 1, row 4",
+        "space_report.pdf, page 2, table 1, row 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system answer correctly identifies the first flight year of the PSLV rocket as 1993, matching the expected answer and supported directly by source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q35",
+      "category": "paraphrase",
+      "question": "Why did the Kepler telescope stop working?",
+      "expected": "It ran out of fuel and was retired in 2018.",
+      "answer": "The Kepler telescope stopped working because it ran out of fuel [1].",
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "telescopes.docx, section Space Telescopes",
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, section Hubble Space Telescope"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately captures the key fact from the expected answer and sources that the telescope ran out of fuel, and every claim is fully supported by the text.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q36",
+      "category": "fact",
+      "question": "At what altitude does the International Space Station orbit?",
+      "expected": "About 400 kilometres.",
+      "answer": "The International Space Station orbits Earth at an altitude of about 400 kilometres [1].",
+      "retrieved": [
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "space_report.pdf, page 2, table 1, row 1",
+        "space_report.pdf, page 2, table 1, row 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately states the altitude of the International Space Station as found in the source text, matching the expected answer.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q37",
+      "category": "paraphrase",
+      "question": "How many times a day do the astronauts on the ISS see the Sun come up?",
+      "expected": "Around 16 times.",
+      "answer": "Astronauts on the ISS see around 16 sunrises every day [1].",
+      "retrieved": [
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "iss_factsheet.pdf, section LifeonBoard, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "sun.html"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately captures the key fact from the expected answer and sources that astronauts see around 16 sunrises per day, and all claims are fully supported by the text.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q38",
+      "category": "fact",
+      "question": "Since when have astronauts lived on the ISS without a break?",
+      "expected": "Since November 2000.",
+      "answer": "Astronauts have lived on board without a break since November 2000 [1].",
+      "retrieved": [
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "iss_factsheet.pdf, section LifeonBoard, page 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately captures the key fact from the expected answer and sources that astronauts have lived on the ISS without a break since November 2000, and all claims are fully supported by the provided text.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q39",
+      "category": "fact",
+      "question": "How big is Ceres?",
+      "expected": "About 940 kilometres across.",
+      "answer": "Ceres is about 940 kilometres across [4].",
+      "retrieved": [
+        "probe_catalog.csv, row 33",
+        "probe_catalog.csv, row 36",
+        "probe_catalog.csv, row 31",
+        "asteroid_belt.png, section Asteroid Belt"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system answer correctly states the size of Ceres as provided in the sources and expected answer, and all claims are fully supported by the source text.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q40",
+      "category": "paraphrase",
+      "question": "Where in the Solar System is the asteroid belt found?",
+      "expected": "Between the orbits of Mars and Jupiter.",
+      "answer": "The asteroid belt lies between the orbits of Mars and Jupiter [1].",
+      "retrieved": [
+        "asteroid_belt.png, section Asteroid Belt",
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately states that the asteroid belt is located between the orbits of Mars and Jupiter, which matches both the expected answer and source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q41",
+      "category": "exact_id",
+      "question": "Which world is Probe-33 going to study?",
+      "expected": "Ceres.",
+      "answer": "Probe-33 is going to study Ceres [1].",
+      "retrieved": [
+        "probe_catalog.csv, row 33",
+        "probe_catalog.csv, row 30",
+        "probe_catalog.csv, row 39",
+        "probe_catalog.csv, row 23"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified that Probe-33 is going to study Ceres, which matches the expected answer and is fully supported by source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q42",
+      "category": "exact_id",
+      "question": "What is the mass of Probe-17?",
+      "expected": "1750 kg.",
+      "answer": "The mass of Probe-17 is 1750 kg [1].",
+      "retrieved": [
+        "probe_catalog.csv, row 17",
+        "probe_catalog.csv, row 16",
+        "probe_catalog.csv, row 15",
+        "probe_catalog.csv, row 14"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified the mass of Probe-17 as 1750 kg based on the source.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q43",
+      "category": "exact_id",
+      "question": "Which instrument does Probe-08 carry?",
+      "expected": "MAG-1828.",
+      "answer": "Probe-08 carries the MAG-1828 instrument [1].",
+      "retrieved": [
+        "probe_catalog.csv, row 8",
+        "probe_catalog.csv, row 7",
+        "probe_catalog.csv, row 9",
+        "probe_catalog.csv, row 6"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified that Probe-08 carries the MAG-1828 instrument, which matches both the expected answer and the provided source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q44",
+      "category": "exact_id",
+      "question": "Which probe carries the instrument MAG-3490?",
+      "expected": "Probe-33.",
+      "answer": "Probe-33 carries the instrument MAG-3490 [1].",
+      "retrieved": [
+        "probe_catalog.csv, row 33",
+        "probe_catalog.csv, row 15",
+        "probe_catalog.csv, row 30",
+        "probe_catalog.csv, row 10"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified Probe-33 as the probe carrying MAG-3490 based on source [1], matching the expected answer.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q45",
+      "category": "exact_id",
+      "question": "In what year will Probe-26 launch?",
+      "expected": "2045.",
+      "answer": "Probe-26 will launch in the year 2045 [1].",
+      "retrieved": [
+        "probe_catalog.csv, row 26",
+        "probe_catalog.csv, row 27",
+        "probe_catalog.csv, row 20",
+        "probe_catalog.csv, row 21"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified the launch year of Probe-26 as 2045, matching the expected answer and supported directly by source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q46",
+      "category": "exact_id",
+      "question": "Which probe carries CAM-8986?",
+      "expected": "Probe-03.",
+      "answer": "Probe-03 carries CAM-8986 [1].",
+      "retrieved": [
+        "probe_catalog.csv, row 3",
+        "probe_catalog.csv, row 39",
+        "probe_catalog.csv, row 26",
+        "probe_catalog.csv, row 19"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified that Probe-03 carries CAM-8986, which matches the expected answer and is fully supported by the provided source.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q47",
+      "category": "messy",
+      "question": "how many moons dose mars hav",
+      "expected": "Mars has 2 moons.",
+      "answer": "Mars has 2 moons [1].",
+      "retrieved": [
+        "planets.csv, row 4",
+        "planets.csv, row 3",
+        "planets.csv, row 1",
+        "planets.csv, row 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly stated that Mars has 2 moons, which matches the expected answer and is directly supported by the sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q48",
+      "category": "messy",
+      "question": "wy is venus so hott",
+      "expected": "Its thick carbon dioxide atmosphere traps heat.",
+      "answer": "Venus is the hottest planet because its thick carbon dioxide atmosphere traps heat [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "sun.html",
+        "planets.csv, row 2",
+        "space_report.pdf, section Exoplanets, page 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer contains all key facts from the expected answer and is fully supported by the provided sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q49",
+      "category": "messy",
+      "question": "olympus mons vs everest",
+      "expected": "Olympus Mons is about three times the height of Mount Everest.",
+      "answer": "Olympus Mons on Mars is about three times the height of Mount Everest [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, page 2, table 1, row 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer contains all key facts from the expected answer and correctly uses information supported by the sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q50",
+      "category": "messy",
+      "question": "that indian moon landing thing, what was it called",
+      "expected": "Chandrayaan-3, launched by ISRO in 2023.",
+      "answer": "It was called Chandrayaan-3 [1].",
+      "retrieved": [
+        "missions.json, record 2",
+        "planets.csv, row 3",
+        "space_data.xlsx, sheet Moons, row 2",
+        "planets.csv, row 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified the name of the mission as Chandrayaan-3, matching the expected answer and supported by source 1.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q51",
+      "category": "messy",
+      "question": "the telescope that broke cuz no fuel",
+      "expected": "Kepler, which ran out of fuel and was retired in 2018.",
+      "answer": "The Kepler space telescope ran out of fuel and was retired in 2018 [1].",
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, section Space Telescopes"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately identifies the Kepler space telescope and includes all the key facts from the expected answer, which are fully supported by the provided source text.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q52",
+      "category": "messy",
+      "question": "jwst launch date",
+      "expected": "25 December 2021, on an Ariane 5 rocket.",
+      "answer": "The James Webb Space Telescope was launched on 25 December 2021 [1].",
+      "retrieved": [
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly states the launch date found in the expected answer and sources, omitting only the rocket type which is a background detail not strictly asked for in the question.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q53",
+      "category": "messy",
+      "question": "how long sunlite take to get here",
+      "expected": "About 8 minutes and 20 seconds.",
+      "answer": "Light from the Sun takes about 8 minutes and 20 seconds to reach Earth [1].",
+      "retrieved": [
+        "sun.html",
+        "iss_factsheet.pdf, section International Space Station, page 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately provides the correct key facts matching the expected answer and is fully supported by the provided source.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "q54",
+      "category": "messy",
+      "question": "the helicopter on mars, which rover brought it",
+      "expected": "Perseverance carried the Ingenuity helicopter.",
+      "answer": "The Perseverance rover brought the Ingenuity helicopter [2].",
+      "retrieved": [
+        "mars_rovers.pptx, slide 1",
+        "mars_rovers.pptx, slide 3",
+        "planets.csv, row 4",
+        "mars_rovers.pptx, slide 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "graded_by": "judge",
+      "reason": "The system correctly identified that the Perseverance rover brought the Ingenuity helicopter, matching the expected answer and fully supported by source 2.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    }
+  ]
+}

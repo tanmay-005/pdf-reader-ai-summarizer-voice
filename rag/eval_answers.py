@@ -245,6 +245,24 @@ def summarize(rows):
     }
 
 
+BUSY_WAITS = (30, 60, 120)   # seconds
+
+
+def grade_patiently(store, item):
+    """grade_question(), but a busy Google server (500/503/504) gets more time:
+    the SDK tries only 3 times in about 6 seconds. The app must answer the
+    user quickly; a test run can wait, and one 503 at question 43 of 54 would
+    otherwise lose the whole run (seen 2026-12-17)."""
+    for wait in BUSY_WAITS + (None,):
+        try:
+            return grade_question(store, item)
+        except errors.ServerError as e:
+            if wait is None:
+                raise
+            print(f"   (Google is busy: {e.code}. Waiting {wait} s, then trying this question again)", flush=True)
+            time.sleep(wait)
+
+
 def print_report(rows, summary):
     print(f"\n{'id':<4} {'category':<13} {'retr':<5} {'correct':<10} {'faithful':<11} by")
     for r in rows:
@@ -303,7 +321,7 @@ if __name__ == "__main__":
     for n, item in enumerate(eval_set, start=1):
         print(f"[{n}/{len(eval_set)}] {item['id']} {item['question']}", flush=True)
         try:
-            rows.append(grade_question(store, item))
+            rows.append(grade_patiently(store, item))
         except errors.ClientError as e:
             if not is_quota_error(e):
                 raise

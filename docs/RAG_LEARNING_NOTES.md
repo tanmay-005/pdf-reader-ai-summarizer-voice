@@ -2532,6 +2532,30 @@ Two real calls on gemini-3.5-flash-lite through the wrapper (one normal, one str
 
 **Idea to remember:** a retry helps only when time fixes the problem. Seconds fix a per-minute limit and a busy server; nothing but the reset fixes a daily limit. Before you retry, ask "will waiting a few seconds change the result?"
 
+
+**Follow-up (2026-12-17): do the new prompt rules change the answers? (answer evaluation on gemini-3.5-flash-lite)**
+- **The test:** the answer evaluation (Phase 1.3: 54 questions, the search route, graded by the judge) ran TWO times on the same day, model and code: with `ANSWER_STYLE_RULES`, and with the rules removed for that run only (a scratch script set `ANSWER_STYLE_RULES = ""`; no file change). So the rules are the only difference. A comparison with the old baseline would mix in every change since then (hybrid search, reranking, chunk sizes, 20 → 54 questions).
+```
+python -m rag.eval_answers --model gemini-3.5-flash-lite --save style_rules_lite35
+(scratch script, rules removed)        --model gemini-3.5-flash-lite --save no_style_rules_lite35
+```
+
+| | With the rules | Without the rules |
+|---|---|---|
+| Correct | **53/54 (98%)** | 53/54 (98%) |
+| Faithful (every claim in the sources) | **51/51** | 51/51 |
+| Out-of-scope questions refused | 2/2 | 2/2 |
+| In-scope questions wrongly refused | 1 (q17) | 1 (q17) |
+| Average answer length | 61 characters | 58 characters |
+
+- **Result: no change in correctness or faithfulness.** 40 of 54 answers were word-for-word the same; the other 14 only used other words, with the same grade. Examples:
+  - q09 "Does Mercury have any moons?" — with: "No, Mercury does not have any moons [1]." / without: "No, Mercury has 0 moons [1]."
+  - q14 "Which probe is currently circling Jupiter?" — with: "Juno is currently orbiting (circling) Jupiter [1]." / without: "Juno [1]."
+  The rules keep normal answers short; they act only when the user asks for another form.
+- **The one wrong answer, q17 "Which planet is closest to the Sun?", is a SEARCH miss, the same in both runs:** search returned solar_system.txt, a PDF page, planets.csv row 4 (Mars) and sun.html, not row 1 (Mercury), so the answer was the not-found sentence. In the app the router sends this question to the table route (`ORDER BY distance`), which answers it (Phase 5.2: 13/13 table questions). This evaluation tests the search route only.
+- **Limit:** the 54 questions are plain questions. No question asks for a form ("in simple language", "in 3 bullets"), so this run cannot show the small helper words seen in the "simple language" test. A few form-request questions in the set would measure that.
+- **Problem seen in the run:** the first try stopped at question 2 (with the rules) and question 43 (without): Google answered 503 "This model is currently experiencing high demand" more than the SDK's 3 quick tries. `rag/eval_answers.py` now has `grade_patiently()`: on a busy server (500/503/504) it waits 30 s, 60 s, then 120 s and tries that question again. It was needed 5 and 3 times in the second try. The APP still tells the user at once: a person waits for the app, nobody waits for a test run.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voice (a server voice with edge-tts is Phase 7.3).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -2628,6 +2652,7 @@ Two real calls on gemini-3.5-flash-lite through the wrapper (one normal, one str
 | Phase 7.2 follow-up: error messages showed Google's terms ("Gemini did not answer (ServerError)", "retry in 19h15m") | Each place made its own message | `user_message(e)` in `rag/generator.py`: plain messages for busy, limit (with hours and minutes), and key errors |
 | "retry in 19h15m27.5s" was read as 0 seconds | `dict(findall(...))` made the numbers the keys | `{unit: float(number) for number, unit in ...}` |
 | A used-up daily limit was tried 3 times per call, so the user waited for the same error | The SDK retries by status code, and both limits are 429 | SDK retries only 500/503/504; `QuotaAwareClient` waits for the per-minute limit and stops at once on the daily one ("PerDay" in the error) |
+| The answer evaluation stopped at question 43 of 54 with 503 "high demand", and lost the whole run | The SDK tries only 3 times in about 6 s; the evaluation caught only limit errors | `grade_patiently()` in `rag/eval_answers.py`: wait 30, 60, 120 s on 500/503/504 |
 
 ---
 
@@ -2767,6 +2792,7 @@ python -m rag.api                         # Phase 7.1 + 7.2: the server; open ht
 | `43c2d29` | Serve the RAG app as a web API with FastAPI |
 | `6ff5a37` | Add a web page for asking questions about your documents (Phase 7.2, KaTeX, prompt style rules) |
 | `0a08621` | Show plain messages when Gemini is busy or the limit is used up (replaces the router retry; notes repair) |
+| `bca6418` | Stop retrying Gemini calls when the daily limit is used up |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
@@ -2852,6 +2878,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 **A. To do DURING the build (now, before and while we go to production).**
 Known weak points and open decisions in what we are building. These come first.
 - ~~**Router retry:**~~ replaced by plain messages (2026-12-17, section 36): a short "server is busy" sentence when the router fails, and plain busy/limit errors. The Gemini client already retries 3 times. ~~Do not retry a used-up DAILY limit~~ done (2026-12-17, section 36)
+- ~~**Answer evaluation on the latest model:**~~ done (2026-12-17, section 36): with and without the new prompt rules on gemini-3.5-flash-lite, both 53/54 correct and 51/51 faithful. Still open: add a few form-request questions ("in simple language") to the set
 - **Phase 5.3 test on the latest model:** run `python -m rag.eval_documents --model gemini-3.5-flash-lite --save phase5_3_documents_lite35` when the daily quota resets, and compare with the `gemini-3.1-flash-lite` run
 - ~~**Phase 7.2 web page:**~~ ✅ done (6ff5a37, section 36)
 - **Read aloud (text to speech, voiceover), Phase 7.3:** `edge-tts` from the original app, through a `/speak` endpoint, and the "Read aloud" button on each answer. Privacy: `edge-tts` sends the answer text to Microsoft's online voice service. (Moved to B and back to A on 2026-12-17: it is part of the build.)
@@ -7817,6 +7844,24 @@ def summarize(rows):
     }
 
 
+BUSY_WAITS = (30, 60, 120)   # seconds
+
+
+def grade_patiently(store, item):
+    """grade_question(), but a busy Google server (500/503/504) gets more time:
+    the SDK tries only 3 times in about 6 seconds. The app must answer the
+    user quickly; a test run can wait, and one 503 at question 43 of 54 would
+    otherwise lose the whole run (seen 2026-12-17)."""
+    for wait in BUSY_WAITS + (None,):
+        try:
+            return grade_question(store, item)
+        except errors.ServerError as e:
+            if wait is None:
+                raise
+            print(f"   (Google is busy: {e.code}. Waiting {wait} s, then trying this question again)", flush=True)
+            time.sleep(wait)
+
+
 def print_report(rows, summary):
     print(f"\n{'id':<4} {'category':<13} {'retr':<5} {'correct':<10} {'faithful':<11} by")
     for r in rows:
@@ -7875,7 +7920,7 @@ if __name__ == "__main__":
     for n, item in enumerate(eval_set, start=1):
         print(f"[{n}/{len(eval_set)}] {item['id']} {item['question']}", flush=True)
         try:
-            rows.append(grade_question(store, item))
+            rows.append(grade_patiently(store, item))
         except errors.ClientError as e:
             if not is_quota_error(e):
                 raise
