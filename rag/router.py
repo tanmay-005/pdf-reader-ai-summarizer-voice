@@ -113,6 +113,24 @@ def routing_enabled():
     return os.environ.get("RAG_ROUTING", "on").lower() != "off"
 
 
+ROUTER_FAILED = "router failed"
+
+# Phase 7.2 follow-up: a failed router call falls back to search. For a
+# whole-document question ("What is this paper about?") or a count ("How many
+# planets?") that answer can be less complete, but it looks normal. The user
+# gets one plain sentence (no "router", no error names); the server log has
+# the details.
+ROUTER_FAILED_NOTE = ("The server is busy, so this answer may be shorter or less complete than usual. "
+                      "Try again after some time for a full answer.")
+
+
+def route_note(route, detail):
+    """The note for the user when the router failed and search was used, else None."""
+    if route == "search" and str(detail).startswith(ROUTER_FAILED):
+        return ROUTER_FAILED_NOTE
+    return None
+
+
 def choose_route(tables, question, sources=None, model=None, files=()):
     """
     Returns ("table", sql), ("search", reason) or ("document", file name or "").
@@ -126,7 +144,8 @@ def choose_route(tables, question, sources=None, model=None, files=()):
     try:
         reply = write_route(tables, question, files, model)
     except Exception as e:                               # no key, no internet, quota ...
-        return "search", f"router failed ({type(e).__name__})"
+        print(f"Router failed: {type(e).__name__}: {e}")   # the full error, for the server log
+        return "search", f"{ROUTER_FAILED} ({type(e).__name__})"
     if reply.route == "document":
         return "document", reply.document.strip()
     if reply.route != "table" or not reply.sql.strip():

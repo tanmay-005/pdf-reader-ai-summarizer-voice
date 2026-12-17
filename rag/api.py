@@ -35,7 +35,6 @@ Run it (only this computer can connect: 127.0.0.1):
            or http://127.0.0.1:8000/docs   (FastAPI makes a test page)
 """
 
-import re
 import threading
 import uuid
 from collections import OrderedDict
@@ -47,12 +46,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from rag.generator import NOT_FOUND_ANSWER, split_citations
+from rag.generator import NOT_FOUND_ANSWER, split_citations, user_message
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
 from rag.memory import Conversation, condense
 from rag.pipeline import answer_question
 from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
+from rag.router import route_note
 from rag.table_qa import TableDB
 from rag.vector_store import sync_index
 
@@ -233,17 +233,11 @@ def warnings_for(answer, results):
 
 
 def gemini_error(e):
-    """A short message for the user, not Google's whole error text (which can
-    be 2,000 characters of JSON). The full error is printed on the server."""
+    """A short plain message for the user (user_message in rag/generator.py).
+    The full error is printed on the server."""
     print(f"/ask failed: {type(e).__name__}: {e}")
-    text = str(e)
-    if "RESOURCE_EXHAUSTED" in text or "429" in text[:20]:
-        wait = re.search(r"retry in (\d+h)?(\d+m)?", text)
-        when = f" Try again in about {''.join(g for g in wait.groups() if g)}." if wait and any(wait.groups()) else ""
-        return HTTPException(429, "The Gemini free-tier limit is used up." + when)
-    if "API key" in text or "API_KEY" in text:
-        return HTTPException(500, "The Gemini API key is missing or not valid. Check the .env file.")
-    return HTTPException(502, f"Gemini did not answer ({type(e).__name__}). Try again.")
+    status, message = user_message(e)
+    return HTTPException(status, message)
 
 
 @app.post("/ask")
@@ -277,7 +271,7 @@ def ask(request: AskRequest):
         "detail": detail,               # the SQL, or the files read, or why search was used
         "searched_only": [Path(s).name for s in sources] if sources else None,
         "sources": source_list(answer, results),
-        "warnings": warnings_for(answer, results),
+        "warnings": ([note] if (note := route_note(route, detail)) else []) + warnings_for(answer, results),
     }
 
 

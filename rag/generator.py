@@ -243,6 +243,39 @@ def generate_answer(question, results, model=None, temperature=0.2, on_text=None
                          model, temperature, on_text)
 
 
+BUSY_MESSAGE = "The server is busy, or something went wrong. Try again after some time."
+
+
+def wait_seconds(text):
+    """How long Google says to wait, from a 429 error text ("Please retry in
+    19h15m27.5s" or "'retryDelay': '69327s'"), in seconds; None if not given."""
+    found = re.search(r"retry in ((?:\d+h)?(?:\d+m)?(?:[\d.]+s)?)", text)
+    if found and found.group(1):
+        parts = {unit: float(number) for number, unit in re.findall(r"([\d.]+)([hms])", found.group(1))}
+        return parts.get("h", 0) * 3600 + parts.get("m", 0) * 60 + parts.get("s", 0)
+    found = re.search(r"retryDelay\W+(\d+)s", text)
+    return float(found.group(1)) if found else None
+
+
+def user_message(e):
+    """(HTTP status, a short plain message) for an error from a Gemini call.
+    The user never sees Google's error text (it can be 2,000 characters of
+    JSON) or words like "router" or "ServerError"; the server log keeps them."""
+    text = str(e)
+    if "RESOURCE_EXHAUSTED" in text or text.startswith("429"):
+        wait = wait_seconds(text)
+        if wait is None:
+            return 429, "The free limit is used up. Try again later, when the limit resets."
+        if wait < 120:   # the per-minute limit, not the daily one
+            return 429, "Too many questions in a short time. Wait about a minute, then try again."
+        hours, minutes = int(wait // 3600), int(wait % 3600 // 60)
+        when = f"{hours} h {minutes} min" if hours else f"{minutes} min"
+        return 429, f"The daily limit is used up. Try again in about {when}, when the limit resets."
+    if "API key" in text or "API_KEY" in text:
+        return 500, "The Gemini API key is missing or not valid. Check the .env file."
+    return 502, BUSY_MESSAGE
+
+
 def generate_text(contents, instruction, model=None, temperature=0.2, on_text=None):
     """One Gemini call with these rules; streamed to on_text if it is given.
     (Phase 5.3 split this out of generate_answer, for the long-document steps.)"""

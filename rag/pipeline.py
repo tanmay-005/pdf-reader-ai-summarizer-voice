@@ -41,7 +41,7 @@ from pathlib import Path
 
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
-                           streaming_enabled)
+                           streaming_enabled, user_message)
 from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
@@ -51,7 +51,7 @@ from rag import memory
 from rag.documents import MAX_FILES, answer_document
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.memory import Conversation, condense, memory_enabled
-from rag.router import choose_route, routing_enabled
+from rag.router import choose_route, route_note, routing_enabled
 from rag.table_qa import TableDB, UnsafeQuery, ask_tables, result_to_sources, run_sql
 from rag.vector_store import backend_name
 
@@ -322,7 +322,7 @@ def ask_table_question(tables, question):
         print("\n(Cancelled. Ask again, or type 'exit'.)\n")
         return
     except Exception as e:  # no API key, no internet, rate limit hit
-        print(f"Error: {e}\n")
+        print(f"Error: {user_message(e)[1]}  ({type(e).__name__})\n")
         return
     if not (stream and stream.printed):     # not streamed: print it all now
         print(f"\nSQL: {sql or '(the tables cannot answer this)'}")
@@ -424,7 +424,7 @@ def main():
             print("\n(Cancelled. Ask again, or type 'exit'.)\n")
             continue
         except Exception as e:  # e.g. no API key, no internet, rate limit hit
-            print(f"Error: {e}\n")
+            print(f"Error: {user_message(e)[1]}  ({type(e).__name__})\n")
             continue
 
         conversation.add(question, answer)
@@ -449,6 +449,9 @@ def main():
                 print(f"\nSearch queries: {[question] + rewrite_query(question)}")
             print(f"\nAI: {answer}\n")
         print_sources(answer, results)    # Phase 6.1: only the cited sources
+        note = route_note(route, sql)
+        if note:
+            print(f"  Note: {note}")
         print()
 
 
