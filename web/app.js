@@ -1,0 +1,765 @@
+/*
+  PHASE 7.2: THE WEB PAGE (behaviour)
+
+  The page talks to the API of Phase 7.1 (rag/api.py) on the same server:
+      GET    /files          the documents (name, type, chunks)
+      POST   /upload         add or replace a document
+      DELETE /files/{name}   delete a document
+      POST   /ask            a question -> answer, sources, warnings
+      POST   /new            forget a conversation's memory (deleted chat)
+
+  Safety rules for this file:
+    - Text from the server (answers, sources, file names) is ALWAYS put on
+      the page with textContent, NEVER with innerHTML. An answer or a
+      document that contains "<img src=...>" or "<script>" shows as plain
+      text; it cannot load anything or run code.
+    - Links in answers are not made clickable.
+  Chats are saved in this browser (localStorage), not on the server.
+*/
+'use strict';
+
+const STORE_KEY = 'docask.v1';
+const MAX_UPLOAD_MB = 20;               // the same limit as MAX_UPLOAD_MB in rag/api.py
+const SIDE_MIN = 200, SIDE_MAX = 420, SIDE_DEFAULT = 260;
+
+const $ = (id) => document.getElementById(id);
+const app = $('app');
+const narrow = window.matchMedia('(max-width: 900px)');
+
+let files = [];                // [{name, type, chunks}] from GET /files
+const chosen = new Set();      // "Search only in" check boxes
+let busy = false;              // one question at a time
+let controller = null;         // AbortController of the question that is waiting (the Stop button)
+let speakingId = null;         // the answer that is read aloud now
+let openMenu = null;           // {kind: 'doc' | 'chat', key}
+let renamingId = null;
+let filesError = null;
+let toastTimer = null;
+const sourcesOpen = new Map(); // message id -> is the sources box open
+
+// ---------------------------------------------------------------- saved state
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && Array.isArray(s.chats)) {
+      for (const chat of s.chats) {
+        for (const m of chat.msgs) {
+          if (!m.a && !m.error) m.error = 'The page was closed before the answer came. Ask again.';
+        }
+      }
+      return s;
+    }
+  } catch (e) { /* damaged or blocked storage: start empty */ }
+  return { chats: [], current: null, theme: null, sideW: SIDE_DEFAULT, sideClosed: false };
+}
+
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch (e) { toast('This browser did not save your chats (its storage is full or blocked).'); }
+}
+
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+function currentChat() {
+  let chat = state.chats.find((c) => c.id === state.current);
+  if (!chat) {
+    chat = state.chats[0];
+    if (!chat) { chat = { id: newId(), title: 'New chat', cid: null, msgs: [] }; state.chats.unshift(chat); }
+    state.current = chat.id;
+  }
+  return chat;
+}
+
+// ---------------------------------------------------------------- small helpers
+
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;      // never innerHTML
+  return e;
+}
+
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '#i-' + name);
+  svg.append(use);
+  return svg;
+}
+
+function button(className, iconName, label, onClick) {
+  const b = el('button', className);
+  b.type = 'button';
+  if (iconName) b.append(icon(iconName));
+  if (label) { b.title = label; b.setAttribute('aria-label', label); }
+  b.addEventListener('click', (ev) => { ev.stopPropagation(); onClick(ev); });
+  return b;
+}
+
+function fileIcon(type, name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (type === 'image') return 'photo';
+  if (['csv', 'xlsx'].includes(ext)) return 'table';
+  return 'file';
+}
+
+function toast(text, ms = 2600) {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  if (ms) toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+}
+
+/** Ask "Delete ...?" Returns a Promise: true for Delete, false for Cancel. */
+function confirmDialog(title, text, okLabel) {
+  return new Promise((resolve) => {
+    const before = document.activeElement;
+    $('dlgTitle').textContent = title;
+    $('dlgText').textContent = text;
+    $('dlgOk').textContent = okLabel;
+    $('dlgShade').hidden = false;
+    $('dlg').hidden = false;
+    $('dlgNo').focus();
+    const done = (answer) => {
+      $('dlgShade').hidden = true;
+      $('dlg').hidden = true;
+      $('dlgOk').onclick = $('dlgNo').onclick = $('dlgShade').onclick = null;
+      document.removeEventListener('keydown', onKey, true);
+      if (before && before.focus) before.focus();
+      resolve(answer);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    document.addEventListener('keydown', onKey, true);
+    $('dlgOk').onclick = () => done(true);
+    $('dlgNo').onclick = () => done(false);
+    $('dlgShade').onclick = () => done(false);
+  });
+}
+
+/** Call the API. Returns the JSON, or throws an Error with a message for the user. */
+async function api(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch (e) {
+    if (e.name === 'AbortError') throw e;          // the user pressed Stop
+    throw new Error('The server does not answer. Is "python -m rag.api" running?');
+  }
+  let data = null;
+  try { data = await response.json(); } catch (e) { /* not JSON */ }
+  if (!response.ok) {
+    const detail = data && data.detail;
+    const message = typeof detail === 'string' ? detail
+      : Array.isArray(detail) ? 'The request was not valid.' : `The server answered with error ${response.status}.`;
+    throw new Error(message);
+  }
+  return data;
+}
+
+// ---------------------------------------------------------------- answer text
+
+/** "1, 3" -> [1, 3]   "2-4" -> [2, 3, 4]   (the same rule as cited_numbers() in rag/generator.py) */
+function citationNumbers(group) {
+  const numbers = [];
+  for (const part of group.split(/\s*,\s*/)) {
+    const ends = part.split(/\s*[–-]\s*/).map(Number);
+    if (ends.length === 2 && ends[1] >= ends[0] && ends[1] - ends[0] < 50) {
+      for (let n = ends[0]; n <= ends[1]; n++) numbers.push(n);
+    } else {
+      numbers.push(...ends);
+    }
+  }
+  return numbers;
+}
+
+/*
+  Math (KaTeX). Gemini writes formulas in LaTeX: $...$ in a sentence, $$...$$
+  (or \[...\]) on a line of their own. KaTeX turns them into MathML, which the
+  browser draws as real math. The settings make it safe for text from outside:
+    trust: false        no \href, \url, \includegraphics, \htmlClass ... (no links,
+                        no images, no HTML attributes from the answer)
+    output: 'mathml'    no KaTeX CSS or fonts needed; no inline styles (our CSP)
+    throwOnError: true  a bad formula is reported to us; we show it as plain text
+                        (KaTeX's own red error text uses an inline style, which our CSP blocks)
+    maxExpand, maxSize  a formula cannot make the page hang or grow huge
+  Without the KaTeX file (web/vendor/katex/katex.min.js) the formula stays text.
+*/
+const KATEX_OPTIONS = { output: 'mathml', throwOnError: true, trust: false, strict: 'ignore', maxExpand: 300, maxSize: 20 };
+
+function mathElement(tex, display) {
+  const box = el('span', display ? 'math math-display' : 'math');
+  if (window.katex && tex.length <= 2000) {
+    try { window.katex.render(tex, box, { ...KATEX_OPTIONS, displayMode: display }); return box; }
+    catch (e) { box.classList.add('math-error'); box.title = 'This formula could not be shown'; }
+  }
+  box.textContent = display ? `$$${tex}$$` : `$${tex}$`;
+  return box;
+}
+
+// $$..$$ | \[..\] | \(..\) | $..$ (not money: "$5 and $10" stays text) | **bold** | [1, 2] citations
+const INLINE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?=[^\s$])([^$\n]+?)(?<=\S)\$(?![\w$])|(\*\*[^*]+\*\*)|\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g;
+
+/** Add one line of answer text: math, **bold** and [n] citations become elements, the rest is plain text. */
+function addInline(parent, text, cited, onCite) {
+  let last = 0;
+  for (const match of text.matchAll(INLINE)) {
+    if (match.index > last) parent.append(document.createTextNode(text.slice(last, match.index)));
+    const [whole, display1, display2, inline1, inline2, bold, group] = match;
+    if (display1 !== undefined || display2 !== undefined) {
+      parent.append(mathElement((display1 ?? display2).trim(), true));
+    } else if (inline1 !== undefined || inline2 !== undefined) {
+      const tex = (inline1 ?? inline2).trim();
+      parent.append(/^[\d.,\s]+$/.test(tex) ? document.createTextNode(whole) : mathElement(tex, false));
+    } else if (bold) {
+      parent.append(el('strong', null, bold.slice(2, -2)));
+    } else {
+      const numbers = citationNumbers(group).filter((n) => cited.has(n));
+      if (!numbers.length) {
+        parent.append(document.createTextNode(whole));
+      } else {
+        // drop the space before the first chip: "95 [1]." -> "95" + chip + "."
+        let prev = parent.lastChild;
+        if (prev && prev.nodeType === Node.TEXT_NODE && !prev.textContent.trim()) { prev.remove(); prev = parent.lastChild; }
+        if (prev && prev.nodeType === Node.TEXT_NODE) prev.textContent = prev.textContent.replace(/\s+$/, '');
+        // after a formula on its own line, the chips go at the end of that line
+        const target = prev && prev.classList && prev.classList.contains('math-display') ? prev : parent;
+        for (const n of numbers) {
+          const chip = button('cite', null, 'Show source ' + n, () => onCite(n));
+          chip.textContent = String(n);
+          target.append(chip);
+        }
+      }
+    }
+    last = match.index + whole.length;
+  }
+  if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
+}
+
+/** The answer as paragraphs, bullet lists and numbered lists (a small, safe part of Markdown). */
+function renderAnswerText(text, cited, onCite) {
+  const box = el('div', 'answer-text');
+  let list = null;
+  let paragraph = null;
+  text = text.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/g, (m) => m.replace(/\s*\n\s*/g, ' '));   // a formula over several lines -> one line
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    const bullet = line.match(/^[-*•]\s+(.*)$/);
+    const numbered = line.match(/^(\d+)[.)]\s+(.*)$/);
+    const heading = line.match(/^#{1,6}\s+(.*)$/);
+    if (!line) { list = null; paragraph = null; continue; }
+    if (bullet || numbered) {
+      const tag = bullet ? 'UL' : 'OL';
+      if (!list || list.tagName !== tag) { list = el(tag.toLowerCase()); box.append(list); }
+      const li = el('li');
+      addInline(li, bullet ? bullet[1] : numbered[2], cited, onCite);
+      list.append(li);
+      paragraph = null;
+      continue;
+    }
+    list = null;
+    if (heading) {
+      const h = el('p', 'heading');
+      addInline(h, heading[1], cited, onCite);
+      box.append(h);
+      paragraph = null;
+      continue;
+    }
+    if (!paragraph) { paragraph = el('p'); box.append(paragraph); }
+    else paragraph.append(document.createTextNode(' '));
+    addInline(paragraph, line, cited, onCite);
+  }
+  return box;
+}
+
+const plainText = (text) => text
+  .replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/g, ' (formula) ')
+  .replace(/\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g, (m, a, b) => (a ?? b).replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}^_]/g, ' '))
+  .replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, '').replace(/\*\*/g, '').replace(/^[-*•#]+\s*/gm, '');
+
+// ---------------------------------------------------------------- documents
+
+async function refreshFiles() {
+  try {
+    const data = await api('/files');
+    files = data.files;
+    filesError = null;
+  } catch (e) {
+    filesError = e.message;
+  }
+  for (const name of [...chosen]) if (!files.some((f) => f.name === name)) chosen.delete(name);
+  renderDocs();
+}
+
+function renderDocs() {
+  const box = $('docs');
+  box.replaceChildren();
+  $('fileCount').textContent = files.length === 1 ? '1 file' : `${files.length} files`;
+  if (filesError) box.append(el('div', 'empty-note', 'Could not load the documents. ' + filesError));
+  else if (!files.length) box.append(el('div', 'empty-note', 'No documents yet. Upload a file.'));
+
+  for (const f of files) {
+    const menuOpen = openMenu && openMenu.kind === 'doc' && openMenu.key === f.name;
+    const row = el('label', 'row' + (menuOpen ? ' menu-open' : ''));
+    const check = el('input');
+    check.type = 'checkbox';
+    check.checked = chosen.has(f.name);
+    check.addEventListener('change', () => { check.checked ? chosen.add(f.name) : chosen.delete(f.name); renderScope(); });
+    const kind = el('span', 'kind');
+    kind.append(icon(fileIcon(f.type, f.name)));
+    const dots = button('ib dots', 'dots', 'More options for ' + f.name, (ev) => {
+      ev.preventDefault();                                   // do not tick the check box
+      openMenu = menuOpen ? null : { kind: 'doc', key: f.name };
+      renderDocs(); renderChats();
+    });
+    row.append(check, kind, el('span', 'name', f.name), dots);
+    if (menuOpen) {
+      const menu = el('div', 'menu');
+      const del = button('item danger', 'trash', null, (ev) => { ev.preventDefault(); openMenu = null; renderDocs(); deleteFile(f); });
+      del.append(document.createTextNode('Delete'));
+      menu.append(del);
+      row.append(menu);
+    }
+    box.append(row);
+  }
+  renderScope();
+}
+
+function renderScope() {
+  $('scope').textContent = chosen.size
+    ? 'Searching in: ' + [...chosen].join(', ')
+    : `Searching in: all ${files.length} ${files.length === 1 ? 'file' : 'files'}`;
+}
+
+async function uploadFile(file) {
+  if (!file) return;
+  if (file.size === 0) { toast('The file is empty.'); return; }
+  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) { toast(`The file is bigger than ${MAX_UPLOAD_MB} MB.`); return; }
+  const form = new FormData();
+  form.append('file', file);
+  $('upload').disabled = true;
+  toast(`Uploading ${file.name}… (large files and images can take a minute)`, 0);
+  try {
+    const r = await api('/upload', { method: 'POST', body: form });
+    toast(`${r.name} ${r.replaced ? 'replaced' : 'added'} (${r.chunks_added} parts, ${r.seconds} s)`);
+  } catch (e) {
+    toast(e.message, 6000);
+  } finally {
+    $('upload').disabled = false;
+    await refreshFiles();
+  }
+}
+
+async function deleteFile(f) {
+  const ok = await confirmDialog(`Delete ${f.name}?`,
+    `This removes the file and its ${f.chunks} ${f.chunks === 1 ? 'part' : 'parts'} from the app. ` +
+    'Questions can no longer find it. Old answers in your chats stay. You cannot undo this.', 'Delete');
+  if (!ok) return;
+  try {
+    await api('/files/' + encodeURIComponent(f.name), { method: 'DELETE' });
+    toast(`${f.name} deleted`);
+  } catch (e) {
+    toast(e.message, 6000);
+  }
+  await refreshFiles();
+}
+
+// ---------------------------------------------------------------- chats (side panel)
+
+function chatMatches(chat, text) {
+  if (!text) return true;
+  text = text.toLowerCase();
+  return chat.title.toLowerCase().includes(text) || chat.msgs.some((m) => m.q.toLowerCase().includes(text));
+}
+
+function renderChats() {
+  const box = $('chats');
+  box.replaceChildren();
+  const search = $('find').value.trim();
+  const shown = state.chats.filter((c) => chatMatches(c, search));
+  for (const chat of shown) {
+    const menuOpen = openMenu && openMenu.kind === 'chat' && openMenu.key === chat.id;
+    const row = el('div', 'row' + (chat.id === state.current ? ' on' : '') + (menuOpen ? ' menu-open' : ''));
+    row.tabIndex = 0;
+    row.setAttribute('role', 'button');
+    row.append(icon('message'));
+    if (renamingId === chat.id) {
+      const input = el('input', 'rename');
+      input.value = chat.title;
+      input.setAttribute('aria-label', 'New name for the chat');
+      let finished = false;
+      const finish = (keep) => {
+        if (finished) return;
+        finished = true;
+        if (keep && input.value.trim()) chat.title = input.value.trim().slice(0, 80);
+        renamingId = null; save(); renderChats();
+      };
+      input.addEventListener('click', (e) => e.stopPropagation());
+      input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); });
+      input.addEventListener('blur', () => finish(true));
+      row.append(input);
+      setTimeout(() => { input.focus(); input.select(); });
+    } else {
+      row.append(el('span', 'name', chat.title));
+    }
+    row.append(button('ib dots', 'dots', 'More options for ' + chat.title, () => {
+      openMenu = menuOpen ? null : { kind: 'chat', key: chat.id };
+      renderChats(); renderDocs();
+    }));
+    if (menuOpen) {
+      const menu = el('div', 'menu');
+      const rename = button('item', 'pencil', null, () => { openMenu = null; renamingId = chat.id; renderChats(); });
+      rename.append(document.createTextNode('Rename'));
+      const del = button('item danger', 'trash', null, () => { openMenu = null; deleteChat(chat); });
+      del.append(document.createTextNode('Delete'));
+      menu.append(rename, del);
+      row.append(menu);
+    }
+    const open = () => { state.current = chat.id; openMenu = null; save(); renderChats(); renderMsgs(true); closeDrawer(); };
+    row.addEventListener('click', open);
+    row.addEventListener('keydown', (e) => { if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } });
+    box.append(row);
+  }
+  if (!shown.length) box.append(el('div', 'empty-note', search ? 'No chats match.' : 'No chats yet.'));
+}
+
+function forgetOnServer(chat) {
+  if (chat.cid) fetch('/new?conversation_id=' + encodeURIComponent(chat.cid), { method: 'POST' }).catch(() => {});
+}
+
+function deleteChat(chat) {
+  forgetOnServer(chat);
+  state.chats = state.chats.filter((c) => c !== chat);
+  if (state.current === chat.id) state.current = null;
+  currentChat();
+  save(); renderChats(); renderMsgs();
+  toast('Chat deleted');
+}
+
+async function clearAll() {
+  const count = state.chats.filter((c) => c.msgs.length).length;
+  if (!count) return;
+  const ok = await confirmDialog('Delete all chats?',
+    `This removes all ${count} ${count === 1 ? 'chat' : 'chats'} from this browser. Your documents stay. You cannot undo this.`, 'Delete all');
+  if (!ok) return;
+  state.chats.forEach(forgetOnServer);
+  state.chats = [];
+  state.current = null;
+  currentChat();
+  save(); renderChats(); renderMsgs();
+  toast('All chats deleted');
+}
+
+function newChat() {
+  const chat = currentChat();
+  if (chat.msgs.length) {
+    const empty = state.chats.find((c) => !c.msgs.length);
+    if (empty) state.current = empty.id;
+    else { const fresh = { id: newId(), title: 'New chat', cid: null, msgs: [] }; state.chats.unshift(fresh); state.current = fresh.id; }
+  }
+  $('find').value = '';
+  save(); renderChats(); renderMsgs();
+  closeDrawer();
+  $('q').focus();
+}
+
+// ---------------------------------------------------------------- messages
+
+function renderMsgs(scrollToEnd) {
+  const box = $('inner');
+  box.replaceChildren();
+  const chat = currentChat();
+  if (!chat.msgs.length) {
+    const w = el('div', 'welcome');
+    w.append(el('b', null, 'Ask a question about your documents'),
+             el('span', null, 'Answers come only from your files, with the sources they used.'));
+    box.append(w);
+    return;
+  }
+  for (const m of chat.msgs) {
+    const turn = el('div', 'turn');
+    const q = el('div', 'question');
+    const avatar = el('div', 'avatar');
+    avatar.append(icon('user'));
+    q.append(avatar, el('div', 'text', m.q));
+    turn.append(q, renderAnswer(m));
+    box.append(turn);
+  }
+  if (scrollToEnd) { const s = $('msgs'); s.scrollTop = s.scrollHeight; }
+}
+
+function renderAnswer(m) {
+  const box = el('div', 'answer');
+  if (!m.a && !m.error) {
+    const t = el('div', 'thinking');
+    t.append(el('i'), el('i'), el('i'), document.createTextNode(' Thinking…'));
+    box.append(t);
+    return box;
+  }
+  if (m.error) {
+    const note = el('div', 'note');
+    note.append(icon('alert'), el('span', null, m.error));
+    box.append(note);
+    const actions = el('div', 'actions');
+    actions.append(button('act', 'refresh', 'Ask again', () => askAgain(m)));
+    box.append(actions);
+    return box;
+  }
+
+  // sources: only the ones the answer cites (Phase 6.1), with their original numbers
+  const sources = m.a.sources;
+  const cited = new Set(sources.map((s) => s.n));
+  let list = null, chevron = null, rows = new Map();
+  let open = sourcesOpen.has(m.id) ? sourcesOpen.get(m.id) : true;
+  const setOpen = (value) => {
+    open = value;
+    sourcesOpen.set(m.id, value);
+    list.hidden = !value;
+    chevron.replaceWith(chevron = icon(value ? 'chevron-down' : 'chevron-right'));
+  };
+  const showSource = (n) => {
+    if (!list) return;
+    setOpen(true);
+    const row = rows.get(n);
+    row.classList.add('open', 'flash');
+    row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    setTimeout(() => row.classList.remove('flash'), 900);
+  };
+
+  box.append(renderAnswerText(m.a.answer, cited, showSource));
+
+  if (sources.length) {
+    const wrap = el('div', 'sources');
+    const head = el('button', 'sources-head');
+    head.type = 'button';
+    chevron = icon(open ? 'chevron-down' : 'chevron-right');
+    head.append(el('span', null, 'Sources'), chevron);
+    head.setAttribute('aria-expanded', String(open));
+    head.addEventListener('click', () => { setOpen(!open); head.setAttribute('aria-expanded', String(open)); });
+    list = el('div');
+    list.hidden = !open;
+    for (const s of sources) {
+      const row = el('button', 'source');
+      row.type = 'button';
+      row.append(el('span', 'n', `[${s.n}] `), document.createTextNode(s.source), el('div', 'source-text', s.text));
+      row.addEventListener('click', () => row.classList.toggle('open'));
+      rows.set(s.n, row);
+      list.append(row);
+    }
+    wrap.append(head, list);
+    box.append(wrap);
+  }
+
+  for (const w of m.a.warnings || []) {
+    const note = el('div', 'note');
+    note.append(icon('alert'), el('span', null, w));
+    box.append(note);
+  }
+
+  const actions = el('div', 'actions');
+  const copy = button('act', 'copy', 'Copy', async () => {
+    try { await navigator.clipboard.writeText(m.a.answer); } catch (e) { toast('The browser did not allow copying.'); return; }
+    copy.replaceChildren(icon('check'));
+    setTimeout(() => copy.replaceChildren(icon('copy')), 1200);
+  });
+  const speaking = speakingId === m.id;
+  const read = button('act', speaking ? 'stop' : 'volume', speaking ? 'Stop reading' : 'Read aloud', () => readAloud(m));
+  const again = button('act', 'refresh', 'Ask again', () => askAgain(m));
+  again.disabled = busy;
+  actions.append(copy, read, again);
+  box.append(actions);
+  return box;
+}
+
+/*
+  Read aloud uses the browser's own voice (speechSynthesis): the text stays
+  on this computer. Phase 7.3 can add a better server voice (edge-tts).
+*/
+function readAloud(m) {
+  const synth = window.speechSynthesis;
+  if (!synth) { toast('Read aloud is not available in this browser.'); return; }
+  synth.cancel();
+  if (speakingId === m.id) { speakingId = null; renderMsgs(); return; }
+  const utterance = new SpeechSynthesisUtterance(plainText(m.a.answer));
+  utterance.onend = utterance.onerror = () => { if (speakingId === m.id) { speakingId = null; renderMsgs(); } };
+  speakingId = m.id;
+  synth.speak(utterance);
+  renderMsgs();
+}
+
+// ---------------------------------------------------------------- asking
+
+/*
+  The name of a new chat in "Your chats", made from its FIRST question.
+  `question` is the text exactly as the user typed it: it can be very long,
+  have several lines or extra spaces, or start with "Summarize ..." or
+  "/only pdf ...". Return a short string (it shows on one line in the side panel).
+*/
+function chatTitle(question) {
+  let text = question.replace(/\s+/g, ' ').trim()
+    .replace(/^\/only\s+\S+\s*/i, '')                                   // "/only pdf ..." -> "..."
+    .replace(/^(please|can you|could you|tell me|i want to know)\b[\s,]*/i, '')
+    .replace(/[?.!\s]+$/, '');
+  if (!text) return 'New chat';
+  text = text[0].toUpperCase() + text.slice(1);
+  if (text.length <= 32) return text;
+  const cut = text.slice(0, 32);
+  const space = cut.lastIndexOf(' ');
+  return (space > 15 ? cut.slice(0, space) : cut).replace(/[,;:\s]+$/, '') + '…';   // cut at a whole word
+}
+
+function setBusy(value) {
+  busy = value;
+  const b = $('send');
+  b.classList.toggle('stop', value);
+  b.replaceChildren(icon(value ? 'stop' : 'send'));
+  b.title = value ? 'Stop the answer' : 'Send';
+  b.setAttribute('aria-label', b.title);
+}
+
+async function send(chat, m) {
+  controller = new AbortController();
+  setBusy(true);
+  m.a = null; m.error = null;
+  sourcesOpen.delete(m.id);
+  save(); renderMsgs(true);
+  try {
+    const r = await api('/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null }),
+      signal: controller.signal,
+    });
+    chat.cid = r.conversation_id;
+    m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [] };
+  } catch (e) {
+    m.error = e.name === 'AbortError' ? 'You stopped this answer. Click ↻ to ask again.' : e.message;
+  }
+  controller = null;
+  setBusy(false);
+  save();
+  if (state.current === chat.id) renderMsgs(true);
+  renderChats();
+}
+
+function ask() {
+  const box = $('q');
+  const text = box.value.trim();
+  if (!text) { $('qerr').textContent = 'Write a question first.'; return; }
+  if (busy) { $('qerr').textContent = 'Wait for the answer, or press Stop.'; return; }
+  $('qerr').textContent = '';
+  const chat = currentChat();
+  const m = { id: newId(), q: text, only: [...chosen], a: null, error: null };
+  chat.msgs.push(m);
+  if (chat.title === 'New chat') chat.title = chatTitle(text);
+  box.value = '';
+  growQuestionBox();
+  renderChats();
+  send(chat, m);
+}
+
+function askAgain(m) {
+  if (busy) { toast('Wait for the answer, or press Stop.'); return; }
+  const chat = state.chats.find((c) => c.msgs.includes(m));
+  if (chat) send(chat, m);
+}
+
+function growQuestionBox() {
+  const box = $('q');
+  box.style.height = 'auto';
+  box.style.height = Math.min(box.scrollHeight, 154) + 'px';
+}
+
+// ---------------------------------------------------------------- layout: theme, side panel, drawer
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('.seg').forEach((s) => s.setAttribute('aria-checked', String(s.dataset.theme === theme)));
+}
+
+function setSideWidth(w) {
+  state.sideW = Math.max(SIDE_MIN, Math.min(SIDE_MAX, Math.round(w)));
+  document.documentElement.style.setProperty('--side-w', state.sideW + 'px');
+}
+
+function closeDrawer() { app.classList.remove('open'); }
+
+function closeMenus() {
+  let changed = false;
+  if (openMenu) { openMenu = null; changed = true; }
+  $('settingsPop').hidden = true;
+  if (changed) { renderDocs(); renderChats(); }
+}
+
+function setupGrip() {
+  const grip = $('grip');
+  grip.addEventListener('pointerdown', (e) => {
+    if (narrow.matches) return;
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    grip.classList.add('drag');
+    const left = app.getBoundingClientRect().left;
+    const move = (ev) => setSideWidth(ev.clientX - left);
+    const up = () => {
+      grip.classList.remove('drag');
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      save();
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+  });
+  grip.addEventListener('dblclick', () => { setSideWidth(SIDE_DEFAULT); save(); });
+}
+
+// ---------------------------------------------------------------- start
+
+function start() {
+  document.querySelectorAll('[data-icon]').forEach((e) => e.prepend(icon(e.dataset.icon)));
+
+  setTheme(state.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  setSideWidth(state.sideW || SIDE_DEFAULT);
+  app.classList.toggle('closed', !!state.sideClosed);
+
+  $('newChat').addEventListener('click', newChat);
+  $('newChat2').addEventListener('click', newChat);
+  $('upload').addEventListener('click', () => $('fileIn').click());
+  $('fileIn').addEventListener('change', () => { const f = $('fileIn').files[0]; $('fileIn').value = ''; uploadFile(f); });
+  $('find').addEventListener('input', () => { openMenu = null; renderChats(); });
+  $('clearAll').addEventListener('click', (e) => { e.stopPropagation(); clearAll(); });
+
+  $('settings').addEventListener('click', (e) => { e.stopPropagation(); const p = $('settingsPop'); p.hidden = !p.hidden; });
+  $('settingsPop').addEventListener('click', (e) => e.stopPropagation());
+  document.querySelectorAll('.seg').forEach((s) => s.addEventListener('click', () => { state.theme = s.dataset.theme; setTheme(state.theme); save(); }));
+
+  $('hideSide').addEventListener('click', () => { app.classList.add('closed'); state.sideClosed = true; save(); });
+  $('showSide').addEventListener('click', () => { app.classList.remove('closed'); state.sideClosed = false; setSideWidth(SIDE_DEFAULT); save(); });
+  $('menuBtn').addEventListener('click', () => app.classList.add('open'));
+  $('closeDrawer').addEventListener('click', closeDrawer);
+  $('shade').addEventListener('click', closeDrawer);
+  narrow.addEventListener('change', closeDrawer);
+  setupGrip();
+
+  $('send').addEventListener('click', () => { if (busy && controller) controller.abort(); else ask(); });
+  $('q').addEventListener('input', () => { $('qerr').textContent = ''; growQuestionBox(); });
+  $('q').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }   // Shift+Enter: new line
+  });
+
+  document.addEventListener('click', closeMenus);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenus(); closeDrawer(); } });
+
+  currentChat();
+  save();
+  renderChats();
+  renderMsgs(true);
+  refreshFiles();
+}
+
+start();

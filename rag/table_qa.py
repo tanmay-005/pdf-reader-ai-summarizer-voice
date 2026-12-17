@@ -300,7 +300,12 @@ def result_to_sources(db, sql, columns, rows):
         return results
     table = "\n".join([" | ".join(columns)] + [" | ".join(map(str, r)) for r in rows]) or "(no rows)"
     metadata = dict(db.sources[used[0]]) if used else {"source": "tables"}
-    return [SearchResult(f"Result of the SQL query\n{sql}\n\n{table}", metadata, score=1.0)]
+    # Phase 7.2: say WHICH file was counted, so "5" reads as "planets.csv has 5
+    # rows", not "there are 5 planets" (solar_system.txt names eight).
+    files = sorted({Path(db.sources[t]["source"]).name for t in used})
+    where = f"computed only from {', '.join(files)}" if files else "computed from the tables"
+    return [SearchResult(f"Result of the SQL query ({where}; other documents may say more)\n{sql}\n\n{table}",
+                         metadata, score=1.0)]
 
 
 def ask_tables(db, question, model=None, stream=None):

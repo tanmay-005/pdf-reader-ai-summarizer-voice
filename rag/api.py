@@ -11,6 +11,8 @@ a test script, or curl.
                    (only the new file: incremental indexing, Phase 2.4)
     POST /ask      {"question": ..., "conversation_id": ..., "only": [...]}
                    -> the answer, the route, the cited sources, warnings
+    DELETE /files/{name}   delete a file from data/ and its chunks (Phase 7.2)
+    GET  /         the web page (Phase 7.2): web/index.html, app.css, app.js
 
 /ask calls the SAME answer_question() as the terminal app, so routing (5.2),
 whole-document answers (5.3), guardrails (6.4) and citations (6.1) all work
@@ -29,7 +31,8 @@ What is new in a web server:
 Run it (only this computer can connect: 127.0.0.1):
 
     python -m rag.api
-    then open http://127.0.0.1:8000/docs  (FastAPI makes a test page)
+    then open http://127.0.0.1:8000        (the web page, Phase 7.2)
+           or http://127.0.0.1:8000/docs   (FastAPI makes a test page)
 """
 
 import re
@@ -40,6 +43,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from rag.generator import NOT_FOUND_ANSWER, split_citations
@@ -52,6 +57,7 @@ from rag.table_qa import TableDB
 from rag.vector_store import sync_index
 
 DATA_FOLDER = Path("data")
+WEB_FOLDER = Path(__file__).resolve().parent.parent / "web"   # the page of Phase 7.2
 MAX_UPLOAD_MB = 20            # a bigger file is refused before it is saved
 MAX_CONVERSATIONS = 200       # the oldest conversation is forgotten after this
 SOURCE_TEXT_CHARS = 1500      # how much of each source's text /ask returns
@@ -103,8 +109,39 @@ app = FastAPI(title="Question any document", lifespan=lifespan)
 @app.get("/files")
 def get_files():
     with State.lock:
-        return {"files": [{"name": Path(s).name, "type": kind} for s, kind in sorted(State.files.items())],
+        per_file = {}
+        for m in State.store.all_metadata():          # Phase 7.2: chunks per file, for "Delete? (N parts)"
+            per_file[m["source"]] = per_file.get(m["source"], 0) + 1
+        return {"files": [{"name": Path(s).name, "type": kind, "chunks": per_file.get(s, 0)}
+                          for s, kind in sorted(State.files.items())],
                 "chunks": len(State.store)}
+
+
+@app.delete("/files/{name}")
+def delete_file(name: str):
+    """
+    Phase 7.2: delete a document. The file is removed from data/, then the
+    same incremental sync as /upload removes its chunks (sync_index keeps
+    only the chunks of files that still exist).
+
+    Only a file that is IN the index can be deleted, and only by its plain
+    name: "../.env", "x/y.pdf" or a file that is not indexed is refused.
+    """
+    try:
+        safe = safe_upload_name(name)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if safe != name:                                   # it had a folder part
+        raise HTTPException(400, "Give only the file name.")
+
+    with State.lock:
+        source = next((s for s in State.files if Path(s).name == name), None)
+        path = DATA_FOLDER / name
+        if source is None or not path.is_file():
+            raise HTTPException(404, f"There is no document named {name}.")
+        path.unlink()
+        report = State.load(sync=True)
+    return {"name": name, "chunks_removed": report.chunks_removed, "total_chunks": report.total_chunks}
 
 
 # ---------------------------------------------------------------- /upload
@@ -250,6 +287,33 @@ def new_conversation(conversation_id: str):
     with State.lock:
         State.conversations.pop(conversation_id, None)
     return {"forgotten": conversation_id}
+
+
+# ---------------------------------------------------------------- the web page
+
+@app.get("/", include_in_schema=False)
+def page():
+    return FileResponse(WEB_FOLDER / "index.html")
+
+
+app.mount("/web", StaticFiles(directory=WEB_FOLDER), name="web")   # app.css, app.js
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    """
+    Phase 7.2: rules for the browser. The page loads scripts, styles, images
+    and fonts ONLY from this server (no CDN, nothing from an answer or a
+    document), and no other site may show it in a frame.
+    """
+    response = await call_next(request)
+    if not request.url.path.startswith(("/docs", "/openapi.json", "/redoc")):   # /docs loads its own CDN files
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' data:; object-src 'none'; "
+            "base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 if __name__ == "__main__":
