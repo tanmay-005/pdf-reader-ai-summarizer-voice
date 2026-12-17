@@ -578,19 +578,97 @@ function renderAnswer(m) {
 }
 
 /*
-  Read aloud uses the browser's own voice (speechSynthesis): the text stays
-  on this computer. Phase 7.3 can add a better server voice (edge-tts).
+  PHASE 7.3: Read aloud uses the browser's own voices (speechSynthesis), with
+  no server code. The page picks the best voice for the answer's language:
+    1. a natural voice: Edge "Microsoft ... Online (Natural)", Chrome
+       "Google ...", or any other voice that is not on this computer
+       (localService false). These are the neural voices; with them the
+       answer text goes to Microsoft or Google, which make the sound.
+    2. if there is none (Firefox, offline): a voice on this computer
+       (for example "Microsoft Zira"). It sounds robotic, but it always works.
+  Decision of 2026-12-18: no edge-tts server voice (not an official API) and
+  no paid service (ElevenLabs).
 */
-function readAloud(m) {
+const SCRIPTS = [               // the language of an answer, from its letters
+  [/[ऀ-ॿ]/, 'hi'],    // Devanagari: Hindi
+  [/[ঀ-৿]/, 'bn'],    // Bengali
+  [/[਀-੿]/, 'pa'],    // Gurmukhi: Punjabi
+  [/[஀-௿]/, 'ta'],    // Tamil
+  [/[؀-ۿ]/, 'ar'],    // Arabic
+  [/[Ѐ-ӿ]/, 'ru'],    // Cyrillic
+  [/[぀-ヿ]/, 'ja'],    // Japanese kana
+  [/[가-힯]/, 'ko'],    // Korean
+  [/[一-鿿]/, 'zh'],    // Chinese
+];
+const SPEECH_PIECE = 220;       // characters: Chrome stops online voices after about 15 s of one utterance
+
+function answerLanguage(text) {
+  for (const [letters, lang] of SCRIPTS) if (letters.test(text)) return lang;
+  const page = (navigator.language || 'en').toLowerCase();
+  return page.startsWith('en') ? page : 'en';   // Latin letters: English (the page's English variant if it has one)
+}
+
+function isNatural(voice) {
+  return /natural|neural|online|google/i.test(voice.name) || voice.localService === false;
+}
+
+/* The best voice for `lang` ("hi" or "en-in"), or null to use the browser's default. */
+function pickVoice(voices, lang) {
+  const base = lang.split('-')[0];
+  const fits = voices.filter((v) => v.lang.toLowerCase().replace('_', '-').split('-')[0] === base);
+  if (!fits.length) return null;
+  const score = (v) => (isNatural(v) ? 10 : 0)
+    + (v.lang.toLowerCase().replace('_', '-') === lang ? 2 : 0)
+    + (v.lang.toLowerCase().replace('_', '-') === 'en-us' && base === 'en' ? 1 : 0)
+    + (v.default ? 0.5 : 0);
+  return fits.reduce((best, v) => (score(v) > score(best) ? v : best));
+}
+
+/* Chrome loads its voice list late: wait for it (at most 1.5 s). */
+function loadVoices(synth) {
+  const now = synth.getVoices();
+  if (now.length) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const done = () => { synth.removeEventListener('voiceschanged', done); resolve(synth.getVoices()); };
+    synth.addEventListener('voiceschanged', done);
+    setTimeout(done, 1500);
+  });
+}
+
+/* Short pieces, cut after a sentence where possible. */
+function speechPieces(text) {
+  const pieces = [];
+  for (const sentence of text.replace(/\s+/g, ' ').match(/[^.!?।]+[.!?।]*\s*/g) || []) {
+    const last = pieces.length - 1;
+    if (last >= 0 && pieces[last].length + sentence.length <= SPEECH_PIECE) pieces[last] += sentence;
+    else for (let i = 0; i < sentence.length; i += SPEECH_PIECE) pieces.push(sentence.slice(i, i + SPEECH_PIECE));
+  }
+  return pieces.map((p) => p.trim()).filter(Boolean);
+}
+
+async function readAloud(m) {
   const synth = window.speechSynthesis;
   if (!synth) { toast('Read aloud is not available in this browser.'); return; }
   synth.cancel();
   if (speakingId === m.id) { speakingId = null; renderMsgs(); return; }
-  const utterance = new SpeechSynthesisUtterance(plainText(m.a.answer));
-  utterance.onend = utterance.onerror = () => { if (speakingId === m.id) { speakingId = null; renderMsgs(); } };
   speakingId = m.id;
-  synth.speak(utterance);
   renderMsgs();
+  const text = plainText(m.a.answer);
+  const lang = answerLanguage(text);
+  const voices = await loadVoices(synth);
+  const voice = pickVoice(voices, lang);
+  if (speakingId !== m.id) return;              // Stop was clicked while the voices loaded
+  if (!voice && voices.length) toast('This browser has no voice for the language of this answer, so the reading may not be clear.', 4000);
+  const pieces = speechPieces(text);
+  const finish = () => { if (speakingId === m.id) { speakingId = null; renderMsgs(); } };
+  pieces.forEach((piece, i) => {
+    const u = new SpeechSynthesisUtterance(piece);
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = lang;
+    if (i === pieces.length - 1) u.onend = finish;
+    u.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') toast('The voice stopped. Try Read aloud again.'); finish(); };
+    synth.speak(u);
+  });
+  if (!pieces.length) finish();
 }
 
 // ---------------------------------------------------------------- asking

@@ -58,12 +58,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 34. Phase 3.3: Compare chunk sizes
 35. Phase 7.1: A backend API (FastAPI)
 36. Phase 7.2: The web page
-37. Problems we hit and how we fixed them
-38. Concept questions I asked
-39. How to run everything
-40. Commit history
-41. Roadmap (what's next)
-42. Appendix: full source code
+37. Phase 7.3: Read aloud with a natural voice
+38. Problems we hit and how we fixed them
+39. Concept questions I asked
+40. How to run everything
+41. Commit history
+42. Roadmap (what's next)
+43. Appendix: full source code
 
 ---
 
@@ -2388,7 +2389,7 @@ python -m rag.api
 # then open http://127.0.0.1:8000
 ```
 
-The design is the FINAL mockup of section 41 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
+The design is the FINAL mockup of section 42 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
 
 | Part | What it does | API call |
 |---|---|---|
@@ -2556,13 +2557,71 @@ python -m rag.eval_answers --model gemini-3.5-flash-lite --save style_rules_lite
 - **Limit:** the 54 questions are plain questions. No question asks for a form ("in simple language", "in 3 bullets"), so this run cannot show the small helper words seen in the "simple language" test. A few form-request questions in the set would measure that.
 - **Problem seen in the run:** the first try stopped at question 2 (with the rules) and question 43 (without): Google answered 503 "This model is currently experiencing high demand" more than the SDK's 3 quick tries. `rag/eval_answers.py` now has `grade_patiently()`: on a busy server (500/503/504) it waits 30 s, 60 s, then 120 s and tries that question again. It was needed 5 and 3 times in the second try. The APP still tells the user at once: a person waits for the app, nobody waits for a test run.
 
-**Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voice (a server voice with edge-tts is Phase 7.3).
+**Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
 
 ---
 
-## 37. Problems we hit and how we fixed them
+## 37. Phase 7.3: Read aloud with a natural voice
+
+**Goal:** the "Read aloud" button under each answer should sound like a person, not like a robot, with no cost and no new service.
+
+**The decision (2026-12-18), step by step:**
+1. The first plan was `edge-tts` (from the original Tkinter app) through a `/speak` endpoint on our server. **Not used:** it sends the answer text to Microsoft, and it is not an official API. It copies the Read Aloud service of the Edge browser, so Microsoft can break it at any time.
+2. ElevenLabs (the most natural voices): **not used**, because it costs money for each character.
+3. **Used:** the browser's own voices (`speechSynthesis`), but the page now picks the **most natural** voice and does not take the default.
+
+**The three kinds of voice:**
+
+| Voice | Sound | Where the text goes |
+|---|---|---|
+| Local voice (Microsoft David, Zira, Ravi, Heera) | robotic | stays on this computer |
+| Edge "Microsoft ... Online (Natural)" (Aria, Neerja, Swara) | natural (the same neural voices that edge-tts uses) | Microsoft |
+| Chrome "Google US English", "Google हिन्दी" | natural | Google (it already gets the question and the answer through Gemini) |
+
+**How the page picks a voice (`web/app.js`):**
+- `answerLanguage(text)`: the language of the answer from its letters. Devanagari → `hi`, Bengali, Gurmukhi, Tamil, Arabic, Cyrillic, Japanese, Korean, Chinese. Latin letters → English (the browser's English variant, for example `en-in`, else `en`).
+- `pickVoice(voices, lang)`: only voices of that language. Points: natural voice +10 (the name has Natural, Neural, Online or Google, or `localService` is false), the exact variant (`en-IN`) +2, `en-US` for English +1, the browser's default +0.5. The voice with the most points wins. No voice for the language → `null`, and the page shows "This browser has no voice for the language of this answer, so the reading may not be clear."
+- `loadVoices(synth)`: Chrome gives an empty voice list at first. The page waits for the `voiceschanged` event (at most 1.5 s).
+- `speechPieces(text)`: the text in pieces of at most 220 characters, cut after a sentence (`.`, `!`, `?`, `।`). Chrome stops an online voice after about 15 seconds of one utterance, so a long answer must be many short utterances. A sentence longer than 220 characters is cut into 220-character parts.
+- `readAloud(m)`: puts all the pieces in the browser's queue. Only the last piece clears the "Stop reading" state. Stop calls `speechSynthesis.cancel()`, which empties the queue. The errors "interrupted" and "canceled" come from Stop, so they show no message.
+
+**Tests (in the browser pane, with my own server; the pane has only local voices and no sound):**
+- The pane's real voices: David, Ravi, Heera, Mark, Zira (all local). English → "Microsoft David" (the local fallback). Hindi → no voice (`null`).
+- Fake voice lists copied from three browsers:
+
+  | Browser | English (en-US) | English (en-IN) | Hindi |
+  |---|---|---|---|
+  | Edge | Microsoft Aria Online (Natural) | Microsoft Neerja Online (Natural) | Microsoft Swara Online (Natural) |
+  | Chrome | Google US English | — | Google हिन्दी |
+  | Firefox (local only) | Microsoft David | — | none → message |
+
+- Language: Tamil → `ta`, Russian → `ru`, Spanish → English (a limit, below).
+- Pieces: a long text gave 6 pieces, the longest 220 characters, each normal piece ends at a sentence, and no letter was lost.
+- The text that is read: `**Mercury** has no moons [1]. The formula is $$E=mc^2$$ [2].` → "Mercury has no moons. The formula is (formula)." (no stars, no citation numbers, no LaTeX).
+- The button: Read aloud → Stop reading → (end) → Read aloud. Stop with 2 pieces in the queue: cancel was called, the button came back, and no error message showed. No console errors.
+- **Not tested here:** the real sound. Test it in your own Edge: click Read aloud on an answer, and you should hear a natural voice (Aria or Neerja).
+
+**Limits:**
+- Languages with Latin letters (Spanish, French, Hinglish) are read with an English voice. The page cannot tell them from English by the letters alone.
+- Firefox on Windows has only local voices, so it stays robotic.
+- With a natural voice, the answer text goes to Microsoft (Edge) or Google (Chrome). That is how those browsers make the natural sound.
+
+```text
+✶ Insight
+- Robotic or natural depends on the kind of voice, not on the place it plays:
+  old voices join recorded sounds on your computer; neural voices use a big
+  model on a company's servers, so the text must go there.
+- A browser API is a list you choose from: getVoices() gives name, lang and
+  localService, so the page can pick the best voice with no server code.
+- Short utterances in a queue work around Chrome's 15-second stop and make
+  Stop simple: cancel() empties the whole queue at once.
+```
+
+---
+
+## 38. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -2656,7 +2715,7 @@ python -m rag.eval_answers --model gemini-3.5-flash-lite --save style_rules_lite
 
 ---
 
-## 38. Concept questions I asked
+## 39. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -2682,7 +2741,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 39. How to run everything (PowerShell, from the project folder)
+## 40. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
@@ -2750,7 +2809,7 @@ python -m rag.api                         # Phase 7.1 + 7.2: the server; open ht
 
 ---
 
-## 40. Commit history (RAG part)
+## 41. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -2798,7 +2857,7 @@ Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 41. Roadmap (what's next)
+## 42. Roadmap (what's next)
 
 Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). **3.3** ✅ (chunk sizes: 230/46 stays). Phase 3 complete. **7.1** ✅ (FastAPI backend). Next up: **Phase 7.2** (the web page).
 
@@ -2868,7 +2927,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
   - **"Thinking…", then the full answer.** Streaming is decided at production time
   - The app name is decided later ("Doc Ask" is a placeholder). The final design is decided before the build
   - Answers, questions and sources are shown as plain text (`textContent`), never as HTML, so nothing in an answer can load an image or a link
-- 7.3 Bring back the original features: summarizing a document is done by 5.3; reading answers aloud (TTS) is still to build (see "A. To do DURING the build" below)
+- 7.3 Bring back the original features: summarizing a document is done by 5.3; ~~reading answers aloud~~ done (section 37): the browser's most natural voice (decision of 2026-12-18)
 
 **Phase 8: Production-ready.**
 - 8.1 Config file · 8.2 Logging and error handling · 8.3 Automated tests (pytest) · 8.4 Docker · 8.5 Cloud deployment · 8.6 Monitoring (latency, cost per question, failures)
@@ -2881,7 +2940,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Answer evaluation on the latest model:**~~ done (2026-12-17, section 36): with and without the new prompt rules on gemini-3.5-flash-lite, both 53/54 correct and 51/51 faithful. Still open: add a few form-request questions ("in simple language") to the set
 - **Phase 5.3 test on the latest model:** run `python -m rag.eval_documents --model gemini-3.5-flash-lite --save phase5_3_documents_lite35` when the daily quota resets, and compare with the `gemini-3.1-flash-lite` run
 - ~~**Phase 7.2 web page:**~~ ✅ done (6ff5a37, section 36)
-- **Read aloud (text to speech, voiceover), Phase 7.3:** `edge-tts` from the original app, through a `/speak` endpoint, and the "Read aloud" button on each answer. Privacy: `edge-tts` sends the answer text to Microsoft's online voice service. (Moved to B and back to A on 2026-12-17: it is part of the build.)
+- ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - **PDF numbers with spaces:** the PDF loader writes some numbers as "28 . 4" and "3 . 5 days" (found in 3.3). Gemini reads them correctly, but a keyword search for "28.4" does not match
 - **BM25 average chunk length:** `keywords.py` uses `AVG_CHUNK_WORDS = 20` (measured on the short evaluation files), but long-document chunks have about 180 words, so BM25 scores long chunks lower than it should. Measure before changing it
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
@@ -2897,7 +2956,7 @@ New things for the user. Not part of the build now.
 
 ---
 
-## 42. Appendix: full source code
+## 43. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -9962,19 +10021,97 @@ function renderAnswer(m) {
 }
 
 /*
-  Read aloud uses the browser's own voice (speechSynthesis): the text stays
-  on this computer. Phase 7.3 can add a better server voice (edge-tts).
+  PHASE 7.3: Read aloud uses the browser's own voices (speechSynthesis), with
+  no server code. The page picks the best voice for the answer's language:
+    1. a natural voice: Edge "Microsoft ... Online (Natural)", Chrome
+       "Google ...", or any other voice that is not on this computer
+       (localService false). These are the neural voices; with them the
+       answer text goes to Microsoft or Google, which make the sound.
+    2. if there is none (Firefox, offline): a voice on this computer
+       (for example "Microsoft Zira"). It sounds robotic, but it always works.
+  Decision of 2026-12-18: no edge-tts server voice (not an official API) and
+  no paid service (ElevenLabs).
 */
-function readAloud(m) {
+const SCRIPTS = [               // the language of an answer, from its letters
+  [/[ऀ-ॿ]/, 'hi'],    // Devanagari: Hindi
+  [/[ঀ-৿]/, 'bn'],    // Bengali
+  [/[਀-੿]/, 'pa'],    // Gurmukhi: Punjabi
+  [/[஀-௿]/, 'ta'],    // Tamil
+  [/[؀-ۿ]/, 'ar'],    // Arabic
+  [/[Ѐ-ӿ]/, 'ru'],    // Cyrillic
+  [/[぀-ヿ]/, 'ja'],    // Japanese kana
+  [/[가-힯]/, 'ko'],    // Korean
+  [/[一-鿿]/, 'zh'],    // Chinese
+];
+const SPEECH_PIECE = 220;       // characters: Chrome stops online voices after about 15 s of one utterance
+
+function answerLanguage(text) {
+  for (const [letters, lang] of SCRIPTS) if (letters.test(text)) return lang;
+  const page = (navigator.language || 'en').toLowerCase();
+  return page.startsWith('en') ? page : 'en';   // Latin letters: English (the page's English variant if it has one)
+}
+
+function isNatural(voice) {
+  return /natural|neural|online|google/i.test(voice.name) || voice.localService === false;
+}
+
+/* The best voice for `lang` ("hi" or "en-in"), or null to use the browser's default. */
+function pickVoice(voices, lang) {
+  const base = lang.split('-')[0];
+  const fits = voices.filter((v) => v.lang.toLowerCase().replace('_', '-').split('-')[0] === base);
+  if (!fits.length) return null;
+  const score = (v) => (isNatural(v) ? 10 : 0)
+    + (v.lang.toLowerCase().replace('_', '-') === lang ? 2 : 0)
+    + (v.lang.toLowerCase().replace('_', '-') === 'en-us' && base === 'en' ? 1 : 0)
+    + (v.default ? 0.5 : 0);
+  return fits.reduce((best, v) => (score(v) > score(best) ? v : best));
+}
+
+/* Chrome loads its voice list late: wait for it (at most 1.5 s). */
+function loadVoices(synth) {
+  const now = synth.getVoices();
+  if (now.length) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const done = () => { synth.removeEventListener('voiceschanged', done); resolve(synth.getVoices()); };
+    synth.addEventListener('voiceschanged', done);
+    setTimeout(done, 1500);
+  });
+}
+
+/* Short pieces, cut after a sentence where possible. */
+function speechPieces(text) {
+  const pieces = [];
+  for (const sentence of text.replace(/\s+/g, ' ').match(/[^.!?।]+[.!?।]*\s*/g) || []) {
+    const last = pieces.length - 1;
+    if (last >= 0 && pieces[last].length + sentence.length <= SPEECH_PIECE) pieces[last] += sentence;
+    else for (let i = 0; i < sentence.length; i += SPEECH_PIECE) pieces.push(sentence.slice(i, i + SPEECH_PIECE));
+  }
+  return pieces.map((p) => p.trim()).filter(Boolean);
+}
+
+async function readAloud(m) {
   const synth = window.speechSynthesis;
   if (!synth) { toast('Read aloud is not available in this browser.'); return; }
   synth.cancel();
   if (speakingId === m.id) { speakingId = null; renderMsgs(); return; }
-  const utterance = new SpeechSynthesisUtterance(plainText(m.a.answer));
-  utterance.onend = utterance.onerror = () => { if (speakingId === m.id) { speakingId = null; renderMsgs(); } };
   speakingId = m.id;
-  synth.speak(utterance);
   renderMsgs();
+  const text = plainText(m.a.answer);
+  const lang = answerLanguage(text);
+  const voices = await loadVoices(synth);
+  const voice = pickVoice(voices, lang);
+  if (speakingId !== m.id) return;              // Stop was clicked while the voices loaded
+  if (!voice && voices.length) toast('This browser has no voice for the language of this answer, so the reading may not be clear.', 4000);
+  const pieces = speechPieces(text);
+  const finish = () => { if (speakingId === m.id) { speakingId = null; renderMsgs(); } };
+  pieces.forEach((piece, i) => {
+    const u = new SpeechSynthesisUtterance(piece);
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = lang;
+    if (i === pieces.length - 1) u.onend = finish;
+    u.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') toast('The voice stopped. Try Read aloud again.'); finish(); };
+    synth.speak(u);
+  });
+  if (!pieces.length) finish();
 }
 
 // ---------------------------------------------------------------- asking
