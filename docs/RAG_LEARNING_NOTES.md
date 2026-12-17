@@ -2557,6 +2557,22 @@ python -m rag.eval_answers --model gemini-3.5-flash-lite --save style_rules_lite
 - **Limit:** the 54 questions are plain questions. No question asks for a form ("in simple language", "in 3 bullets"), so this run cannot show the small helper words seen in the "simple language" test. A few form-request questions in the set would measure that.
 - **Problem seen in the run:** the first try stopped at question 2 (with the rules) and question 43 (without): Google answered 503 "This model is currently experiencing high demand" more than the SDK's 3 quick tries. `rag/eval_answers.py` now has `grade_patiently()`: on a busy server (500/503/504) it waits 30 s, 60 s, then 120 s and tries that question again. It was needed 5 and 3 times in the second try. The APP still tells the user at once: a person waits for the app, nobody waits for a test run.
 
+**Follow-up (2026-12-18): Flash-Lite is the default model, 3.8-flash is the fallback**
+
+- **Problem:** with `gemini-3.8-flash` as the default, the free tier gave only **20 calls a day**. Each question uses about 2 calls (the router and the answer), so the app stopped after about 8-10 questions with "The daily limit is used up".
+- **Your idea:** search still works when Gemini's limit is used up; only the last step (writing the answer) fails. Three ways were discussed: (1) another Gemini model, (2) show the best passages, clearly labelled, (3) a small local "extractive QA" model that marks the answer words. We did (1) first.
+- **Decision:** `DEFAULT_MODEL = "gemini-3.5-flash-lite"` (500 calls a day, about 250 questions; 53/54 correct and all faithful in our answer test). `gemini-3.8-flash` became the **fallback**. Why this order and not the other: the model with the big limit is used almost always, so the change of model happens rarely, and seldom in the middle of a chat (a change in the middle can make the next answers a little different in style).
+- **How the fallback works (`with_fallback()` in `rag/generator.py`):**
+  - Each Gemini model has its OWN daily limit. When a call gets the DAILY 429 for flash-lite, the app asks 3.8-flash with the same request, and the user gets the answer.
+  - The app remembers "flash-lite is used up until the reset" (Google's "retry in 5h10m", or 1 h if Google gives no time). The next calls go to 3.8-flash at once: no wasted call.
+  - The per-minute limit, a busy server (503) or any other error: NO change of model (the old rules stay: wait for the minute limit, plain message for the rest).
+  - When both are used up, the user sees the usual plain message ("The daily limit is used up. Try again in about ...").
+  - The server log says `(Daily limit of gemini-3.5-flash-lite used up: using gemini-3.8-flash until it resets)`. The user sees no technical note.
+  - **OFF in the library, ON only where the app starts** (`use_fallback_model()` in `rag.api` and `rag.pipeline`). An evaluation that tests one model must never change to another model without anyone seeing it.
+  - `$env:GEMINI_FALLBACK_MODEL="off"` turns it off; another name uses another model.
+- **Tests:** 14 tests with a fake Gemini, all pass: default flash-lite; off in the library (1 call, then the error); daily 429 → answer from 3.8-flash; the next call goes to 3.8-flash at once; remembered for 5h10m, then back to flash-lite; per-minute → the same model again; both used up → the daily message; 503 → no change; the fallback model itself used up → no loop; streams change too. One real call: flash-lite answered "OK" (its limit had already reset, so the real change of model could not be seen that night).
+- **Still open:** option (2), show the best passages when every model is used up.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -2803,6 +2819,8 @@ python -m rag.eval_documents              # Phase 5.3: whole-document questions 
 python -m rag.eval_documents --part routing   # or: answers, long
 python -m rag.eval_documents --model gemini-3.5-flash-lite --save phase5_3_documents   # stops at once if the daily limit is used up
 $env:RAG_DOC_TOKENS="3000"     # Phase 5.3: read at most this many tokens in one call, then map-reduce (default 60000)
+$env:GEMINI_MODEL="gemini-3.8-flash"        # another main model (default: gemini-3.5-flash-lite, 500 calls a day)
+$env:GEMINI_FALLBACK_MODEL="off"            # no fallback when the daily limit is used up (default: gemini-3.8-flash)
 # In the app (Phase 5.3): Summarize space_report.pdf   /   What is each section of the attention paper about?
 python -m rag.api                         # Phase 7.1 + 7.2: the server; open http://127.0.0.1:8000 (the page) or /docs (the API test page)
 ```
@@ -2937,6 +2955,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 **A. To do DURING the build (now, before and while we go to production).**
 Known weak points and open decisions in what we are building. These come first.
 - ~~**Router retry:**~~ replaced by plain messages (2026-12-17, section 36): a short "server is busy" sentence when the router fails, and plain busy/limit errors. The Gemini client already retries 3 times. ~~Do not retry a used-up DAILY limit~~ done (2026-12-17, section 36)
+- ~~**More calls a day:**~~ done (2026-12-18, section 36): default model gemini-3.5-flash-lite (500 a day), fallback gemini-3.8-flash. Still open: when every model is used up, show the best passages, clearly labelled (no AI answer)
 - ~~**Answer evaluation on the latest model:**~~ done (2026-12-17, section 36): with and without the new prompt rules on gemini-3.5-flash-lite, both 53/54 correct and 51/51 faithful. Still open: add a few form-request questions ("in simple language") to the set
 - **Phase 5.3 test on the latest model:** run `python -m rag.eval_documents --model gemini-3.5-flash-lite --save phase5_3_documents_lite35` when the daily quota resets, and compare with the `gemini-3.1-flash-lite` run
 - ~~**Phase 7.2 web page:**~~ ✅ done (6ff5a37, section 36)
@@ -5416,10 +5435,14 @@ from rag.retriever import format_source
 
 load_dotenv()  # reads key=value lines from the .env file into os.environ
 
-# A fast Flash model with a free tier. Google renames models often: if this
-# one disappears, run `python -m rag.generator --list-models` and put another
-# name in your .env file as GEMINI_MODEL=...
-DEFAULT_MODEL = "gemini-3.8-flash"
+# The model of the app (decision of 2026-12-18): Flash-Lite, because its free
+# tier gives 500 calls a day (about 250 questions), and it passed our tests
+# (53/54 answers correct, all faithful). gemini-3.8-flash gives only 20 a day,
+# so it is the fallback model (below), not the default.
+# Google renames models often: if this one disappears, run
+# `python -m rag.generator --list-models` and put another name in your .env
+# file as GEMINI_MODEL=...
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 # The exact reply when the answer isn't in the sources. A named constant so the
 # evaluation (Phase 1.3) can recognise it without guessing.
@@ -5713,17 +5736,62 @@ def _started(stream):
     return itertools.chain([first], stream)
 
 
+# --- Fallback model: when the main model's DAILY limit is used up ---
+# Each Gemini model has its OWN daily limit. When the 500 calls of
+# gemini-3.5-flash-lite are used up, the app asks gemini-3.8-flash (20 more
+# calls a day), and the user still gets an answer. Because the default model
+# has the big limit, the change happens rarely, and seldom in the middle of
+# a chat.
+# OFF unless the app turns it on (use_fallback_model, in rag.api and
+# rag.pipeline): an evaluation that tests one model must never change to
+# another model without anyone seeing it.
+#   $env:GEMINI_FALLBACK_MODEL="off"     the app does not use a fallback
+DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
+DEFAULT_USED_UP_SECONDS = 3600   # when Google gives no reset time, try the main model again after 1 h
+_fallback = None                 # the fallback model's name, or None (off)
+_used_up = {}                    # model -> time.time() when its daily limit resets
+_clock = time.time               # the tests replace it
+
+
+def use_fallback_model(name=None):
+    """Turn the fallback on (the app calls this once, at start)."""
+    global _fallback
+    name = name or os.getenv("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL)
+    _fallback = None if name.lower() == "off" else name
+
+
+def with_fallback(call, kwargs):
+    """call(kwargs) with the minute retry. If the model's DAILY limit is used
+    up, remember it until the reset and ask the fallback model instead; the
+    next calls go to the fallback at once (no wasted call) until the reset."""
+    model = kwargs.get("model")
+    if not _fallback or model == _fallback:
+        return with_minute_retry(lambda: call(kwargs))
+    if _used_up.get(model, 0) > _clock():
+        return with_minute_retry(lambda: call({**kwargs, "model": _fallback}))
+    try:
+        return with_minute_retry(lambda: call(kwargs))
+    except Exception as e:
+        if not (is_rate_limit(e) and is_daily_limit(str(e))):
+            raise
+        wait = wait_seconds(str(e))
+        _used_up[model] = _clock() + (wait if wait and wait >= 120 else DEFAULT_USED_UP_SECONDS)
+        print(f"(Daily limit of {model} used up: using {_fallback} until it resets)")
+        return with_minute_retry(lambda: call({**kwargs, "model": _fallback}))
+
+
 class QuotaAwareModels:
-    """client.models, with with_minute_retry() around every answer call."""
+    """client.models, with with_minute_retry() and the fallback model around
+    every answer call."""
 
     def __init__(self, models):
         self._models = models
 
     def generate_content(self, *args, **kwargs):
-        return with_minute_retry(lambda: self._models.generate_content(*args, **kwargs))
+        return with_fallback(lambda kw: self._models.generate_content(*args, **kw), kwargs)
 
     def generate_content_stream(self, *args, **kwargs):
-        yield from with_minute_retry(lambda: _started(self._models.generate_content_stream(*args, **kwargs)))
+        yield from with_fallback(lambda kw: _started(self._models.generate_content_stream(*args, **kw)), kwargs)
 
     def __getattr__(self, name):           # list(), count_tokens() ... unchanged
         return getattr(self._models, name)
@@ -6828,7 +6896,7 @@ from pathlib import Path
 
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
-                           streaming_enabled, user_message)
+                           streaming_enabled, use_fallback_model, user_message)
 from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
@@ -7120,6 +7188,7 @@ def ask_table_question(tables, question):
 
 
 def main():
+    use_fallback_model()      # the main model's daily limit used up -> the fallback model
     print("Loading index...")
     store = load_or_build_store()
     search = search_mode() if backend_name() == "qdrant" else "dense"
@@ -8785,7 +8854,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from rag.generator import NOT_FOUND_ANSWER, split_citations, user_message
+from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model, user_message
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
 from rag.memory import Conversation, condense
@@ -8835,6 +8904,7 @@ class State:
 
 @asynccontextmanager
 async def lifespan(app):
+    use_fallback_model()         # the main model's daily limit used up -> the fallback model
     with State.lock:
         State.load()             # once, when the server starts
     yield
@@ -12580,7 +12650,9 @@ GEMINI_API_KEY=paste-your-key-here
 
 # Optional: which Gemini model to use. List the ones your key can use with:
 #   python -m rag.generator --list-models
-# GEMINI_MODEL=gemini-3.8-flash
+# GEMINI_MODEL=gemini-3.5-flash-lite
+# When its daily limit is used up, the app uses this model ("off" = no fallback):
+# GEMINI_FALLBACK_MODEL=gemini-3.8-flash
 ```
 
 ### `data/solar_system.txt`

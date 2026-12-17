@@ -46,7 +46,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from rag.generator import NOT_FOUND_ANSWER, split_citations, user_message
+from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model, user_message
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
 from rag.memory import Conversation, condense
@@ -96,6 +96,7 @@ class State:
 
 @asynccontextmanager
 async def lifespan(app):
+    use_fallback_model()         # the main model's daily limit used up -> the fallback model
     with State.lock:
         State.load()             # once, when the server starts
     yield

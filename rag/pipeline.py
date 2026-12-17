@@ -41,7 +41,7 @@ from pathlib import Path
 
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
-                           streaming_enabled, user_message)
+                           streaming_enabled, use_fallback_model, user_message)
 from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
@@ -333,6 +333,7 @@ def ask_table_question(tables, question):
 
 
 def main():
+    use_fallback_model()      # the main model's daily limit used up -> the fallback model
     print("Loading index...")
     store = load_or_build_store()
     search = search_mode() if backend_name() == "qdrant" else "dense"

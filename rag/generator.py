@@ -34,10 +34,14 @@ from rag.retriever import format_source
 
 load_dotenv()  # reads key=value lines from the .env file into os.environ
 
-# A fast Flash model with a free tier. Google renames models often: if this
-# one disappears, run `python -m rag.generator --list-models` and put another
-# name in your .env file as GEMINI_MODEL=...
-DEFAULT_MODEL = "gemini-3.8-flash"
+# The model of the app (decision of 2026-12-18): Flash-Lite, because its free
+# tier gives 500 calls a day (about 250 questions), and it passed our tests
+# (53/54 answers correct, all faithful). gemini-3.8-flash gives only 20 a day,
+# so it is the fallback model (below), not the default.
+# Google renames models often: if this one disappears, run
+# `python -m rag.generator --list-models` and put another name in your .env
+# file as GEMINI_MODEL=...
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 # The exact reply when the answer isn't in the sources. A named constant so the
 # evaluation (Phase 1.3) can recognise it without guessing.
@@ -331,17 +335,62 @@ def _started(stream):
     return itertools.chain([first], stream)
 
 
+# --- Fallback model: when the main model's DAILY limit is used up ---
+# Each Gemini model has its OWN daily limit. When the 500 calls of
+# gemini-3.5-flash-lite are used up, the app asks gemini-3.8-flash (20 more
+# calls a day), and the user still gets an answer. Because the default model
+# has the big limit, the change happens rarely, and seldom in the middle of
+# a chat.
+# OFF unless the app turns it on (use_fallback_model, in rag.api and
+# rag.pipeline): an evaluation that tests one model must never change to
+# another model without anyone seeing it.
+#   $env:GEMINI_FALLBACK_MODEL="off"     the app does not use a fallback
+DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
+DEFAULT_USED_UP_SECONDS = 3600   # when Google gives no reset time, try the main model again after 1 h
+_fallback = None                 # the fallback model's name, or None (off)
+_used_up = {}                    # model -> time.time() when its daily limit resets
+_clock = time.time               # the tests replace it
+
+
+def use_fallback_model(name=None):
+    """Turn the fallback on (the app calls this once, at start)."""
+    global _fallback
+    name = name or os.getenv("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL)
+    _fallback = None if name.lower() == "off" else name
+
+
+def with_fallback(call, kwargs):
+    """call(kwargs) with the minute retry. If the model's DAILY limit is used
+    up, remember it until the reset and ask the fallback model instead; the
+    next calls go to the fallback at once (no wasted call) until the reset."""
+    model = kwargs.get("model")
+    if not _fallback or model == _fallback:
+        return with_minute_retry(lambda: call(kwargs))
+    if _used_up.get(model, 0) > _clock():
+        return with_minute_retry(lambda: call({**kwargs, "model": _fallback}))
+    try:
+        return with_minute_retry(lambda: call(kwargs))
+    except Exception as e:
+        if not (is_rate_limit(e) and is_daily_limit(str(e))):
+            raise
+        wait = wait_seconds(str(e))
+        _used_up[model] = _clock() + (wait if wait and wait >= 120 else DEFAULT_USED_UP_SECONDS)
+        print(f"(Daily limit of {model} used up: using {_fallback} until it resets)")
+        return with_minute_retry(lambda: call({**kwargs, "model": _fallback}))
+
+
 class QuotaAwareModels:
-    """client.models, with with_minute_retry() around every answer call."""
+    """client.models, with with_minute_retry() and the fallback model around
+    every answer call."""
 
     def __init__(self, models):
         self._models = models
 
     def generate_content(self, *args, **kwargs):
-        return with_minute_retry(lambda: self._models.generate_content(*args, **kwargs))
+        return with_fallback(lambda kw: self._models.generate_content(*args, **kw), kwargs)
 
     def generate_content_stream(self, *args, **kwargs):
-        yield from with_minute_retry(lambda: _started(self._models.generate_content_stream(*args, **kwargs)))
+        yield from with_fallback(lambda kw: _started(self._models.generate_content_stream(*args, **kw)), kwargs)
 
     def __getattr__(self, name):           # list(), count_tokens() ... unchanged
         return getattr(self._models, name)
