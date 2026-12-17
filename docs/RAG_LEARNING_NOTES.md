@@ -2505,6 +2505,33 @@ A: planets.csv lists 5 planets [1].
 
 **Ideas to remember:** show the user only what they can act on, in their words; developer details go to the log. And before you design for a case, check how often it occurs: two Gemini calls a few seconds apart usually fail or work together, so "router failed, answer worked" is rare.
 
+
+**Follow-up (2026-12-17): no retries when the daily limit is used up**
+- **The problem:** the Gemini client retried every 429 ("limit used up") 3 times. For the per-minute limit that is correct: after a few seconds it works. For the DAILY limit (20 calls a day on gemini-3.8-flash) every retry fails until the reset, so the user waited for the same error, and a question with 3 calls (condense, router, answer) waited 3 times.
+- **Why the SDK cannot do it:** its retry rule knows only the status code. Both limits are 429.
+- **How we tell them apart:** Google names the quota in the error: `GenerateRequestsPerDayPerProjectPerModel-FreeTier` has "PerDay". Without that name, a wait of 2 minutes or more ("retry in 19h15m27.5s"), or no wait, also counts as daily. `is_daily_limit(text)` in `rag/generator.py`.
+- **The code (`rag/generator.py`):**
+  - The SDK retries only 500/503/504 now (`http_status_codes=[500, 503, 504]`).
+  - `get_client()` returns a `QuotaAwareClient`: the real client, with `with_minute_retry()` around `models.generate_content` and `models.generate_content_stream`. All six Gemini calls of the app (answer, streamed answer, router, SQL, memory, query rewriting) go through `get_client()`, so they all get the rule with no change to their code. Other parts (`models.list()`) pass through unchanged.
+  - `with_minute_retry(call)`: per-minute limit → wait as long as Google says (+1 s, at most 65 s) and try again, at most 2 times. Daily limit or any other error → raise at once.
+  - Streams: `_started()` reads the first piece at once, because a 429 comes at the start. Only the start is retried: a retry after some text was shown would show that text twice.
+
+**Test (a fake Gemini; no real waiting):**
+```
+daily limit (PerDay, 19 h)                 calls=1 waits=[]      "The daily limit is used up. Try again in about 19 h 15 min, ..."
+daily limit, short wait (PerDay, 41 s)     calls=1 waits=[]      "The daily limit is used up. Try again later, when the limit resets."
+per-minute limit, then OK                  calls=2 waits=[22]    OK 'answer'
+per-minute limit every time                calls=3 waits=[22,22] "Too many questions in a short time. Wait about a minute, ..."
+busy server 503 (the SDK retries these)    calls=1 waits=[]      "The server is busy, or something went wrong. ..."
+stream: per-minute at start, then OK       calls=2 waits=[22]    OK 'Jupiter has 95 moons.'
+stream: daily at start                     calls=1 waits=[]      "The daily limit is used up. ..."
+stream: limit after text began (no retry)  calls=1 waits=[]      "Too many questions in a short time. ..."
+real client wrapped: QuotaAwareClient QuotaAwareModels | SDK retries: [500, 503, 504]
+```
+Two real calls on gemini-3.5-flash-lite through the wrapper (one normal, one streamed) worked.
+
+**Idea to remember:** a retry helps only when time fixes the problem. Seconds fix a per-minute limit and a busy server; nothing but the reset fixes a daily limit. Before you retry, ask "will waiting a few seconds change the result?"
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voice (a server voice with edge-tts is Phase 7.3).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -2600,6 +2627,7 @@ A: planets.csv lists 5 planets [1].
 | Phase 7.2 follow-up: a router failure gave a normal-looking search answer to a whole-document or table question | `choose_route` falls back to search quietly | `route_note()` adds one plain sentence ("The server is busy, so this answer may be shorter…"); no word like "router" |
 | Phase 7.2 follow-up: error messages showed Google's terms ("Gemini did not answer (ServerError)", "retry in 19h15m") | Each place made its own message | `user_message(e)` in `rag/generator.py`: plain messages for busy, limit (with hours and minutes), and key errors |
 | "retry in 19h15m27.5s" was read as 0 seconds | `dict(findall(...))` made the numbers the keys | `{unit: float(number) for number, unit in ...}` |
+| A used-up daily limit was tried 3 times per call, so the user waited for the same error | The SDK retries by status code, and both limits are 429 | SDK retries only 500/503/504; `QuotaAwareClient` waits for the per-minute limit and stops at once on the daily one ("PerDay" in the error) |
 
 ---
 
@@ -2738,6 +2766,7 @@ python -m rag.api                         # Phase 7.1 + 7.2: the server; open ht
 | `6ed746b` | Keep 230-token chunks after the answers tie with 100-token chunks |
 | `43c2d29` | Serve the RAG app as a web API with FastAPI |
 | `6ff5a37` | Add a web page for asking questions about your documents (Phase 7.2, KaTeX, prompt style rules) |
+| `0a08621` | Show plain messages when Gemini is busy or the limit is used up (replaces the router retry; notes repair) |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
@@ -2822,7 +2851,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 
 **A. To do DURING the build (now, before and while we go to production).**
 Known weak points and open decisions in what we are building. These come first.
-- ~~**Router retry:**~~ replaced by plain messages (2026-12-17, section 36): a short "server is busy" sentence when the router fails, and plain busy/limit errors. The Gemini client already retries 3 times. Still open: do not retry a used-up DAILY limit (429), because it fails again until the reset
+- ~~**Router retry:**~~ replaced by plain messages (2026-12-17, section 36): a short "server is busy" sentence when the router fails, and plain busy/limit errors. The Gemini client already retries 3 times. ~~Do not retry a used-up DAILY limit~~ done (2026-12-17, section 36)
 - **Phase 5.3 test on the latest model:** run `python -m rag.eval_documents --model gemini-3.5-flash-lite --save phase5_3_documents_lite35` when the daily quota resets, and compare with the `gemini-3.1-flash-lite` run
 - ~~**Phase 7.2 web page:**~~ ✅ done (6ff5a37, section 36)
 - **Read aloud (text to speech, voiceover), Phase 7.3:** `edge-tts` from the original app, through a `/speak` endpoint, and the "Read aloud" button on each answer. Privacy: `edge-tts` sends the answer text to Microsoft's online voice service. (Moved to B and back to A on 2026-12-17: it is part of the build.)
@@ -5286,9 +5315,11 @@ This is the ONLY file that knows which LLM we use. To switch to Claude, OpenAI
 or a local model later, only generate_answer() changes.
 """
 
+import itertools
 import os
 import re
 import sys
+import time
 
 from dotenv import load_dotenv
 from google import genai
@@ -5408,22 +5439,25 @@ def get_client():
                 "GEMINI_API_KEY is not set. Copy .env.example to .env and put "
                 "your key from aistudio.google.com in it."
             )
-        _client = genai.Client(
+        _client = QuotaAwareClient(genai.Client(
             api_key=api_key,
-            # Automatically retry when Google is busy (503), too slow (504) or
-            # we hit the free-tier rate limit (429): wait 2s, then 4s...
-            # up to 3 tries. Give up on a single attempt after 30 seconds, so
-            # the worst case is about 1.5 minutes, not 5 (60 s x 5 tries before).
+            # Automatically retry when Google has a problem (500), is busy (503)
+            # or too slow (504): wait 2s, then 4s... up to 3 tries. Give up on a
+            # single attempt after 30 seconds, so the worst case is about 1.5
+            # minutes, not 5 (60 s x 5 tries before).
+            # NOT 429 (a limit): the SDK cannot tell the per-minute limit (wait
+            # a few seconds, then it works) from the daily limit (every retry
+            # fails until the reset). QuotaAwareClient decides that.
             http_options=types.HttpOptions(
                 timeout=30_000,  # milliseconds
                 retry_options=types.HttpRetryOptions(
                     attempts=3,
                     initial_delay=2.0,
                     max_delay=30.0,
-                    http_status_codes=[429, 500, 503, 504],
+                    http_status_codes=[500, 503, 504],
                 ),
             ),
-        )
+        ))
     return _client
 
 
@@ -5524,23 +5558,102 @@ def wait_seconds(text):
     return float(found.group(1)) if found else None
 
 
+def is_rate_limit(e):
+    """True for a 429 "limit used up" error from Gemini."""
+    text = str(e)
+    return "RESOURCE_EXHAUSTED" in text or text.startswith("429")
+
+
+def is_daily_limit(text):
+    """True when a 429 is the DAILY limit: no retry can work until the reset.
+    Google names the quota ("GenerateRequestsPerDayPerProjectPerModel-FreeTier");
+    without that name, a long or unknown wait counts as daily too."""
+    if "PerDay" in text:
+        return True
+    wait = wait_seconds(text)
+    return wait is None or wait >= 120
+
+
 def user_message(e):
     """(HTTP status, a short plain message) for an error from a Gemini call.
     The user never sees Google's error text (it can be 2,000 characters of
     JSON) or words like "router" or "ServerError"; the server log keeps them."""
     text = str(e)
-    if "RESOURCE_EXHAUSTED" in text or text.startswith("429"):
+    if is_rate_limit(e):
         wait = wait_seconds(text)
-        if wait is None:
-            return 429, "The free limit is used up. Try again later, when the limit resets."
-        if wait < 120:   # the per-minute limit, not the daily one
+        if not is_daily_limit(text):
             return 429, "Too many questions in a short time. Wait about a minute, then try again."
+        if wait is None or wait < 120:
+            kind = "daily" if "PerDay" in text else "free"
+            return 429, f"The {kind} limit is used up. Try again later, when the limit resets."
         hours, minutes = int(wait // 3600), int(wait % 3600 // 60)
         when = f"{hours} h {minutes} min" if hours else f"{minutes} min"
         return 429, f"The daily limit is used up. Try again in about {when}, when the limit resets."
     if "API key" in text or "API_KEY" in text:
         return 500, "The Gemini API key is missing or not valid. Check the .env file."
     return 502, BUSY_MESSAGE
+
+
+# --- Limits (429): wait for the per-minute limit, stop at once for the daily one ---
+MINUTE_RETRIES = 2      # tries again after a per-minute limit, at most this often
+MAX_MINUTE_WAIT = 65    # seconds; never wait longer than this for one retry
+_sleep = time.sleep     # the tests replace it, so they do not wait
+
+
+def with_minute_retry(call):
+    """Run call(). On the per-minute limit, wait as long as Google says and
+    try again (at most MINUTE_RETRIES times). On the daily limit, or any other
+    error, raise at once: before, the client tried a used-up daily limit 3
+    times, which only made the user wait for the same error."""
+    for attempt in range(MINUTE_RETRIES + 1):
+        try:
+            return call()
+        except Exception as e:
+            if not is_rate_limit(e) or is_daily_limit(str(e)) or attempt == MINUTE_RETRIES:
+                raise
+            wait = min(wait_seconds(str(e)) or 0, MAX_MINUTE_WAIT) + 1
+            print(f"(Gemini per-minute limit: waiting {wait:.0f} s, then trying again)")
+            _sleep(wait)
+
+
+def _started(stream):
+    """Get the first piece of a stream now (a 429 comes at the start), then
+    give back all of it. Only the start is retried: a retry after some text was
+    shown would show that text twice."""
+    try:
+        first = next(stream)
+    except StopIteration:
+        return iter(())
+    return itertools.chain([first], stream)
+
+
+class QuotaAwareModels:
+    """client.models, with with_minute_retry() around every answer call."""
+
+    def __init__(self, models):
+        self._models = models
+
+    def generate_content(self, *args, **kwargs):
+        return with_minute_retry(lambda: self._models.generate_content(*args, **kwargs))
+
+    def generate_content_stream(self, *args, **kwargs):
+        yield from with_minute_retry(lambda: _started(self._models.generate_content_stream(*args, **kwargs)))
+
+    def __getattr__(self, name):           # list(), count_tokens() ... unchanged
+        return getattr(self._models, name)
+
+
+class QuotaAwareClient:
+    """The Gemini client with the limit rule. Every Gemini call of the app
+    (answer, router, SQL, memory, query rewriting) goes through get_client(),
+    so all of them get it with no change to their code."""
+
+    def __init__(self, client):
+        self._client = client
+        self.models = QuotaAwareModels(client.models)
+
+    def __getattr__(self, name):
+        return getattr(self._client, name)
 
 
 def generate_text(contents, instruction, model=None, temperature=0.2, on_text=None):

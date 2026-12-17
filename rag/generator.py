@@ -19,9 +19,11 @@ This is the ONLY file that knows which LLM we use. To switch to Claude, OpenAI
 or a local model later, only generate_answer() changes.
 """
 
+import itertools
 import os
 import re
 import sys
+import time
 
 from dotenv import load_dotenv
 from google import genai
@@ -141,22 +143,25 @@ def get_client():
                 "GEMINI_API_KEY is not set. Copy .env.example to .env and put "
                 "your key from aistudio.google.com in it."
             )
-        _client = genai.Client(
+        _client = QuotaAwareClient(genai.Client(
             api_key=api_key,
-            # Automatically retry when Google is busy (503), too slow (504) or
-            # we hit the free-tier rate limit (429): wait 2s, then 4s...
-            # up to 3 tries. Give up on a single attempt after 30 seconds, so
-            # the worst case is about 1.5 minutes, not 5 (60 s x 5 tries before).
+            # Automatically retry when Google has a problem (500), is busy (503)
+            # or too slow (504): wait 2s, then 4s... up to 3 tries. Give up on a
+            # single attempt after 30 seconds, so the worst case is about 1.5
+            # minutes, not 5 (60 s x 5 tries before).
+            # NOT 429 (a limit): the SDK cannot tell the per-minute limit (wait
+            # a few seconds, then it works) from the daily limit (every retry
+            # fails until the reset). QuotaAwareClient decides that.
             http_options=types.HttpOptions(
                 timeout=30_000,  # milliseconds
                 retry_options=types.HttpRetryOptions(
                     attempts=3,
                     initial_delay=2.0,
                     max_delay=30.0,
-                    http_status_codes=[429, 500, 503, 504],
+                    http_status_codes=[500, 503, 504],
                 ),
             ),
-        )
+        ))
     return _client
 
 
@@ -257,23 +262,102 @@ def wait_seconds(text):
     return float(found.group(1)) if found else None
 
 
+def is_rate_limit(e):
+    """True for a 429 "limit used up" error from Gemini."""
+    text = str(e)
+    return "RESOURCE_EXHAUSTED" in text or text.startswith("429")
+
+
+def is_daily_limit(text):
+    """True when a 429 is the DAILY limit: no retry can work until the reset.
+    Google names the quota ("GenerateRequestsPerDayPerProjectPerModel-FreeTier");
+    without that name, a long or unknown wait counts as daily too."""
+    if "PerDay" in text:
+        return True
+    wait = wait_seconds(text)
+    return wait is None or wait >= 120
+
+
 def user_message(e):
     """(HTTP status, a short plain message) for an error from a Gemini call.
     The user never sees Google's error text (it can be 2,000 characters of
     JSON) or words like "router" or "ServerError"; the server log keeps them."""
     text = str(e)
-    if "RESOURCE_EXHAUSTED" in text or text.startswith("429"):
+    if is_rate_limit(e):
         wait = wait_seconds(text)
-        if wait is None:
-            return 429, "The free limit is used up. Try again later, when the limit resets."
-        if wait < 120:   # the per-minute limit, not the daily one
+        if not is_daily_limit(text):
             return 429, "Too many questions in a short time. Wait about a minute, then try again."
+        if wait is None or wait < 120:
+            kind = "daily" if "PerDay" in text else "free"
+            return 429, f"The {kind} limit is used up. Try again later, when the limit resets."
         hours, minutes = int(wait // 3600), int(wait % 3600 // 60)
         when = f"{hours} h {minutes} min" if hours else f"{minutes} min"
         return 429, f"The daily limit is used up. Try again in about {when}, when the limit resets."
     if "API key" in text or "API_KEY" in text:
         return 500, "The Gemini API key is missing or not valid. Check the .env file."
     return 502, BUSY_MESSAGE
+
+
+# --- Limits (429): wait for the per-minute limit, stop at once for the daily one ---
+MINUTE_RETRIES = 2      # tries again after a per-minute limit, at most this often
+MAX_MINUTE_WAIT = 65    # seconds; never wait longer than this for one retry
+_sleep = time.sleep     # the tests replace it, so they do not wait
+
+
+def with_minute_retry(call):
+    """Run call(). On the per-minute limit, wait as long as Google says and
+    try again (at most MINUTE_RETRIES times). On the daily limit, or any other
+    error, raise at once: before, the client tried a used-up daily limit 3
+    times, which only made the user wait for the same error."""
+    for attempt in range(MINUTE_RETRIES + 1):
+        try:
+            return call()
+        except Exception as e:
+            if not is_rate_limit(e) or is_daily_limit(str(e)) or attempt == MINUTE_RETRIES:
+                raise
+            wait = min(wait_seconds(str(e)) or 0, MAX_MINUTE_WAIT) + 1
+            print(f"(Gemini per-minute limit: waiting {wait:.0f} s, then trying again)")
+            _sleep(wait)
+
+
+def _started(stream):
+    """Get the first piece of a stream now (a 429 comes at the start), then
+    give back all of it. Only the start is retried: a retry after some text was
+    shown would show that text twice."""
+    try:
+        first = next(stream)
+    except StopIteration:
+        return iter(())
+    return itertools.chain([first], stream)
+
+
+class QuotaAwareModels:
+    """client.models, with with_minute_retry() around every answer call."""
+
+    def __init__(self, models):
+        self._models = models
+
+    def generate_content(self, *args, **kwargs):
+        return with_minute_retry(lambda: self._models.generate_content(*args, **kwargs))
+
+    def generate_content_stream(self, *args, **kwargs):
+        yield from with_minute_retry(lambda: _started(self._models.generate_content_stream(*args, **kwargs)))
+
+    def __getattr__(self, name):           # list(), count_tokens() ... unchanged
+        return getattr(self._models, name)
+
+
+class QuotaAwareClient:
+    """The Gemini client with the limit rule. Every Gemini call of the app
+    (answer, router, SQL, memory, query rewriting) goes through get_client(),
+    so all of them get it with no change to their code."""
+
+    def __init__(self, client):
+        self._client = client
+        self.models = QuotaAwareModels(client.models)
+
+    def __getattr__(self, name):
+        return getattr(self._client, name)
 
 
 def generate_text(contents, instruction, model=None, temperature=0.2, on_text=None):
