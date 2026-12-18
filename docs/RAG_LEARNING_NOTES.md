@@ -2227,6 +2227,29 @@ What the numbers say:
 
 **Second try (a lesson):** the first full run used the default model `gemini-3.8-flash` (only 20 calls a day) after both daily limits were used up. Every router call failed, the test counted each failure as a "search" decision, and it printed `BAD` for correct questions. Fix: the test now makes one test call first and stops with "The free daily limit of ... is used up (it resets in about ...)". If the router still fails 3 times, the test stops; it never counts a failed call as a wrong answer. A new option `--model` chooses the model (use a lite model with a big daily limit; the full run needs about 150 calls).
 
+### Follow-up (2026-12-18): the same test on gemini-3.5-flash-lite
+
+```powershell
+python -m rag.eval_documents --model gemini-3.5-flash-lite --save phase5_3_documents_lite35
+```
+
+The first try (2026-12-17, 23:00) stopped after 12 of the 18 answers: the daily limit of flash-lite was used up by the two answer evaluations of that day. The second try (2026-12-18, after the reset) finished: about 150 calls, 4 short waits for the per-minute limit, no 503.
+
+| | gemini-3.1-flash-lite (old) | **gemini-3.5-flash-lite (new)** |
+|---|---|---|
+| Routing: route right / route and file right | 30/30 / 30/30 | **30/30 / 30/30** |
+| Answers fully supported (no statement outside the parts) | 18/18 | **18/18** |
+| Format right (bullets, word limit) | 12/12 | **12/12** |
+| Cited lines | 90% | **100%** |
+| Bad citations | 0 | **0** |
+| Section coverage ("one line per section" answers) | 99% | **94%** |
+| Long documents: one call / map-reduce (coverage, supported) | 98%, 4/4 / 98%, 4/4 | **98%, 4/4 / 98%, 4/4** |
+
+- **Better:** every line of every answer now has a citation (90% → 100%). The old model left most lines of the "short" answers without one (33-50%). The handbook "short" and "bullets" answers cover more of the document (7% → 43%, 64% → 86%).
+- **One lower number:** space_report.pdf "one line per section" coverage 100% → 67%. The answer has a line for every section, but for "Rocket Comparison" it cites part [5] (the table's caption, 27 tokens) and not part [4] (the table rows, 75 tokens). Coverage counts only parts with 40+ tokens, so [4] counts as missed. The section is in the answer, but with less detail: it names only Saturn V, not Falcon 9 and PSLV. This is a small loss, not a missing section.
+- **Result:** no loss in faithfulness or routing, better citations. gemini-3.5-flash-lite (now the default model) is good for whole-document questions.
+- The results: `eval/results/phase5_3_documents_lite35.json`.
+
 ### Ideas to remember
 - **Different questions need different retrieval.** "Find the fact" → search a few chunks. "Describe the whole" → read all of it. A good RAG app first decides **which kind** of question it has (routing), and then uses the right tool.
 - **Long context against RAG:** the paper (~8,000 tokens) fits easily in one Gemini call. RAG is still needed for **many** documents and for **fact** questions (it is cheaper and faster, and its citations are precise). Whole-document reading is for **one** document and a **whole** question.
@@ -2728,6 +2751,7 @@ python -m rag.eval_answers --model gemini-3.5-flash-lite --save style_rules_lite
 | "retry in 19h15m27.5s" was read as 0 seconds | `dict(findall(...))` made the numbers the keys | `{unit: float(number) for number, unit in ...}` |
 | A used-up daily limit was tried 3 times per call, so the user waited for the same error | The SDK retries by status code, and both limits are 429 | SDK retries only 500/503/504; `QuotaAwareClient` waits for the per-minute limit and stops at once on the daily one ("PerDay" in the error) |
 | The answer evaluation stopped at question 43 of 54 with 503 "high demand", and lost the whole run | The SDK tries only 3 times in about 6 s; the evaluation caught only limit errors | `grade_patiently()` in `rag/eval_answers.py`: wait 30, 60, 120 s on 500/503/504 |
+| The Phase 5.3 test stopped after 12 of 18 answers, and saved nothing | The flash-lite daily limit (500) was used up by two answer evaluations on the same day; the script saves only at the end | Ran it again after the reset (13:30 India time = midnight Pacific). Lesson: start a long evaluation early in the day, before other tests |
 
 ---
 
@@ -2957,7 +2981,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Router retry:**~~ replaced by plain messages (2026-12-17, section 36): a short "server is busy" sentence when the router fails, and plain busy/limit errors. The Gemini client already retries 3 times. ~~Do not retry a used-up DAILY limit~~ done (2026-12-17, section 36)
 - ~~**More calls a day:**~~ done (2026-12-18, section 36): default model gemini-3.5-flash-lite (500 a day), fallback gemini-3.8-flash. Still open: when every model is used up, show the best passages, clearly labelled (no AI answer)
 - ~~**Answer evaluation on the latest model:**~~ done (2026-12-17, section 36): with and without the new prompt rules on gemini-3.5-flash-lite, both 53/54 correct and 51/51 faithful. Still open: add a few form-request questions ("in simple language") to the set
-- **Phase 5.3 test on the latest model:** run `python -m rag.eval_documents --model gemini-3.5-flash-lite --save phase5_3_documents_lite35` when the daily quota resets, and compare with the `gemini-3.1-flash-lite` run
+- ~~**Phase 5.3 test on the latest model:**~~ done (2026-12-18, section 33): routing 30/30, 18/18 fully supported, cited lines 90% → 100%, section coverage 99% → 94% (one table cited by its caption)
 - ~~**Phase 7.2 web page:**~~ ✅ done (6ff5a37, section 36)
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - **PDF numbers with spaces:** the PDF loader writes some numbers as "28 . 4" and "3 . 5 days" (found in 3.3). Gemini reads them correctly, but a keyword search for "28.4" does not match
