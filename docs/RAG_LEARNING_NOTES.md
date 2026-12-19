@@ -2743,7 +2743,10 @@ The user's decision (2026-12-20): **write all the questions first, test later.**
 | PDF | `eval/long_questions/pdf.json` | 60 | see step 2 |
 | Scanned PDF | `eval/long_questions/scanned_pdf.json` | 40 | old typewriter text with OCR errors: the author "Donald L. Loving" is "Donald L. bving", "11 percent" is "11percent", "0.34" is "0..34" (d311, d312, d319) |
 | DOCX | `eval/long_questions/docx.json` | 40 | Word tables: rows without their caption (total noise 5.34 vs CDS noise 13.86, wf11/wf12); a paper that gives two different values for the same 1994 limits (ac12) |
+| PPTX | `eval/long_questions/pptx.json` | 40 | repeated slide titles for every subsystem; a mass table with three spacecraft side by side in one row (sw11); speaker notes; `slide` instead of `page` |
 <!-- end of questions by format -->
+
+- **PPTX findings:** (1) many slides are only a title plus a picture ("EVA Operations", "Key Assumptions"), so they give empty or near-empty chunks; (2) a footer ("FOD EVA" and the slide number) is on every xEVA slide; (3) the Swift deck repeats the same titles for each subsystem, so a title alone does not say which subsystem a chunk is about; (4) speaker notes are read ("Notes: …") and often hold the full sentences that the slide only lists.
 
 - **DOCX findings:** (1) a table row keeps its column names but not the table's caption, so "Median (electrons) 95K 1.0 V: 5.34" does not say it is total noise; (2) merged cells repeat one footnote in every column (6 times in one row); (3) table rows come before the section text that explains them; (4) some table columns are lost (the acetaldehyde Table 2 has no 1-hour/24-hour values). A DOCX has no pages, so `position` follows the order of the parts.
 
@@ -3142,7 +3145,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -14899,6 +14902,453 @@ telescopes.docx
       "answer": "The Detector Characterization Laboratory (DCL) at NASA Goddard",
       "evidence": "Detector Characterization Laboratory (DCL)",
       "follows": "wf01"
+    }
+  ]
+}
+```
+
+### `eval/long_questions/pptx.json`
+
+```json
+{
+  "_about": "Long-document test set, PPTX questions (2026-12-20): two NASA slide decks (47 and 136 slides); 'slide' replaces 'page'. Grid per document as in pdf.json: 4 fact, 3 number, 3 paraphrase, 2 trap, 2 two_sections, 2 summary, 2 out_of_scope, 2 follow_up. Evidence phrases are copied from the EXTRACTED text. The Swift deck repeats slide titles for every subsystem ('Key Assumptions', 'Conclusions and Recommendations'), and its mass table puts three spacecraft side by side in one row (sw11).",
+  "format": "pptx",
+  "questions": [
+    {
+      "id": "xe01",
+      "file": "xeva_flight_operations.pptx",
+      "type": "fact",
+      "position": "start",
+      "question": "Who presented the xEVA Flight Operations talk?",
+      "answer": "Alex Kanelakos, Chief Engineer for EVA Operations and xEVA Ops Lead",
+      "evidence": "Alex Kanelakos – Chief Engineer for EVA Operations",
+      "slide": 1
+    },
+    {
+      "id": "xe02",
+      "file": "xeva_flight_operations.pptx",
+      "type": "fact",
+      "position": "start",
+      "question": "What are the three main jobs of EVA Flight Operations?",
+      "answer": "Plan, train and fly (to protect astronauts)",
+      "evidence": "To protect our astronauts and to plan, train, and fly humans in space",
+      "slide": 3
+    },
+    {
+      "id": "xe03",
+      "file": "xeva_flight_operations.pptx",
+      "type": "fact",
+      "position": "end",
+      "question": "In what is the Maestro prototype written?",
+      "answer": "Node.js (editor UI in React, desktop app in Electron)",
+      "evidence": "Written in Node.js",
+      "slide": 38
+    },
+    {
+      "id": "xe04",
+      "file": "xeva_flight_operations.pptx",
+      "type": "fact",
+      "position": "end",
+      "question": "Which past spacewalk is the example of a communication problem?",
+      "answer": "US EVA 32: a water switch flip during depress",
+      "evidence": "Example from US EVA 32",
+      "slide": 43
+    },
+    {
+      "id": "xe05",
+      "file": "xeva_flight_operations.pptx",
+      "type": "number",
+      "position": "start",
+      "question": "In the training timeframe, what year is given for Mars?",
+      "answer": "2033, with a question mark (Moon and Gateway 2024)",
+      "evidence": "Moon and HLS/Gateway 2024 Mars 2033?",
+      "slide": 8
+    },
+    {
+      "id": "xe06",
+      "file": "xeva_flight_operations.pptx",
+      "type": "number",
+      "position": "middle",
+      "question": "Within how many minutes must a trainee be able to rescue a partner?",
+      "answer": "30 minutes",
+      "evidence": "ability to rescue partner within 30 minutes",
+      "slide": 20
+    },
+    {
+      "id": "xe07",
+      "file": "xeva_flight_operations.pptx",
+      "type": "number",
+      "position": "middle",
+      "question": "What minimum corner diameter should the future AXES track have?",
+      "answer": "100 ft",
+      "evidence": "100 ft minimum diameter corners",
+      "slide": 24
+    },
+    {
+      "id": "xe08",
+      "file": "xeva_flight_operations.pptx",
+      "type": "paraphrase",
+      "position": "start",
+      "question": "What trouble did moon dust cause for the Apollo astronauts?",
+      "answer": "A lot of dust came back into the vehicle after the EVAs, which made operational and health problems",
+      "evidence": "Many Apollo crew comments on the quantity of dust",
+      "slide": 18
+    },
+    {
+      "id": "xe09",
+      "file": "xeva_flight_operations.pptx",
+      "type": "paraphrase",
+      "position": "end",
+      "question": "How are spacewalk instructions written and followed today?",
+      "answer": "Written in heavily formatted Word documents and executed from printed copies, with notes by hand",
+      "evidence": "Procedures authored in heavily-formatted Word documents",
+      "slide": 36
+    },
+    {
+      "id": "xe10",
+      "file": "xeva_flight_operations.pptx",
+      "type": "paraphrase",
+      "position": "end",
+      "question": "Why must lunar crews be able to work more on their own, without Houston?",
+      "answer": "Because of a communication delay of 8 seconds or more",
+      "evidence": "Method to improve crew autonomy due to ≥8 sec delay",
+      "slide": 46
+    },
+    {
+      "id": "xe11",
+      "file": "xeva_flight_operations.pptx",
+      "type": "trap",
+      "position": "middle",
+      "question": "Why is the NBL not recommended for evaluating suit walking?",
+      "answer": "Because of the water drag effect",
+      "evidence": "Not recommended for evaluation/verification of suit ambulation due to water drag effect",
+      "slide": 23
+    },
+    {
+      "id": "xe12",
+      "file": "xeva_flight_operations.pptx",
+      "type": "trap",
+      "position": "middle",
+      "question": "How long can the end-to-end training environment run?",
+      "answer": "The entire duration of an EVA, 6-8 hours (the skills slide mentions a 6.5-hour spacewalk)",
+      "evidence": "capable of running the entire duration of an EVA (6-8 hours)",
+      "slide": 22
+    },
+    {
+      "id": "xe13",
+      "file": "xeva_flight_operations.pptx",
+      "type": "two_sections",
+      "position": "end",
+      "question": "How does Maestro handle time constraints, and which group is adapting it for IV procedures?",
+      "answer": "It generates a Simple Temporal Network (STN); FOD's OSO group",
+      "evidence_all": [
+        "Maestro generates a Simple Temporal Network (STN)",
+        "FOD’s OSO group is working on making Maestro work for IV procedures"
+      ],
+      "slide": [
+        39,
+        40
+      ]
+    },
+    {
+      "id": "xe14",
+      "file": "xeva_flight_operations.pptx",
+      "type": "two_sections",
+      "position": "middle",
+      "question": "Who leads xEVA training, and what kind of facility is NASA missing?",
+      "answer": "Scott Wray; a large facility to train end-to-end EVA timeline operations",
+      "evidence_all": [
+        "Scott Wray – xEVA Training Lead",
+        "NASA is missing a large facility to train end-to-end EVA timeline operations"
+      ],
+      "slide": [
+        19,
+        25
+      ]
+    },
+    {
+      "id": "xe15",
+      "file": "xeva_flight_operations.pptx",
+      "type": "summary",
+      "position": "whole",
+      "question": "Summarize the xEVA Flight Operations presentation.",
+      "answer": "How NASA's EVA flight operations team prepares for lunar spacewalks: lessons learned, influencing suit and hardware design, risk-based training, structured analog tests, the Maestro procedure editor, and lunar execution with science support and communication delays",
+      "route": "document",
+      "slide": null
+    },
+    {
+      "id": "xe16",
+      "file": "xeva_flight_operations.pptx",
+      "type": "summary",
+      "position": "end",
+      "question": "Summarize the Maestro slides of the xEVA presentation.",
+      "answer": "Maestro replaces Word procedures with machine-readable data rendered like current procedures: easy collaborative editing and diffs, time calculations with an STN, verifications, and later real-time execution tracking",
+      "route": "document",
+      "evidence": "Maestro: short-term objectives",
+      "slide": [
+        36,
+        40
+      ]
+    },
+    {
+      "id": "xe17",
+      "file": "xeva_flight_operations.pptx",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "How much does one xEMU spacesuit cost?",
+      "answer": null,
+      "match": "none",
+      "slide": null
+    },
+    {
+      "id": "xe18",
+      "file": "xeva_flight_operations.pptx",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "Who will be the first woman to walk on the Moon?",
+      "answer": null,
+      "match": "none",
+      "slide": null
+    },
+    {
+      "id": "xe19",
+      "file": "xeva_flight_operations.pptx",
+      "type": "follow_up",
+      "position": "end",
+      "question": "And which framework is its editor built with?",
+      "answer": "React",
+      "evidence": "Editor UI in React framework",
+      "follows": "xe03",
+      "slide": 38
+    },
+    {
+      "id": "xe20",
+      "file": "xeva_flight_operations.pptx",
+      "type": "follow_up",
+      "position": "start",
+      "question": "What other hardware problems are on that slide?",
+      "answer": "Incapacitated crew rescue from high landers, stowing science samples, quick suit repair, and leak penetration from sharp regolith",
+      "evidence": "Incapacitated Crew Rescue (ICR)",
+      "follows": "xe08",
+      "slide": 18
+    },
+    {
+      "id": "sw01",
+      "file": "swift_study.pptx",
+      "type": "fact",
+      "position": "start",
+      "question": "When was the SWIFT study management review?",
+      "answer": "September 21, 2023",
+      "evidence": "September 21 / 2023",
+      "slide": 1
+    },
+    {
+      "id": "sw02",
+      "file": "swift_study.pptx",
+      "type": "fact",
+      "position": "start",
+      "question": "Who led the SWIFT design study?",
+      "answer": "Dr. Dan Thomas (co-lead Tyrone Boswell)",
+      "evidence": "Study Lead | Dr. Dan Thomas",
+      "slide": 3
+    },
+    {
+      "id": "sw03",
+      "file": "swift_study.pptx",
+      "type": "fact",
+      "position": "start",
+      "question": "What does SWIFT stand for?",
+      "answer": "Space Weather Investigation Frontier",
+      "evidence": "The Space Weather Investigation Frontier (SWIFT) mission",
+      "slide": 4
+    },
+    {
+      "id": "sw04",
+      "file": "swift_study.pptx",
+      "type": "fact",
+      "position": "end",
+      "question": "Which magnetometer boom architecture was selected?",
+      "answer": "A TRL 5/6 Collapsible Truss Boom",
+      "evidence": "TRL 5/6 Collapsible Truss Boom architecture selected",
+      "slide": 136
+    },
+    {
+      "id": "sw05",
+      "file": "swift_study.pptx",
+      "type": "number",
+      "position": "start",
+      "question": "What is SWIFT's minimum mission lifetime?",
+      "answer": "3 years (the hydrazine is sized for 10 years)",
+      "evidence": "Lifetime | 3 years minimum",
+      "slide": 7
+    },
+    {
+      "id": "sw06",
+      "file": "swift_study.pptx",
+      "type": "number",
+      "position": "start",
+      "question": "What is the sail area of the Hub sailcraft?",
+      "answer": "2060 m2 (46 m across)",
+      "evidence": "Sail Area = 2060 m2",
+      "slide": 10
+    },
+    {
+      "id": "sw07",
+      "file": "swift_study.pptx",
+      "type": "number",
+      "position": "middle",
+      "question": "What is the rough cost estimate for the node solar sail system?",
+      "answer": "$12 M for an engineering unit and a protoflight unit of a 750 m2 sail",
+      "evidence": "flight solar sail system development: $12 M",
+      "slide": 61
+    },
+    {
+      "id": "sw08",
+      "file": "swift_study.pptx",
+      "type": "paraphrase",
+      "position": "start",
+      "question": "Why does the main spacecraft use sunlight pressure instead of rocket fuel?",
+      "answer": "The solar sail uniquely enables affordable orbit insertion and long-duration attitude control to 'park' at a location",
+      "evidence": "Solar sail UNIQUELY enables",
+      "slide": 4
+    },
+    {
+      "id": "sw09",
+      "file": "swift_study.pptx",
+      "type": "paraphrase",
+      "position": "middle",
+      "question": "How much time per day must each probe spend sending its data home?",
+      "answer": "0.7 hour per day per probe, 2.8 hours per day for all 4",
+      "evidence": "0.7 hour/day for each probe",
+      "slide": 69
+    },
+    {
+      "id": "sw10",
+      "file": "swift_study.pptx",
+      "type": "paraphrase",
+      "position": "end",
+      "question": "Can the spacecraft get rid of all the heat they make?",
+      "answer": "Yes: all configurations have enough surface area to reject the waste heat",
+      "evidence": "All configurations have enough surface area to reject all the waste heat",
+      "slide": 102
+    },
+    {
+      "id": "sw11",
+      "file": "swift_study.pptx",
+      "type": "trap",
+      "position": "start",
+      "question": "What is the predicted total dry mass of the Sail Node?",
+      "answer": "100.0 kg (88.4 kg basic); the Hub is 128.4 kg and the ChemProp Node 90.6 kg",
+      "evidence": "Total Dry Mass | 88.4 | 13.1% | 100.0",
+      "slide": 13
+    },
+    {
+      "id": "sw12",
+      "file": "swift_study.pptx",
+      "type": "trap",
+      "position": "start",
+      "question": "Which propulsion does the mission analysis prefer for the nodes and for the hub?",
+      "answer": "Chemical propulsion for the three nodes and a solar sail for the hub",
+      "evidence": "Chemical Propulsion for three nodes and solar sail for hub is preferred",
+      "slide": 45
+    },
+    {
+      "id": "sw13",
+      "file": "swift_study.pptx",
+      "type": "two_sections",
+      "position": "middle",
+      "question": "What characteristic acceleration must the Hub sail give, and how much RF power does the Hub need for its downlink?",
+      "answer": "0.12 mm/s2; 12 watts at 2.1 million km",
+      "evidence_all": [
+        "Desired Hub sail ac = 0.12 mm/s2",
+        "Hub: 12 watts of RF power"
+      ],
+      "slide": [
+        14,
+        69
+      ]
+    },
+    {
+      "id": "sw14",
+      "file": "swift_study.pptx",
+      "type": "two_sections",
+      "position": "end",
+      "question": "What kind of solar cells are used, and are any new avionics technologies needed?",
+      "answer": "Thin Inverted Meta-Morphic cells on a light rigid panel; no new avionics technologies are required",
+      "evidence_all": [
+        "thin Inverted Meta-Morphic cells",
+        "No new Avionics technologies required for this mission"
+      ],
+      "slide": [
+        72,
+        115
+      ]
+    },
+    {
+      "id": "sw15",
+      "file": "swift_study.pptx",
+      "type": "summary",
+      "position": "whole",
+      "question": "Summarize the SWIFT study.",
+      "answer": "NASA MSFC's preliminary design of a space-weather mission: a solar-sail Hub at sub-L1 and three Nodes at L1 (sail or chemical options), with mass, power, thermal, avionics, GN&C, structures and boom results; chemical nodes with a sail hub preferred",
+      "route": "document",
+      "slide": null
+    },
+    {
+      "id": "sw16",
+      "file": "swift_study.pptx",
+      "type": "summary",
+      "position": "start",
+      "question": "Summarize the major findings of the SWIFT study.",
+      "answer": "Hub sail 2060 m2 at the limit of scaling Solar Cruiser; Node sail 780 m2 too large for HIPERSail; ChemProp Node DV rising from 495 to 557 m/s, adding 13-17% mass",
+      "route": "document",
+      "evidence": "Major Findings",
+      "slide": [
+        14,
+        14
+      ]
+    },
+    {
+      "id": "sw17",
+      "file": "swift_study.pptx",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "What did SWIFT discover about coronal mass ejections?",
+      "answer": null,
+      "match": "none",
+      "slide": null
+    },
+    {
+      "id": "sw18",
+      "file": "swift_study.pptx",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "What is the total budget of the SWIFT mission?",
+      "answer": null,
+      "match": "none",
+      "slide": null
+    },
+    {
+      "id": "sw19",
+      "file": "swift_study.pptx",
+      "type": "follow_up",
+      "position": "start",
+      "question": "And of the Node sailcraft?",
+      "answer": "780 m2 (28.2 m across)",
+      "evidence": "Sail Area = 780 m2",
+      "follows": "sw06",
+      "slide": 11
+    },
+    {
+      "id": "sw20",
+      "file": "swift_study.pptx",
+      "type": "follow_up",
+      "position": "start",
+      "question": "Which existing missions would it add to?",
+      "answer": "WIND, ACE and DSCOVR (and IMAP)",
+      "evidence": "Enhancing WIND, ACE, and DSCOVR",
+      "follows": "sw03",
+      "slide": 4
     }
   ]
 }
