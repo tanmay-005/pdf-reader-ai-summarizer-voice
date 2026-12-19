@@ -244,13 +244,38 @@ def looks_glued(words):
     return letters > 0 and glued / letters > 0.15
 
 
+TOUCHING = 0.1   # x font size: a smaller gap is no space (real word spaces are about 0.2-0.3)
+
+
+def join_touching(words):
+    """2026-12-20 fix: pdfplumber starts a new "word" wherever the FONT changes
+    (we ask for fontname, for the bold headings). In LaTeX math, digits and
+    the dot come from different fonts, so "28.4" came out as "28", ".", "4" and
+    the text said "28 . 4" (also "O (n)", "CoRR ,"). The pieces touch: the gap
+    is 0.0-0.4 points, while a space is 2.1 points or more (measured on the
+    attention paper). So pieces on the same line with a gap under TOUCHING x
+    the font size are one word again. The first piece keeps its font."""
+    joined = []
+    for line in group_into_lines(words):      # left to right in each line
+        start = len(joined)
+        for word in line:
+            last = joined[-1] if len(joined) > start else None
+            if (last and abs(word["top"] - last["top"]) <= 1      # not a superscript or subscript
+                    and abs(word["x0"] - last["x1"]) < TOUCHING * last["size"]):   # touching or overlapping a little
+                joined[-1] = {**last, "text": last["text"] + word["text"], "x1": word["x1"]}
+            else:
+                joined.append(word)
+    return joined
+
+
 def extract_page_words(page):
     """Words with their font size. If the normal rule joins words, read the
-    page again with a smaller gap (1 point). Other PDFs are not changed."""
+    page again with a smaller gap (1 point). Other PDFs are not changed.
+    Pieces of one word split by a font change are joined again."""
     words = page.extract_words(extra_attrs=["size", "fontname"])
     if looks_glued(words):
         words = page.extract_words(extra_attrs=["size", "fontname"], x_tolerance=1)
-    return words
+    return join_touching(words)
 
 
 def load_pdf(path):

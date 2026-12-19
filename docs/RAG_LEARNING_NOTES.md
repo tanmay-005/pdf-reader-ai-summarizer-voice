@@ -2332,7 +2332,18 @@ Each size failed one different question:
 
 **A test fault found and fixed:** the paper gives "28.4 BLEU" in the Abstract and in section 6.1. The test accepted only the Abstract sentence, so the 6.1 chunk counted as a miss. Now a question can list other sentences that state the **same** fact (`"also"`). Only pa01 got one: the 6.1 sentence about training time is about English-to-German, and pa02 asks about English-to-French, so pa02 stays strict.
 
-**Found, not fixed:** the PDF loader writes some numbers with spaces ("28 . 4", "3 . 5 days"). Gemini still reads them correctly, but a keyword search for "28.4" does not match "28 . 4".
+**Found, ~~not fixed~~ fixed on 2026-12-20 (below):** the PDF loader writes some numbers with spaces ("28 . 4", "3 . 5 days"). Gemini still reads them correctly, but a keyword search for "28.4" does not match "28 . 4".
+
+**Follow-up (2026-12-20): numbers with spaces in PDFs, fixed**
+
+- **The cause (measured):** in the paper, "28", "." and "4" are three separate pdfplumber "words" with a gap of **0.0 points** between them (real spaces on that page: 2.1 points or more). pdfplumber starts a new word wherever the **font** changes, because we ask it for `fontname` (for the bold headings, Phase 3.2). In LaTeX math, the digits and the dot come from different fonts (CMR10 and CMMI10). The same cause gave "O (n)", "layer( x )", "CoRR ," and "warmup _ steps". 107 touching pairs, all in the paper; space_report.pdf and iss_factsheet.pdf had none.
+- **The fix (`join_touching()` in `rag/loaders.py`):** pieces on the same line (tops within 1 point, so not a superscript or subscript) with a gap under 0.1 × the font size (1 point at 10 pt) are one word again. The gap can also be a tiny overlap (−0.00), so the check is `abs(gap)`. The first piece keeps its font.
+- **Result on the text:** spaced numbers in the paper 30 → 1 (the one left, "GPU 5 . 6.2 Model", is correct: footnote 5, the sentence end, heading 6.2); 5,512 → 5,285 pieces. space_report.pdf and iss_factsheet.pdf: exactly the same text and metadata as before.
+- `INDEX_VERSION` 2 → 3: the incremental index (Phase 2.4) checks if a FILE changed, not the loader code, so a loader change must force one rebuild (21 s).
+- **Result on search (measured, so the roadmap note was not quite right):** BM25 splits "28.4" into `28.4`, `28` and `4`, so "28 . 4" still matched 2 of the 3 tokens. Questions with words ("BLEU score of 28.4", "training took 3.5 days", 8 questions): rank 1 before and after. The number alone ("28.4"): found in the paper at rank 1 before and after, but over all files most bare numbers miss the top 4 before AND after (also normal numbers like "26.4"): a number alone has no meaning for MiniLM, and MIN_SCORE drops it.
+- **Tests:** the chunking test (82 questions) gives the same numbers for the app's setting ("3.2 + paragraphs": hit@4 99%, MRR 0.96, paper 94%), after 2 evidence phrases that were copied from the OLD broken text were updated ("warmup _ steps" → "warmup_steps", "28 . 4" → "28.4"). The 52-question retrieval test: 98% / MRR 0.92, the same.
+- **What it is good for:** correct text everywhere the user or Gemini reads it: the sources and the "best passages" on the page, whole-document summaries (5.3), and citations. Not better search.
+
 
 **Try this:**
 ```powershell
@@ -2803,6 +2814,7 @@ python -m rag.eval_answers --file eval/form_questions.json --model gemini-3.5-fl
 | A used-up daily limit was tried 3 times per call, so the user waited for the same error | The SDK retries by status code, and both limits are 429 | SDK retries only 500/503/504; `QuotaAwareClient` waits for the per-minute limit and stops at once on the daily one ("PerDay" in the error) |
 | The answer evaluation stopped at question 43 of 54 with 503 "high demand", and lost the whole run | The SDK tries only 3 times in about 6 s; the evaluation caught only limit errors | `grade_patiently()` in `rag/eval_answers.py`: wait 30, 60, 120 s on 500/503/504 |
 | The Phase 5.3 test stopped after 12 of 18 answers, and saved nothing | The flash-lite daily limit (500) was used up by two answer evaluations on the same day; the script saves only at the end | Ran it again after the reset (13:30 India time = midnight Pacific). Lesson: start a long evaluation early in the day, before other tests |
+| The PDF text said "28 . 4", "O (n)", "warmup _ steps" | pdfplumber starts a new word at every font change (we ask for `fontname`); LaTeX math uses different fonts for digits and the dot | `join_touching()`: pieces with a gap under 0.1 × the font size are one word; `INDEX_VERSION` 3 forces one rebuild |
 
 ---
 
@@ -3036,7 +3048,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Phase 5.3 test on the latest model:**~~ done (2026-12-18, section 33): routing 30/30, 18/18 fully supported, cited lines 90% → 100%, section coverage 99% → 94% (one table cited by its caption)
 - ~~**Phase 7.2 web page:**~~ ✅ done (6ff5a37, section 36)
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
-- **PDF numbers with spaces:** the PDF loader writes some numbers as "28 . 4" and "3 . 5 days" (found in 3.3). Gemini reads them correctly, but a keyword search for "28.4" does not match
+- ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - **BM25 average chunk length:** `keywords.py` uses `AVG_CHUNK_WORDS = 20` (measured on the short evaluation files), but long-document chunks have about 180 words, so BM25 scores long chunks lower than it should. Measure before changing it
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
@@ -3304,13 +3316,38 @@ def looks_glued(words):
     return letters > 0 and glued / letters > 0.15
 
 
+TOUCHING = 0.1   # x font size: a smaller gap is no space (real word spaces are about 0.2-0.3)
+
+
+def join_touching(words):
+    """2026-12-20 fix: pdfplumber starts a new "word" wherever the FONT changes
+    (we ask for fontname, for the bold headings). In LaTeX math, digits and
+    the dot come from different fonts, so "28.4" came out as "28", ".", "4" and
+    the text said "28 . 4" (also "O (n)", "CoRR ,"). The pieces touch: the gap
+    is 0.0-0.4 points, while a space is 2.1 points or more (measured on the
+    attention paper). So pieces on the same line with a gap under TOUCHING x
+    the font size are one word again. The first piece keeps its font."""
+    joined = []
+    for line in group_into_lines(words):      # left to right in each line
+        start = len(joined)
+        for word in line:
+            last = joined[-1] if len(joined) > start else None
+            if (last and abs(word["top"] - last["top"]) <= 1      # not a superscript or subscript
+                    and abs(word["x0"] - last["x1"]) < TOUCHING * last["size"]):   # touching or overlapping a little
+                joined[-1] = {**last, "text": last["text"] + word["text"], "x1": word["x1"]}
+            else:
+                joined.append(word)
+    return joined
+
+
 def extract_page_words(page):
     """Words with their font size. If the normal rule joins words, read the
-    page again with a smaller gap (1 point). Other PDFs are not changed."""
+    page again with a smaller gap (1 point). Other PDFs are not changed.
+    Pieces of one word split by a font change are joined again."""
     words = page.extract_words(extra_attrs=["size", "fontname"])
     if looks_glued(words):
         words = page.extract_words(extra_attrs=["size", "fontname"], x_tolerance=1)
-    return words
+    return join_touching(words)
 
 
 def load_pdf(path):
@@ -4387,7 +4424,8 @@ def open_store(backend, folder):
 # Bump this when loaders or chunking change the TEXT they produce: file hashes
 # can't see code changes, so the version is part of the settings (any settings
 # change = rebuild everything).
-INDEX_VERSION = 2   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
+INDEX_VERSION = 3   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
+                    # 3 = 2026-12-20: PDF words split by a font change are joined ("28.4", not "28 . 4")
 
 
 def file_hash(path):
@@ -11993,14 +12031,15 @@ if __name__ == "__main__":
 
 ```json
 {
-  "_about": "Phase 3.2: questions about the 'Attention Is All You Need' paper (NIPS 2017). The paper itself is NOT in the repository: eval_chunking uses it only if it is in data/ (file name below). Evidence phrases are copied from the EXTRACTED text, so they contain extraction artefacts such as 'warmup _ steps'.",
+  "_about": "Phase 3.2: questions about the 'Attention Is All You Need' paper (NIPS 2017). The paper itself is NOT in the repository: eval_chunking uses it only if it is in data/ (file name below). Evidence phrases are copied from the EXTRACTED text, so they follow the loader (2026-12-20: words split by a font change are joined, so 'warmup_steps' and '28.4', no longer 'warmup _ steps' and '28 . 4').",
   "document": "data/NIPS-2017-attention-is-all-you-need-Paper.pdf",
   "questions": [
     {
       "id": "pa01",
       "question": "What BLEU score does the Transformer reach on the WMT 2014 English-to-German task?",
       "answer": "28.4 BLEU",
-      "evidence": "achieves 28.4 BLEU on the WMT 2014 English-to-German"
+      "evidence": "achieves 28.4 BLEU on the WMT 2014 English-to-German",
+      "also": ["establishing a new state-of-the-art BLEU score of 28.4"]
     },
     {
       "id": "pa02",
@@ -12030,7 +12069,7 @@ if __name__ == "__main__":
       "id": "pa06",
       "question": "How many warmup steps were used for the learning rate?",
       "answer": "4000",
-      "evidence": "warmup _ steps = 4000"
+      "evidence": "warmup_steps = 4000"
     },
     {
       "id": "pa07",

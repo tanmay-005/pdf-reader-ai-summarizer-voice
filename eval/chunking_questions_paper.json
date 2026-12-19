@@ -1,5 +1,5 @@
 {
-  "_about": "Phase 3.2: questions about the 'Attention Is All You Need' paper (NIPS 2017). The paper itself is NOT in the repository: eval_chunking uses it only if it is in data/ (file name below). Evidence phrases are copied from the EXTRACTED text, so they contain extraction artefacts such as 'warmup _ steps'.",
+  "_about": "Phase 3.2: questions about the 'Attention Is All You Need' paper (NIPS 2017). The paper itself is NOT in the repository: eval_chunking uses it only if it is in data/ (file name below). Evidence phrases are copied from the EXTRACTED text, so they follow the loader (2026-12-20: words split by a font change are joined, so 'warmup_steps' and '28.4', no longer 'warmup _ steps' and '28 . 4').",
   "document": "data/NIPS-2017-attention-is-all-you-need-Paper.pdf",
   "questions": [
     {
@@ -7,7 +7,7 @@
       "question": "What BLEU score does the Transformer reach on the WMT 2014 English-to-German task?",
       "answer": "28.4 BLEU",
       "evidence": "achieves 28.4 BLEU on the WMT 2014 English-to-German",
-      "also": ["establishing a new state-of-the-art BLEU score of 28 . 4"]
+      "also": ["establishing a new state-of-the-art BLEU score of 28.4"]
     },
     {
       "id": "pa02",
@@ -37,7 +37,7 @@
       "id": "pa06",
       "question": "How many warmup steps were used for the learning rate?",
       "answer": "4000",
-      "evidence": "warmup _ steps = 4000"
+      "evidence": "warmup_steps = 4000"
     },
     {
       "id": "pa07",
