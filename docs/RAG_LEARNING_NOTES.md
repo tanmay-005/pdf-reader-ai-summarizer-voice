@@ -2684,6 +2684,29 @@ python -m rag.eval_answers --file eval/form_questions.json --model gemini-3.5-fl
 - **Result:** form requests do not reduce correctness or faithfulness, and the answers take the requested form.
 - **Limit:** the "simple language" answers here are almost the source sentences (our test documents are already simple), so they do not test hard simplification. The helper words seen before came from the attention paper, which is not in the test set (it is the user's file). A hard test needs a technical document in `eval/documents.txt`.
 
+### Long-document test set, step 1: the files (2026-12-20)
+
+- **Why:** the main tests use 11 short files (mean chunk 20 BM25 tokens). Real users upload 10–50-page PDFs and long reports. With long files there is more competition in search, repeated headers and footers, answers spread over pages, and slow whole-document questions. Only one long PDF (the attention paper) was tested so far.
+- **The rule:** 2–3 documents per format, so a bad score can be traced to the **format** (both files fail) or to **one document** (one fails).
+- **The files** (16, in `data_long/`, git-ignored; the list with URL, size, SHA-256 and license is `eval/long_documents.json`):
+
+  | Format | Files | Pages / slides / rows | Chunks |
+  |---|---|---|---|
+  | PDF | Sentence-BERT paper, Chain-of-Thought paper, NIST AI RMF 1.0 | 11, 43, 47 pages | 92, 258, 149 |
+  | Scanned PDF | NASA TN D-2755 (1965), TN D-3580 (1966) | 29, 12 pages | 98, 44 |
+  | DOCX | NASA WFIRST detector test report, NASA acetaldehyde SMAC report | — | 105, 50 |
+  | PPTX | NASA Swift study, NASA xEVA lunar EVA operations | 136, 47 slides | 178, 49 |
+  | HTML | Wikipedia "Large language model", "Photosynthesis" (pinned revisions) | — | 159, 132 |
+  | TXT | *On the Origin of Species*, *The Art of War* (Project Gutenberg) | — | 1096, 421 |
+  | CSV | NASA Exoplanet Archive, confirmed planets | 6,488 rows | 6,488 |
+  | XLSX | NASA pCO2 data supplement; `exoplanet_summary.xlsx` (made) | 113 rows; 4 sheets | 311; — |
+
+- **Licenses:** arXiv CC BY / CC BY-SA, Wikipedia CC BY-SA, NIST and NASA public use, Gutenberg public domain. The files are **not committed** (about 98 MB, and CC BY-SA needs credit); `python scripts/get_long_docs.py` downloads them and checks each SHA-256.
+- **Made, not found:** real long spreadsheets with an open license are rare, so `scripts/make_long_xlsx.py` makes `exoplanet_summary.xlsx` from the exoplanet CSV: 4 summary sheets (discoveries by year, by method, nearest 150 planets, systems with 4+ planets). It holds summaries, not a copy of the rows, so each question has one right source.
+- **Pinned sources:** a Wikipedia page changes every day, so the list uses the exact revision (`index.php?oldid=…`). Two downloads gave the same SHA-256. The exoplanet table grows when planets are found, so its SHA-256 will change later: the script reports "CHANGED" and keeps going.
+- **Found already:** the two "scanned" NASA PDFs have an **OCR text layer** added by NASA, so our loader reads text directly (4 s and 0.7 s) and does not run OCR. They test old typewriter text with OCR errors, not our OCR. A real scan without a text layer is still missing.
+- **Next:** write the questions (15–20 per document, with exact evidence sentences), one format at a time, then run the tests.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -2875,6 +2898,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 ```powershell
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
 .\.venv\Scripts\python.exe scripts\make_sample_docs.py   # Phase 2.1: recreate the .docx/.xlsx/.pptx/.html samples
+.\.venv\Scripts\python.exe scripts\get_long_docs.py      # long-document test set: download to data_long/, check SHA-256, make the summary .xlsx
 .\.venv\Scripts\python.exe -m rag.chunking       # Step 2 demo: show chunks (size 40, overlap 20)
 .\.venv\Scripts\python.exe -m rag.embeddings     # Step 3a demo: similarity scores
 .\.venv\Scripts\python.exe -m rag.vector_store   # Step 3b: build and save the index
@@ -3076,6 +3100,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); next: the questions, one format at a time, then all tests on it
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -11395,6 +11420,171 @@ if __name__ == "__main__":
           "iss_factsheet.pdf, asteroid_belt.png and probe_catalog.csv in data/")
 ```
 
+### `scripts/get_long_docs.py`
+
+```python
+"""
+Download the long-document test set listed in eval/long_documents.json into
+data_long/ (git-ignored), check each file's SHA-256, then make the summary
+spreadsheet with scripts/make_long_xlsx.py.
+
+  - A file that is already there with the right SHA-256 is skipped.
+  - A different SHA-256 is reported, not hidden: the source changed (the
+    exoplanet table grows; a site may re-render a page), so the answer key
+    may need a check. The file is kept, so the test can still run.
+
+Usage:  python scripts/get_long_docs.py
+"""
+
+import hashlib
+import json
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+MANIFEST = Path("eval/long_documents.json")
+USER_AGENT = "Mozilla/5.0 (RAG long-document test set)"   # some sites refuse Python's default agent
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def download(url, path):
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=300) as response:
+        data = response.read()
+    path.write_bytes(data)
+    return len(data)
+
+
+def main():
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    folder = Path(manifest["folder"])
+    folder.mkdir(exist_ok=True)
+    changed = failed = 0
+    for doc in manifest["documents"]:
+        if not doc.get("url"):
+            continue                                    # made by a script, below
+        path = folder / doc["file"]
+        if path.exists() and sha256(path) == doc["sha256"]:
+            print(f"  ok        {doc['file']}")
+            continue
+        try:
+            size = download(doc["url"], path)
+        except Exception as e:
+            failed += 1
+            print(f"  FAILED    {doc['file']}: {e}")
+            continue
+        if sha256(path) == doc["sha256"]:
+            print(f"  got       {doc['file']} ({size / 1e6:.1f} MB)")
+        else:
+            changed += 1
+            print(f"  CHANGED   {doc['file']} ({size / 1e6:.1f} MB): not the bytes the answer key was written on")
+    sys.stdout.flush()                                  # keep our lines before the script's output
+    subprocess.run([sys.executable, "scripts/make_long_xlsx.py"], check=True)
+    if changed or failed:
+        print(f"\n{changed} changed, {failed} failed. Scores may differ from the saved results.")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### `scripts/make_long_xlsx.py`
+
+```python
+"""
+Make data_long/exoplanet_summary.xlsx from data_long/exoplanets.csv
+(the NASA Exoplanet Archive table, downloaded by scripts/get_long_docs.py).
+
+Real long spreadsheets with an open license are rare, so this one is MADE
+from public data. It holds summaries, not a copy of the rows, so a question
+about it has one right source:
+  - "Discoveries by year": one row per year, one column per discovery method
+  - "By method": count, first year, median radius / mass / distance
+  - "Nearest 150 planets": the planets closest to the Sun, nearest first
+  - "Busiest systems": host stars with 4 or more known planets
+
+Usage:  python scripts/make_long_xlsx.py
+"""
+
+import csv
+import statistics
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from openpyxl import Workbook
+
+SOURCE = Path("data_long/exoplanets.csv")
+TARGET = Path("data_long/exoplanet_summary.xlsx")
+
+
+def number(value):
+    return float(value) if value not in ("", None) else None
+
+
+def median(values):
+    values = [v for v in values if v is not None]
+    return round(statistics.median(values), 2) if values else None
+
+
+def main():
+    rows = list(csv.DictReader(SOURCE.open(encoding="utf-8")))
+    methods = sorted({r["discoverymethod"] for r in rows})
+    book = Workbook()
+
+    sheet = book.active
+    sheet.title = "Discoveries by year"
+    counts = Counter((int(r["disc_year"]), r["discoverymethod"]) for r in rows)
+    sheet.append(["Year", *methods, "Total"])
+    for year in sorted({y for y, _ in counts}):
+        per_method = [counts[(year, m)] for m in methods]
+        sheet.append([year, *per_method, sum(per_method)])
+
+    sheet = book.create_sheet("By method")
+    sheet.append(["Discovery method", "Planets", "First year", "Median radius (Earth radii)",
+                  "Median mass (Earth masses)", "Median distance (parsecs)"])
+    groups = defaultdict(list)
+    for r in rows:
+        groups[r["discoverymethod"]].append(r)
+    for method in sorted(groups, key=lambda m: -len(groups[m])):
+        g = groups[method]
+        sheet.append([method, len(g), min(int(r["disc_year"]) for r in g),
+                      median(number(r["pl_rade"]) for r in g), median(number(r["pl_bmasse"]) for r in g),
+                      median(number(r["sy_dist"]) for r in g)])
+
+    sheet = book.create_sheet("Nearest 150 planets")
+    sheet.append(["Planet", "Host star", "Distance (parsecs)", "Discovery method", "Year",
+                  "Orbital period (days)"])
+    near = sorted((r for r in rows if number(r["sy_dist"]) is not None), key=lambda r: (number(r["sy_dist"]), r["pl_name"]))
+    for r in near[:150]:
+        period = number(r["pl_orbper"])
+        sheet.append([r["pl_name"], r["hostname"], round(number(r["sy_dist"]), 3), r["discoverymethod"],
+                      int(r["disc_year"]), round(period, 3) if period is not None else None])
+
+    sheet = book.create_sheet("Busiest systems")
+    sheet.append(["Host star", "Known planets", "Distance (parsecs)", "First discovery", "Last discovery"])
+    hosts = defaultdict(list)
+    for r in rows:
+        hosts[r["hostname"]].append(r)
+    for host in sorted(hosts, key=lambda h: (-len(hosts[h]), h)):
+        g = hosts[host]
+        if len(g) < 4:
+            break
+        distance = number(g[0]["sy_dist"])
+        sheet.append([host, len(g), round(distance, 3) if distance is not None else None,
+                      min(int(r["disc_year"]) for r in g), max(int(r["disc_year"]) for r in g)])
+
+    book.save(TARGET)
+    print(f"Saved {TARGET}: " + ", ".join(f"{s.title} ({s.max_row - 1} rows)" for s in book.worksheets))
+
+
+if __name__ == "__main__":
+    main()
+```
+
 ### `eval/table_questions.json`
 
 ```json
@@ -12954,6 +13144,160 @@ telescopes.docx
     "form": {"type": "bullets", "n": 3}
   }
 ]
+```
+
+### `eval/long_documents.json`
+
+```json
+{
+  "_about": "Long-document test set (2026-12-20): 16 public files, 2-3 per format. The files are NOT in git (about 98 MB, and some licenses need credit); run: python scripts/get_long_docs.py",
+  "folder": "data_long",
+  "documents": [
+    {
+      "file": "sentence_bert.pdf",
+      "format": "pdf",
+      "title": "Reimers & Gurevych (2019), Sentence-BERT, arXiv 1908.10084",
+      "url": "https://arxiv.org/pdf/1908.10084",
+      "license": "CC BY-SA 4.0",
+      "bytes": 548961,
+      "sha256": "92366d22fc0521350d6cbe0ad72bcee754f90e88181d7b4a8e2adb1e7e594fec"
+    },
+    {
+      "file": "chain_of_thought.pdf",
+      "format": "pdf",
+      "title": "Wei et al. (2022), Chain-of-Thought Prompting, arXiv 2201.11903",
+      "url": "https://arxiv.org/pdf/2201.11903",
+      "license": "CC BY 4.0",
+      "bytes": 891773,
+      "sha256": "7d9f878c23b460e4566aa4ec9201b1abfb3b8faefb2b1356e411cb90fef72a12"
+    },
+    {
+      "file": "nist_ai_rmf.pdf",
+      "format": "pdf",
+      "title": "NIST AI 100-1, AI Risk Management Framework 1.0 (2023)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf",
+      "license": "US government work, public domain",
+      "bytes": 1946127,
+      "sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1"
+    },
+    {
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "format": "scanned pdf",
+      "title": "NASA TN D-2755 (1965), Saturn V upper-stage shadowgraph study",
+      "url": "https://ntrs.nasa.gov/api/citations/19650012041/downloads/19650012041.pdf",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 1316823,
+      "sha256": "f997ea2eaae2fa8f1b40048afcf7b022dd3531ae35b653637e4e73b46da0ae52"
+    },
+    {
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "format": "scanned pdf",
+      "title": "NASA TN D-3580 (1966), wind-tunnel / flight correlation of separated flow",
+      "url": "https://ntrs.nasa.gov/api/citations/19660028007/downloads/19660028007.pdf",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 513563,
+      "sha256": "060c0eb38d3267b690c383bb1b5d9f2b2a2f32d78266eb91861e6d8206c086b3"
+    },
+    {
+      "file": "wfirst_detector_report.docx",
+      "format": "docx",
+      "title": "NASA NTRS 20205004278, SCA Test Report H4RG-20828 (WFIRST)",
+      "url": "https://ntrs.nasa.gov/api/citations/20205004278/downloads/WFIRST_Report_Acceptance_Test_H4RG_20828_v2.docx",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 8872591,
+      "sha256": "5f8d4d0deaccb5ccd110b33d8f2a1ada987de1b4342912ad2d95f380e8089ec0"
+    },
+    {
+      "file": "acetaldehyde_smac.docx",
+      "format": "docx",
+      "title": "NASA NTRS 20250004499, Spacecraft Maximum Allowable Concentrations for acetaldehyde",
+      "url": "https://ntrs.nasa.gov/api/citations/20250004499/downloads/Acetaldehyde%20SMAC%20FINAL%205-7-2025.docx",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 37851,
+      "sha256": "23458066656b965e4fbc775af828b73a4774fd8b476c2c9a393ac907924be6b4"
+    },
+    {
+      "file": "swift_study.pptx",
+      "format": "pptx",
+      "title": "NASA NTRS 20230015920, Advanced Concepts Swift Study",
+      "url": "https://ntrs.nasa.gov/api/citations/20230015920/downloads/SWIFT_Study_Products_no_copyrights.pptx",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 30435407,
+      "sha256": "cb802ade5344277ea1f1ff8bbb5357c10c7b200a7381fb5b52eb621a52dcce3f"
+    },
+    {
+      "file": "xeva_flight_operations.pptx",
+      "format": "pptx",
+      "title": "NASA NTRS 20200001887, xEVA Flight Operations: Lunar EVA",
+      "url": "https://ntrs.nasa.gov/api/citations/20200001887/downloads/20200001887.pptx",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 55623730,
+      "sha256": "6b9d626ca1d8cd57dd0f0f89227cad0b325667ba1192670033a6baea74002d13"
+    },
+    {
+      "file": "large_language_model.html",
+      "format": "html",
+      "title": "Wikipedia, Large language model (revision 1392270590, 2026-12-18)",
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1392270590",
+      "license": "CC BY-SA 4.0 (Wikipedia contributors)",
+      "bytes": 1132632,
+      "sha256": "a5042f081f5f906d4cbaafd9bd9d4f86fcf954813466e71de6d3ca074c1341d6"
+    },
+    {
+      "file": "photosynthesis.html",
+      "format": "html",
+      "title": "Wikipedia, Photosynthesis (revision 1390736525, 2026-12-10)",
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1390736525",
+      "license": "CC BY-SA 4.0 (Wikipedia contributors)",
+      "bytes": 981734,
+      "sha256": "1aaf29e88dcc252cd7c99f0541b9a9a2a17dcd42ad6924a1d91b01a7935d2c4c"
+    },
+    {
+      "file": "origin_of_species.txt",
+      "format": "txt",
+      "title": "Darwin, On the Origin of Species, Project Gutenberg 1228",
+      "url": "https://www.gutenberg.org/cache/epub/1228/pg1228.txt",
+      "license": "Public domain in the USA",
+      "bytes": 970611,
+      "sha256": "362142cb7c6f90850477520cfe2a62fe423ae92ea8eb6d9cd8b30ddb39de60b9"
+    },
+    {
+      "file": "art_of_war.txt",
+      "format": "txt",
+      "title": "Sun Tzu, The Art of War (Giles), Project Gutenberg 132",
+      "url": "https://www.gutenberg.org/cache/epub/132/pg132.txt",
+      "license": "Public domain in the USA",
+      "bytes": 342105,
+      "sha256": "2301ae1ce20875381a316b2fd0ac5ada00f71bacdc732458a11b3674b358e360"
+    },
+    {
+      "file": "exoplanets.csv",
+      "format": "csv",
+      "title": "NASA Exoplanet Archive, confirmed planets (query of 2026-12-20; grows when planets are added)",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+pl_name,hostname,discoverymethod,disc_year,pl_orbper,pl_rade,pl_bmasse,sy_dist+from+pscomppars&format=csv",
+      "license": "NASA Exoplanet Archive: free to use, with credit",
+      "bytes": 607572,
+      "sha256": "3d6154937a9197a7388bd300d58443e2a39fee3a0fc317c13bdec9e68b2e78c1"
+    },
+    {
+      "file": "pco2_supplement.xlsx",
+      "format": "xlsx",
+      "title": "NASA NTRS 20190000999, Early Pleistocene pCO2 data supplement",
+      "url": "https://ntrs.nasa.gov/api/citations/20190000999/downloads/20190000999-supp.xlsx",
+      "license": "NASA NTRS: government permitted",
+      "bytes": 61179,
+      "sha256": "b52851966acbe6b403f793e4d05732968aee4cbaa6bf2a5b0869071a5e1c738a"
+    },
+    {
+      "file": "exoplanet_summary.xlsx",
+      "format": "xlsx",
+      "title": "Made from exoplanets.csv by scripts/make_long_xlsx.py (4 summary sheets)",
+      "url": null,
+      "license": "as exoplanets.csv",
+      "made_by": "scripts/make_long_xlsx.py"
+    }
+  ]
+}
 ```
 
 ### `requirements.txt`

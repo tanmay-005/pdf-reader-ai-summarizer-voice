@@ -1,0 +1,149 @@
+{
+  "_about": "Long-document test set (2026-12-20): 16 public files, 2-3 per format. The files are NOT in git (about 98 MB, and some licenses need credit); run: python scripts/get_long_docs.py",
+  "folder": "data_long",
+  "documents": [
+    {
+      "file": "sentence_bert.pdf",
+      "format": "pdf",
+      "title": "Reimers & Gurevych (2019), Sentence-BERT, arXiv 1908.10084",
+      "url": "https://arxiv.org/pdf/1908.10084",
+      "license": "CC BY-SA 4.0",
+      "bytes": 548961,
+      "sha256": "92366d22fc0521350d6cbe0ad72bcee754f90e88181d7b4a8e2adb1e7e594fec"
+    },
+    {
+      "file": "chain_of_thought.pdf",
+      "format": "pdf",
+      "title": "Wei et al. (2022), Chain-of-Thought Prompting, arXiv 2201.11903",
+      "url": "https://arxiv.org/pdf/2201.11903",
+      "license": "CC BY 4.0",
+      "bytes": 891773,
+      "sha256": "7d9f878c23b460e4566aa4ec9201b1abfb3b8faefb2b1356e411cb90fef72a12"
+    },
+    {
+      "file": "nist_ai_rmf.pdf",
+      "format": "pdf",
+      "title": "NIST AI 100-1, AI Risk Management Framework 1.0 (2023)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf",
+      "license": "US government work, public domain",
+      "bytes": 1946127,
+      "sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1"
+    },
+    {
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "format": "scanned pdf",
+      "title": "NASA TN D-2755 (1965), Saturn V upper-stage shadowgraph study",
+      "url": "https://ntrs.nasa.gov/api/citations/19650012041/downloads/19650012041.pdf",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 1316823,
+      "sha256": "f997ea2eaae2fa8f1b40048afcf7b022dd3531ae35b653637e4e73b46da0ae52"
+    },
+    {
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "format": "scanned pdf",
+      "title": "NASA TN D-3580 (1966), wind-tunnel / flight correlation of separated flow",
+      "url": "https://ntrs.nasa.gov/api/citations/19660028007/downloads/19660028007.pdf",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 513563,
+      "sha256": "060c0eb38d3267b690c383bb1b5d9f2b2a2f32d78266eb91861e6d8206c086b3"
+    },
+    {
+      "file": "wfirst_detector_report.docx",
+      "format": "docx",
+      "title": "NASA NTRS 20205004278, SCA Test Report H4RG-20828 (WFIRST)",
+      "url": "https://ntrs.nasa.gov/api/citations/20205004278/downloads/WFIRST_Report_Acceptance_Test_H4RG_20828_v2.docx",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 8872591,
+      "sha256": "5f8d4d0deaccb5ccd110b33d8f2a1ada987de1b4342912ad2d95f380e8089ec0"
+    },
+    {
+      "file": "acetaldehyde_smac.docx",
+      "format": "docx",
+      "title": "NASA NTRS 20250004499, Spacecraft Maximum Allowable Concentrations for acetaldehyde",
+      "url": "https://ntrs.nasa.gov/api/citations/20250004499/downloads/Acetaldehyde%20SMAC%20FINAL%205-7-2025.docx",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 37851,
+      "sha256": "23458066656b965e4fbc775af828b73a4774fd8b476c2c9a393ac907924be6b4"
+    },
+    {
+      "file": "swift_study.pptx",
+      "format": "pptx",
+      "title": "NASA NTRS 20230015920, Advanced Concepts Swift Study",
+      "url": "https://ntrs.nasa.gov/api/citations/20230015920/downloads/SWIFT_Study_Products_no_copyrights.pptx",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 30435407,
+      "sha256": "cb802ade5344277ea1f1ff8bbb5357c10c7b200a7381fb5b52eb621a52dcce3f"
+    },
+    {
+      "file": "xeva_flight_operations.pptx",
+      "format": "pptx",
+      "title": "NASA NTRS 20200001887, xEVA Flight Operations: Lunar EVA",
+      "url": "https://ntrs.nasa.gov/api/citations/20200001887/downloads/20200001887.pptx",
+      "license": "NASA NTRS: public use permitted",
+      "bytes": 55623730,
+      "sha256": "6b9d626ca1d8cd57dd0f0f89227cad0b325667ba1192670033a6baea74002d13"
+    },
+    {
+      "file": "large_language_model.html",
+      "format": "html",
+      "title": "Wikipedia, Large language model (revision 1392270590, 2026-12-18)",
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1392270590",
+      "license": "CC BY-SA 4.0 (Wikipedia contributors)",
+      "bytes": 1132632,
+      "sha256": "a5042f081f5f906d4cbaafd9bd9d4f86fcf954813466e71de6d3ca074c1341d6"
+    },
+    {
+      "file": "photosynthesis.html",
+      "format": "html",
+      "title": "Wikipedia, Photosynthesis (revision 1390736525, 2026-12-10)",
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1390736525",
+      "license": "CC BY-SA 4.0 (Wikipedia contributors)",
+      "bytes": 981734,
+      "sha256": "1aaf29e88dcc252cd7c99f0541b9a9a2a17dcd42ad6924a1d91b01a7935d2c4c"
+    },
+    {
+      "file": "origin_of_species.txt",
+      "format": "txt",
+      "title": "Darwin, On the Origin of Species, Project Gutenberg 1228",
+      "url": "https://www.gutenberg.org/cache/epub/1228/pg1228.txt",
+      "license": "Public domain in the USA",
+      "bytes": 970611,
+      "sha256": "362142cb7c6f90850477520cfe2a62fe423ae92ea8eb6d9cd8b30ddb39de60b9"
+    },
+    {
+      "file": "art_of_war.txt",
+      "format": "txt",
+      "title": "Sun Tzu, The Art of War (Giles), Project Gutenberg 132",
+      "url": "https://www.gutenberg.org/cache/epub/132/pg132.txt",
+      "license": "Public domain in the USA",
+      "bytes": 342105,
+      "sha256": "2301ae1ce20875381a316b2fd0ac5ada00f71bacdc732458a11b3674b358e360"
+    },
+    {
+      "file": "exoplanets.csv",
+      "format": "csv",
+      "title": "NASA Exoplanet Archive, confirmed planets (query of 2026-12-20; grows when planets are added)",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+pl_name,hostname,discoverymethod,disc_year,pl_orbper,pl_rade,pl_bmasse,sy_dist+from+pscomppars&format=csv",
+      "license": "NASA Exoplanet Archive: free to use, with credit",
+      "bytes": 607572,
+      "sha256": "3d6154937a9197a7388bd300d58443e2a39fee3a0fc317c13bdec9e68b2e78c1"
+    },
+    {
+      "file": "pco2_supplement.xlsx",
+      "format": "xlsx",
+      "title": "NASA NTRS 20190000999, Early Pleistocene pCO2 data supplement",
+      "url": "https://ntrs.nasa.gov/api/citations/20190000999/downloads/20190000999-supp.xlsx",
+      "license": "NASA NTRS: government permitted",
+      "bytes": 61179,
+      "sha256": "b52851966acbe6b403f793e4d05732968aee4cbaa6bf2a5b0869071a5e1c738a"
+    },
+    {
+      "file": "exoplanet_summary.xlsx",
+      "format": "xlsx",
+      "title": "Made from exoplanets.csv by scripts/make_long_xlsx.py (4 summary sheets)",
+      "url": null,
+      "license": "as exoplanets.csv",
+      "made_by": "scripts/make_long_xlsx.py"
+    }
+  ]
+}
