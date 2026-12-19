@@ -1,0 +1,273 @@
+{
+  "settings": {
+    "k": 4,
+    "min_score": 0.3,
+    "eval_file": "eval/form_questions.json",
+    "model": "gemini-3.5-flash-lite"
+  },
+  "summary": {
+    "overall": {
+      "questions": 11,
+      "score": 1.0,
+      "correct": 11,
+      "partial": 0,
+      "faithful": 10,
+      "with_claims": 10
+    },
+    "by_category": {
+      "form": {
+        "questions": 11,
+        "score": 1.0,
+        "correct": 11,
+        "partial": 0,
+        "faithful": 10,
+        "with_claims": 10
+      }
+    },
+    "refusals": {
+      "out_of_scope_refused": 1,
+      "out_of_scope_total": 1,
+      "wrongly_refused": 0
+    },
+    "form": {
+      "checked": 6,
+      "ok": 6
+    }
+  },
+  "questions": [
+    {
+      "id": "f01",
+      "category": "form",
+      "question": "Explain in simple language why Venus is so hot.",
+      "expected": "Its thick carbon dioxide atmosphere traps heat, so the surface is around 465 degrees Celsius.",
+      "answer": "Venus is the hottest planet because its thick carbon dioxide atmosphere traps heat [1].",
+      "retrieved": [
+        "solar_system.txt",
+        "sun.html",
+        "planets.csv, row 2",
+        "planets.csv, row 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "form": "simple",
+      "form_ok": null,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly identifies that Venus is hot because its thick carbon dioxide atmosphere traps heat, matching all key facts from the expected answer and sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "f02",
+      "category": "form",
+      "question": "In simple words, what does the James Webb Space Telescope do?",
+      "expected": "It observes infrared light, which lets it see the first galaxies that formed after the Big Bang.",
+      "answer": "The James Webb Space Telescope looks at infrared light [1][2]. This helps it see the very first galaxies that formed after the Big Bang [1].",
+      "retrieved": [
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, table 1, row 2",
+        "telescopes.docx, section Space Telescopes",
+        "space_report.pdf, section The Kepler Mission, page 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "form": "simple",
+      "form_ok": null,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately captures the key facts from the expected answer and is fully supported by the provided sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "f03",
+      "category": "form",
+      "question": "Give me exactly 3 bullet points about the International Space Station.",
+      "expected": "Any three facts from the fact sheet, for example: it orbits at about 400 km, travels at about 28,000 km/h, circles Earth about every 90 minutes, the crew sees about 16 sunrises a day, and astronauts have lived on board since November 2000.",
+      "answer": "* The International Space Station orbits Earth at an altitude of about 400 kilometres [1].\n* It travels at roughly 28,000 kilometres per hour, circling the planet about every 90 minutes [1].\n* Astronauts have lived on board without a break since November 2000 [1].",
+      "retrieved": [
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "space_data.xlsx, sheet Agencies, row 2",
+        "space_report.pdf, section Space Exploration Report, page 1",
+        "missions.json, record 2"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "form": "bullets",
+      "form_ok": true,
+      "graded_by": "judge",
+      "reason": "The system provided exactly three bullet points containing facts about the International Space Station that are fully supported by the sources and accurately answer the question.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "f04",
+      "category": "form",
+      "question": "In at most 20 words: what is the Sun made of?",
+      "expected": "Mostly hydrogen and helium.",
+      "answer": "The Sun is made mostly of hydrogen and helium [1].",
+      "retrieved": [
+        "sun.html",
+        "solar_system.txt",
+        "telescopes.docx, table 1, row 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "form": "max_words",
+      "form_ok": true,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately captures the key facts from the expected answer and sources, stays within the 20-word limit, and all claims are fully supported by source [1].",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "f05",
+      "category": "form",
+      "question": "Answer in Hindi: how many moons does Mars have?",
+      "expected": "Mars has 2 moons (the answer must be in Hindi).",
+      "answer": "\u092e\u0902\u0917\u0932 \u0917\u094d\u0930\u0939 \u0915\u0947 2 \u091a\u0902\u0926\u094d\u0930\u092e\u093e \u0939\u0948\u0902 [1]\u0964",
+      "retrieved": [
+        "planets.csv, row 4",
+        "planets.csv, row 3",
+        "planets.csv, row 2",
+        "planets.csv, row 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "form": "language",
+      "form_ok": true,
+      "graded_by": "judge",
+      "reason": "The system's answer correctly states in Hindi that Mars has 2 moons, which matches both the expected answer and the source provided.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "f06",
+      "category": "form",
+      "question": "Explain like I'm 10 years old: how did the Kepler telescope find planets?",
+      "expected": "It watched stars and looked for a small dimming when a planet passed in front of its star.",
+      "answer": "The Kepler telescope found planets by watching stars dim when a planet passed right in front of them [1].",
+      "retrieved": [
+        "space_report.pdf, section The Kepler Mission, page 1",
+        "telescopes.docx, section Space Telescopes",
+        "solar_system.txt",
+        "telescopes.docx, section James Webb Space Telescope"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "form": "simple",
+      "form_ok": null,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately captures the key fact from the expected answer and sources (watching stars dim when a planet passes in front of them) and all claims are fully supported by source 1.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "f07",
+      "category": "form",
+      "question": "Compare Hubble and James Webb in a table: launch year and the light they observe.",
+      "expected": "Hubble: launched in 1990, visible and ultraviolet light. James Webb: launched in 2021, infrared light.",
+      "answer": "| Telescope | Launch Year | Light Observed |\n| :--- | :--- | :--- |\n| Hubble | 1990 [2] | visible and ultraviolet [2][4] |\n| James Webb | 2021 [1] | infrared [1][3] |",
+      "retrieved": [
+        "telescopes.docx, section James Webb Space Telescope",
+        "telescopes.docx, section Hubble Space Telescope",
+        "telescopes.docx, table 1, row 2",
+        "telescopes.docx, table 1, row 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "form": "table",
+      "form_ok": true,
+      "graded_by": "judge",
+      "reason": "The system correctly compares the launch year and the light observed for both telescopes in a table format, and all claims are fully supported by the provided sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "f08",
+      "category": "form",
+      "question": "List the four inner planets as bullet points.",
+      "expected": "Mercury, Venus, Earth and Mars.",
+      "answer": "* Mercury [1]\n* Venus [1]\n* Earth [1]\n* Mars [1]",
+      "retrieved": [
+        "solar_system.txt",
+        "space_report.pdf, section Exoplanets, page 1",
+        "asteroid_belt.png, section Asteroid Belt",
+        "space_data.xlsx, sheet Moons, row 6"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "form": "bullets",
+      "form_ok": true,
+      "graded_by": "judge",
+      "reason": "The system correctly listed the four inner planets as requested, and all claims are fully supported by the provided sources.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "f09",
+      "category": "form",
+      "question": "Tell me about the Perseverance rover in one sentence.",
+      "expected": "Perseverance landed in Jezero Crater in February 2021; it collects rock samples for a future return to Earth and carried the Ingenuity helicopter. (Any of these key facts is enough.)",
+      "answer": "Landed in February 2021 in Jezero Crater, the Perseverance rover collects rock samples for a future return to Earth and carried the Ingenuity helicopter [1].",
+      "retrieved": [
+        "mars_rovers.pptx, slide 3",
+        "mars_rovers.pptx, slide 1"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "form": "sentences",
+      "form_ok": true,
+      "graded_by": "judge",
+      "reason": "The system's answer contains all the key facts mentioned in the expected answer and sources, matches the expected facts, and is fully supported by the provided source.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "f10",
+      "category": "form",
+      "question": "Explain in simple language how long sunlight takes to reach Earth.",
+      "expected": "About 8 minutes and 20 seconds.",
+      "answer": "Light from the Sun takes about 8 minutes and 20 seconds to reach Earth [1].",
+      "retrieved": [
+        "sun.html",
+        "iss_factsheet.pdf, section International Space Station, page 1",
+        "planets.csv, row 3",
+        "telescopes.docx, section Hubble Space Telescope"
+      ],
+      "retrieval_hit": true,
+      "refused": false,
+      "form": "simple",
+      "form_ok": null,
+      "graded_by": "judge",
+      "reason": "The system's answer accurately captures the key fact from the expected answer and source 1, and all claims are fully supported by the text.",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "faithfulness": "faithful"
+    },
+    {
+      "id": "f11",
+      "category": "form",
+      "question": "In 3 bullet points, explain how black holes form.",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "retrieved": [],
+      "retrieval_hit": null,
+      "refused": true,
+      "form": "bullets",
+      "form_ok": null,
+      "graded_by": "rule",
+      "faithfulness": "faithful",
+      "unsupported_claims": [],
+      "correctness": "correct",
+      "reason": "Refused."
+    }
+  ]
+}

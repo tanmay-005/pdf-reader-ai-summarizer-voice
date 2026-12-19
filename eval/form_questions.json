@@ -1,0 +1,101 @@
+[
+  {
+    "id": "f01",
+    "category": "form",
+    "question": "Explain in simple language why Venus is so hot.",
+    "answer": "Its thick carbon dioxide atmosphere traps heat, so the surface is around 465 degrees Celsius.",
+    "sources": ["solar_system.txt"],
+    "match": "any",
+    "form": {"type": "simple"}
+  },
+  {
+    "id": "f02",
+    "category": "form",
+    "question": "In simple words, what does the James Webb Space Telescope do?",
+    "answer": "It observes infrared light, which lets it see the first galaxies that formed after the Big Bang.",
+    "sources": ["telescopes.docx, section James Webb Space Telescope"],
+    "match": "any",
+    "form": {"type": "simple"}
+  },
+  {
+    "id": "f03",
+    "category": "form",
+    "question": "Give me exactly 3 bullet points about the International Space Station.",
+    "answer": "Any three facts from the fact sheet, for example: it orbits at about 400 km, travels at about 28,000 km/h, circles Earth about every 90 minutes, the crew sees about 16 sunrises a day, and astronauts have lived on board since November 2000.",
+    "sources": ["iss_factsheet.pdf, section International Space Station, page 1"],
+    "match": "any",
+    "form": {"type": "bullets", "n": 3}
+  },
+  {
+    "id": "f04",
+    "category": "form",
+    "question": "In at most 20 words: what is the Sun made of?",
+    "answer": "Mostly hydrogen and helium.",
+    "sources": ["sun.html"],
+    "match": "any",
+    "form": {"type": "max_words", "n": 20}
+  },
+  {
+    "id": "f05",
+    "category": "form",
+    "question": "Answer in Hindi: how many moons does Mars have?",
+    "answer": "Mars has 2 moons (the answer must be in Hindi).",
+    "sources": ["planets.csv, row 4"],
+    "match": "any",
+    "form": {"type": "language", "lang": "hi"}
+  },
+  {
+    "id": "f06",
+    "category": "form",
+    "question": "Explain like I'm 10 years old: how did the Kepler telescope find planets?",
+    "answer": "It watched stars and looked for a small dimming when a planet passed in front of its star.",
+    "sources": ["space_report.pdf, section The Kepler Mission, page 1"],
+    "match": "any",
+    "form": {"type": "simple"}
+  },
+  {
+    "id": "f07",
+    "category": "form",
+    "question": "Compare Hubble and James Webb in a table: launch year and the light they observe.",
+    "answer": "Hubble: launched in 1990, visible and ultraviolet light. James Webb: launched in 2021, infrared light.",
+    "sources": ["telescopes.docx, section Hubble Space Telescope", "telescopes.docx, section James Webb Space Telescope"],
+    "match": "all",
+    "form": {"type": "table"}
+  },
+  {
+    "id": "f08",
+    "category": "form",
+    "question": "List the four inner planets as bullet points.",
+    "answer": "Mercury, Venus, Earth and Mars.",
+    "sources": ["solar_system.txt"],
+    "match": "any",
+    "form": {"type": "bullets", "n": 4}
+  },
+  {
+    "id": "f09",
+    "category": "form",
+    "question": "Tell me about the Perseverance rover in one sentence.",
+    "answer": "Perseverance landed in Jezero Crater in February 2021; it collects rock samples for a future return to Earth and carried the Ingenuity helicopter. (Any of these key facts is enough.)",
+    "sources": ["mars_rovers.pptx, slide 3"],
+    "match": "any",
+    "form": {"type": "sentences", "n": 1}
+  },
+  {
+    "id": "f10",
+    "category": "form",
+    "question": "Explain in simple language how long sunlight takes to reach Earth.",
+    "answer": "About 8 minutes and 20 seconds.",
+    "sources": ["sun.html"],
+    "match": "any",
+    "form": {"type": "simple"}
+  },
+  {
+    "id": "f11",
+    "category": "form",
+    "question": "In 3 bullet points, explain how black holes form.",
+    "answer": null,
+    "sources": [],
+    "match": "none",
+    "form": {"type": "bullets", "n": 3}
+  }
+]

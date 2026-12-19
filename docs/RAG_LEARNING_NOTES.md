@@ -2615,6 +2615,38 @@ python -m rag.eval_answers --model gemini-3.5-flash-lite --save style_rules_lite
   - The web page (browser pane): the note, the title "Passages from your documents", all 3 passages open, no console errors.
 - **Not built (discussed):** a small local "extractive QA" model that marks the answer words in a passage. Not needed now.
 
+**Follow-up (2026-12-20): form-request questions in the answer test**
+
+- **Why:** the 54 questions are plain questions, so the answer test could not show what a form request ("in simple language", "exactly 3 bullets", "in Hindi") does to correctness and faithfulness. The risk seen earlier: plainer words can carry a little meaning that is not in the source.
+- **New file `eval/form_questions.json`** (11 questions, category `form`), separate from the 54: if they were added there, the retrieval scores of every older test would change. Each question has a `form` that code checks:
+
+  | Form | Questions | Code check (`check_form()`) |
+  |---|---|---|
+  | simple language / "like I'm 10" | f01, f02, f06, f10 | none (no count); the judge's faithfulness shows added facts |
+  | exactly N bullets | f03 (3), f08 (4) | bullet lines = N |
+  | at most N words | f04 (20) | words, citations removed |
+  | one sentence | f09 | sentence ends ≤ 1 |
+  | a table | f07 | 3+ lines with `\|` and a `---` line |
+  | in Hindi | f05 | half or more of the letters are Devanagari |
+  | out of scope, with a form | f11 "In 3 bullet points, explain how black holes form." | must be refused |
+
+- `rag/eval_answers.py`: `--file` chooses the questions; `check_form()`; the report shows "form ok / FORM WRONG" and "Form requests checked by code: n/m". Out-of-scope now means "no expected answer" (not the category name), so f11 counts as out of scope; for the 54 questions the numbers are the same (checked on the saved run).
+
+```powershell
+python -m rag.eval_answers --file eval/form_questions.json --model gemini-3.5-flash-lite --save form_lite35
+```
+
+| | gemini-3.5-flash-lite |
+|---|---|
+| Correct | **11/11** |
+| Faithful | **10/10** (f11 was refused, so it has no claims) |
+| In the requested form (code) | **6/6** |
+| Out of scope refused | 1/1 |
+
+- Examples: f05 "Answer in Hindi" → "मंगल ग्रह के 2 चंद्रमा हैं [1]।"; f07 → a 3-column Markdown table (Telescope, Launch Year, Light Observed) with a citation in each cell; f08 → exactly 4 bullets; f09 → one long sentence with 3 facts.
+- **Result:** form requests do not reduce correctness or faithfulness, and the answers take the requested form.
+- **Limit:** the "simple language" answers here are almost the source sentences (our test documents are already simple), so they do not test hard simplification. The helper words seen before came from the attention paper, which is not in the test set (it is the user's file). A hard test needs a technical document in `eval/documents.txt`.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -2817,6 +2849,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 .\.venv\Scripts\python.exe -m rag.eval_answers   # Phase 1.3: grade answers (~37 API calls; --ids q07,q16; --save NAME)
 .\.venv\Scripts\python.exe -m rag.eval_answers --check-judge   # test the judge on 8 planted answers
 .\.venv\Scripts\python.exe -m rag.eval_answers --model gemini-3.5-flash-lite   # pick the model (free-tier quota is per model)
+.\.venv\Scripts\python.exe -m rag.eval_answers --file eval/form_questions.json   # form requests (simple language, bullets, Hindi, table)
 ```
 The index syncs with `data/` automatically on every start (Phase 2.4). By hand:
 ```powershell
@@ -2999,7 +3032,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 Known weak points and open decisions in what we are building. These come first.
 - ~~**Router retry:**~~ replaced by plain messages (2026-12-17, section 36): a short "server is busy" sentence when the router fails, and plain busy/limit errors. The Gemini client already retries 3 times. ~~Do not retry a used-up DAILY limit~~ done (2026-12-17, section 36)
 - ~~**More calls a day:**~~ done (2026-12-18, section 36): default model gemini-3.5-flash-lite (500 a day), fallback gemini-3.8-flash. ~~When every model is used up, show the best passages~~ done (2026-12-20, section 36): the 3 best passages, labelled "not an AI answer"
-- ~~**Answer evaluation on the latest model:**~~ done (2026-12-17, section 36): with and without the new prompt rules on gemini-3.5-flash-lite, both 53/54 correct and 51/51 faithful. Still open: add a few form-request questions ("in simple language") to the set
+- ~~**Answer evaluation on the latest model:**~~ done (2026-12-17, section 36): with and without the new prompt rules on gemini-3.5-flash-lite, both 53/54 correct and 51/51 faithful. ~~Add form-request questions~~ done (2026-12-20, section 36): `eval/form_questions.json`, 11/11 correct, 10/10 faithful, 6/6 in the requested form
 - ~~**Phase 5.3 test on the latest model:**~~ done (2026-12-18, section 33): routing 30/30, 18/18 fully supported, cited lines 90% → 100%, section coverage 99% → 94% (one table cited by its caption)
 - ~~**Phase 7.2 web page:**~~ ✅ done (6ff5a37, section 36)
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
@@ -7439,7 +7472,8 @@ from pathlib import Path
 from rag.retriever import format_source
 from rag.vector_store import sync_index
 
-CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope", "exact_id", "messy"}
+CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope", "exact_id", "messy",
+              "form"}   # form: eval/form_questions.json ("in simple language", "in 3 bullets" ...)
 MATCH_RULES = {"any", "all", "none"}
 REQUIRED_FIELDS = ("id", "category", "question", "answer", "sources", "match")
 
@@ -7838,6 +7872,8 @@ Run it:   python -m rag.eval_answers
           python -m rag.eval_answers --save baseline    (writes eval/results/answers_baseline.json)
           python -m rag.eval_answers --check-judge      (test the judge itself on planted answers)
           python -m rag.eval_answers --model gemini-3.5-flash-lite   (use another model)
+          python -m rag.eval_answers --file eval/form_questions.json --save form
+                    (form requests: "in simple language", "exactly 3 bullets", "in Hindi" ...)
 
 Free-tier quota: each model has its own daily request limit (for
 gemini-3.8-flash only 20 per day), and a full run needs about 37 calls. If the
@@ -7847,6 +7883,7 @@ quota runs out, the run stops with a clear message instead of a traceback.
 import argparse
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Literal
@@ -8004,6 +8041,8 @@ def grade_question(store, item, k=TOP_K, min_score=MIN_SCORE):
     }
     out_of_scope = item["match"] == "none"
 
+    row["form"] = item.get("form", {}).get("type")
+    row["form_ok"] = None if row["refused"] else check_form(answer, item.get("form"))
     if row["refused"]:
         # Mechanical: no judge needed. Refusing is right only when the answer
         # isn't in the documents. Saying nothing can't be unfaithful.
@@ -8041,11 +8080,46 @@ def summarize(rows):
         "overall": average(rows),
         "by_category": {c: average([r for r in rows if r["category"] == c]) for c in categories},
         "refusals": {
-            "out_of_scope_refused": sum(r["refused"] for r in rows if r["category"] == "out_of_scope"),
-            "out_of_scope_total": sum(r["category"] == "out_of_scope" for r in rows),
-            "wrongly_refused": sum(r["refused"] for r in rows if r["category"] != "out_of_scope"),
+            # out of scope = no expected answer (the out_of_scope category, and f11 in the form set)
+            "out_of_scope_refused": sum(r["refused"] for r in rows if r["expected"] is None),
+            "out_of_scope_total": sum(r["expected"] is None for r in rows),
+            "wrongly_refused": sum(r["refused"] for r in rows if r["expected"] is not None),
+        },
+        "form": {
+            "checked": sum(r.get("form_ok") is not None for r in rows),
+            "ok": sum(r.get("form_ok") is True for r in rows),
         },
     }
+
+
+# --- Form requests (2026-12-20): did the answer take the form that was asked for? ---
+# Code checks what it can count; "simple language" has no count, so only the
+# judge's faithfulness grade shows whether the plainer words added facts.
+BULLET = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+")
+CITE = re.compile(r"\s*\[\d+(?:\s*[,\u2013-]\s*\d+)*\]")
+DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+
+
+def check_form(answer, form):
+    """True / False when code can check the requested form; None when it
+    cannot ("simple") or when there is no form."""
+    if not form:
+        return None
+    text = CITE.sub("", answer).strip()
+    kind, n = form["type"], form.get("n")
+    if kind == "bullets":
+        return sum(bool(BULLET.match(line)) for line in text.splitlines()) == n
+    if kind == "max_words":
+        return len(text.split()) <= n
+    if kind == "sentences":
+        return len(re.findall(r"[.!?\u0964](?:\s|$)", text + " ")) <= n
+    if kind == "table":
+        rows = [line for line in text.splitlines() if line.strip().startswith("|")]
+        return len(rows) >= 3 and any(set(line.replace("|", "").strip()) <= set("-: ") for line in rows)
+    if kind == "language" and form.get("lang") == "hi":
+        letters = [c for c in text if c.isalpha()]
+        return bool(letters) and sum(bool(DEVANAGARI.match(c)) for c in letters) / len(letters) >= 0.5
+    return None
 
 
 BUSY_WAITS = (30, 60, 120)   # seconds
@@ -8070,7 +8144,8 @@ def print_report(rows, summary):
     print(f"\n{'id':<4} {'category':<13} {'retr':<5} {'correct':<10} {'faithful':<11} by")
     for r in rows:
         retr = {True: "hit", False: "MISS", None: "-"}[r["retrieval_hit"]]
-        print(f"{r['id']:<4} {r['category']:<13} {retr:<5} {r['correctness']:<10} {r['faithfulness']:<11} {r['graded_by']}")
+        form = {True: "  form ok", False: "  FORM WRONG", None: ""}[r.get("form_ok")]
+        print(f"{r['id']:<4} {r['category']:<13} {retr:<5} {r['correctness']:<10} {r['faithfulness']:<11} {r['graded_by']}{form}")
 
     print(f"\n{'category':<13} {'n':>3} {'score':>6} {'correct':>8} {'partial':>8} {'faithful':>9}")
     groups = list(summary["by_category"].items()) + [("OVERALL", summary["overall"])]
@@ -8082,7 +8157,11 @@ def print_report(rows, summary):
     print(f"\nOut-of-scope questions refused: {ref['out_of_scope_refused']}/{ref['out_of_scope_total']}"
           f"   In-scope questions wrongly refused: {ref['wrongly_refused']}")
 
-    problems = [r for r in rows if r["correctness"] != "correct" or r["faithfulness"] != "faithful"]
+    if summary["form"]["checked"]:
+        print(f"Form requests checked by code: {summary['form']['ok']}/{summary['form']['checked']} in the requested form")
+
+    problems = [r for r in rows if r["correctness"] != "correct" or r["faithfulness"] != "faithful"
+                or r.get("form_ok") is False]
     if problems:
         print("\nAnswers that lost points:")
         for r in problems:
@@ -8101,6 +8180,7 @@ if __name__ == "__main__":
     parser.add_argument("--save", metavar="NAME", help=f"also save to {RESULTS_FOLDER}/answers_NAME.json")
     parser.add_argument("--check-judge", action="store_true", help="only test the judge on planted answers")
     parser.add_argument("--model", help="Gemini model for answering AND judging (default: GEMINI_MODEL in .env)")
+    parser.add_argument("--file", default=DEFAULT_EVAL_FILE, help=f"the questions (default: {DEFAULT_EVAL_FILE})")
     args = parser.parse_args()
 
     if args.model:
@@ -8108,7 +8188,7 @@ if __name__ == "__main__":
     print(f"Model: {current_model()}")
 
     store = load_eval_store()   # fixed documents only (eval/documents.txt)
-    eval_set = load_eval_set()
+    eval_set = load_eval_set(args.file)
     problems = validate_eval_set(eval_set, store)
     if problems:
         raise SystemExit("The answer key has problems; run python -m rag.evaluation")
@@ -8143,7 +8223,7 @@ if __name__ == "__main__":
     if args.save and rows and not stopped_early:
         path = Path(RESULTS_FOLDER) / f"answers_{args.save}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        report = {"settings": {"k": TOP_K, "min_score": MIN_SCORE, "eval_file": DEFAULT_EVAL_FILE,
+        report = {"settings": {"k": TOP_K, "min_score": MIN_SCORE, "eval_file": args.file,
                                "model": current_model()},
                   "summary": summary, "questions": rows}
         path.write_text(json.dumps(report, indent=2), encoding="utf-8")
@@ -12695,6 +12775,112 @@ telescopes.docx
     "answer": "Perseverance carried the Ingenuity helicopter.",
     "sources": ["mars_rovers.pptx, slide 3"],
     "match": "any"
+  }
+]
+```
+
+### `eval/form_questions.json`
+
+```json
+[
+  {
+    "id": "f01",
+    "category": "form",
+    "question": "Explain in simple language why Venus is so hot.",
+    "answer": "Its thick carbon dioxide atmosphere traps heat, so the surface is around 465 degrees Celsius.",
+    "sources": ["solar_system.txt"],
+    "match": "any",
+    "form": {"type": "simple"}
+  },
+  {
+    "id": "f02",
+    "category": "form",
+    "question": "In simple words, what does the James Webb Space Telescope do?",
+    "answer": "It observes infrared light, which lets it see the first galaxies that formed after the Big Bang.",
+    "sources": ["telescopes.docx, section James Webb Space Telescope"],
+    "match": "any",
+    "form": {"type": "simple"}
+  },
+  {
+    "id": "f03",
+    "category": "form",
+    "question": "Give me exactly 3 bullet points about the International Space Station.",
+    "answer": "Any three facts from the fact sheet, for example: it orbits at about 400 km, travels at about 28,000 km/h, circles Earth about every 90 minutes, the crew sees about 16 sunrises a day, and astronauts have lived on board since November 2000.",
+    "sources": ["iss_factsheet.pdf, section International Space Station, page 1"],
+    "match": "any",
+    "form": {"type": "bullets", "n": 3}
+  },
+  {
+    "id": "f04",
+    "category": "form",
+    "question": "In at most 20 words: what is the Sun made of?",
+    "answer": "Mostly hydrogen and helium.",
+    "sources": ["sun.html"],
+    "match": "any",
+    "form": {"type": "max_words", "n": 20}
+  },
+  {
+    "id": "f05",
+    "category": "form",
+    "question": "Answer in Hindi: how many moons does Mars have?",
+    "answer": "Mars has 2 moons (the answer must be in Hindi).",
+    "sources": ["planets.csv, row 4"],
+    "match": "any",
+    "form": {"type": "language", "lang": "hi"}
+  },
+  {
+    "id": "f06",
+    "category": "form",
+    "question": "Explain like I'm 10 years old: how did the Kepler telescope find planets?",
+    "answer": "It watched stars and looked for a small dimming when a planet passed in front of its star.",
+    "sources": ["space_report.pdf, section The Kepler Mission, page 1"],
+    "match": "any",
+    "form": {"type": "simple"}
+  },
+  {
+    "id": "f07",
+    "category": "form",
+    "question": "Compare Hubble and James Webb in a table: launch year and the light they observe.",
+    "answer": "Hubble: launched in 1990, visible and ultraviolet light. James Webb: launched in 2021, infrared light.",
+    "sources": ["telescopes.docx, section Hubble Space Telescope", "telescopes.docx, section James Webb Space Telescope"],
+    "match": "all",
+    "form": {"type": "table"}
+  },
+  {
+    "id": "f08",
+    "category": "form",
+    "question": "List the four inner planets as bullet points.",
+    "answer": "Mercury, Venus, Earth and Mars.",
+    "sources": ["solar_system.txt"],
+    "match": "any",
+    "form": {"type": "bullets", "n": 4}
+  },
+  {
+    "id": "f09",
+    "category": "form",
+    "question": "Tell me about the Perseverance rover in one sentence.",
+    "answer": "Perseverance landed in Jezero Crater in February 2021; it collects rock samples for a future return to Earth and carried the Ingenuity helicopter. (Any of these key facts is enough.)",
+    "sources": ["mars_rovers.pptx, slide 3"],
+    "match": "any",
+    "form": {"type": "sentences", "n": 1}
+  },
+  {
+    "id": "f10",
+    "category": "form",
+    "question": "Explain in simple language how long sunlight takes to reach Earth.",
+    "answer": "About 8 minutes and 20 seconds.",
+    "sources": ["sun.html"],
+    "match": "any",
+    "form": {"type": "simple"}
+  },
+  {
+    "id": "f11",
+    "category": "form",
+    "question": "In 3 bullet points, explain how black holes form.",
+    "answer": null,
+    "sources": [],
+    "match": "none",
+    "form": {"type": "bullets", "n": 3}
   }
 ]
 ```

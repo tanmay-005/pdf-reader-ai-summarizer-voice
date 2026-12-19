@@ -35,6 +35,8 @@ Run it:   python -m rag.eval_answers
           python -m rag.eval_answers --save baseline    (writes eval/results/answers_baseline.json)
           python -m rag.eval_answers --check-judge      (test the judge itself on planted answers)
           python -m rag.eval_answers --model gemini-3.5-flash-lite   (use another model)
+          python -m rag.eval_answers --file eval/form_questions.json --save form
+                    (form requests: "in simple language", "exactly 3 bullets", "in Hindi" ...)
 
 Free-tier quota: each model has its own daily request limit (for
 gemini-3.8-flash only 20 per day), and a full run needs about 37 calls. If the
@@ -44,6 +46,7 @@ quota runs out, the run stops with a clear message instead of a traceback.
 import argparse
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Literal
@@ -201,6 +204,8 @@ def grade_question(store, item, k=TOP_K, min_score=MIN_SCORE):
     }
     out_of_scope = item["match"] == "none"
 
+    row["form"] = item.get("form", {}).get("type")
+    row["form_ok"] = None if row["refused"] else check_form(answer, item.get("form"))
     if row["refused"]:
         # Mechanical: no judge needed. Refusing is right only when the answer
         # isn't in the documents. Saying nothing can't be unfaithful.
@@ -238,11 +243,46 @@ def summarize(rows):
         "overall": average(rows),
         "by_category": {c: average([r for r in rows if r["category"] == c]) for c in categories},
         "refusals": {
-            "out_of_scope_refused": sum(r["refused"] for r in rows if r["category"] == "out_of_scope"),
-            "out_of_scope_total": sum(r["category"] == "out_of_scope" for r in rows),
-            "wrongly_refused": sum(r["refused"] for r in rows if r["category"] != "out_of_scope"),
+            # out of scope = no expected answer (the out_of_scope category, and f11 in the form set)
+            "out_of_scope_refused": sum(r["refused"] for r in rows if r["expected"] is None),
+            "out_of_scope_total": sum(r["expected"] is None for r in rows),
+            "wrongly_refused": sum(r["refused"] for r in rows if r["expected"] is not None),
+        },
+        "form": {
+            "checked": sum(r.get("form_ok") is not None for r in rows),
+            "ok": sum(r.get("form_ok") is True for r in rows),
         },
     }
+
+
+# --- Form requests (2026-12-20): did the answer take the form that was asked for? ---
+# Code checks what it can count; "simple language" has no count, so only the
+# judge's faithfulness grade shows whether the plainer words added facts.
+BULLET = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s+")
+CITE = re.compile(r"\s*\[\d+(?:\s*[,\u2013-]\s*\d+)*\]")
+DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+
+
+def check_form(answer, form):
+    """True / False when code can check the requested form; None when it
+    cannot ("simple") or when there is no form."""
+    if not form:
+        return None
+    text = CITE.sub("", answer).strip()
+    kind, n = form["type"], form.get("n")
+    if kind == "bullets":
+        return sum(bool(BULLET.match(line)) for line in text.splitlines()) == n
+    if kind == "max_words":
+        return len(text.split()) <= n
+    if kind == "sentences":
+        return len(re.findall(r"[.!?\u0964](?:\s|$)", text + " ")) <= n
+    if kind == "table":
+        rows = [line for line in text.splitlines() if line.strip().startswith("|")]
+        return len(rows) >= 3 and any(set(line.replace("|", "").strip()) <= set("-: ") for line in rows)
+    if kind == "language" and form.get("lang") == "hi":
+        letters = [c for c in text if c.isalpha()]
+        return bool(letters) and sum(bool(DEVANAGARI.match(c)) for c in letters) / len(letters) >= 0.5
+    return None
 
 
 BUSY_WAITS = (30, 60, 120)   # seconds
@@ -267,7 +307,8 @@ def print_report(rows, summary):
     print(f"\n{'id':<4} {'category':<13} {'retr':<5} {'correct':<10} {'faithful':<11} by")
     for r in rows:
         retr = {True: "hit", False: "MISS", None: "-"}[r["retrieval_hit"]]
-        print(f"{r['id']:<4} {r['category']:<13} {retr:<5} {r['correctness']:<10} {r['faithfulness']:<11} {r['graded_by']}")
+        form = {True: "  form ok", False: "  FORM WRONG", None: ""}[r.get("form_ok")]
+        print(f"{r['id']:<4} {r['category']:<13} {retr:<5} {r['correctness']:<10} {r['faithfulness']:<11} {r['graded_by']}{form}")
 
     print(f"\n{'category':<13} {'n':>3} {'score':>6} {'correct':>8} {'partial':>8} {'faithful':>9}")
     groups = list(summary["by_category"].items()) + [("OVERALL", summary["overall"])]
@@ -279,7 +320,11 @@ def print_report(rows, summary):
     print(f"\nOut-of-scope questions refused: {ref['out_of_scope_refused']}/{ref['out_of_scope_total']}"
           f"   In-scope questions wrongly refused: {ref['wrongly_refused']}")
 
-    problems = [r for r in rows if r["correctness"] != "correct" or r["faithfulness"] != "faithful"]
+    if summary["form"]["checked"]:
+        print(f"Form requests checked by code: {summary['form']['ok']}/{summary['form']['checked']} in the requested form")
+
+    problems = [r for r in rows if r["correctness"] != "correct" or r["faithfulness"] != "faithful"
+                or r.get("form_ok") is False]
     if problems:
         print("\nAnswers that lost points:")
         for r in problems:
@@ -298,6 +343,7 @@ if __name__ == "__main__":
     parser.add_argument("--save", metavar="NAME", help=f"also save to {RESULTS_FOLDER}/answers_NAME.json")
     parser.add_argument("--check-judge", action="store_true", help="only test the judge on planted answers")
     parser.add_argument("--model", help="Gemini model for answering AND judging (default: GEMINI_MODEL in .env)")
+    parser.add_argument("--file", default=DEFAULT_EVAL_FILE, help=f"the questions (default: {DEFAULT_EVAL_FILE})")
     args = parser.parse_args()
 
     if args.model:
@@ -305,7 +351,7 @@ if __name__ == "__main__":
     print(f"Model: {current_model()}")
 
     store = load_eval_store()   # fixed documents only (eval/documents.txt)
-    eval_set = load_eval_set()
+    eval_set = load_eval_set(args.file)
     problems = validate_eval_set(eval_set, store)
     if problems:
         raise SystemExit("The answer key has problems; run python -m rag.evaluation")
@@ -340,7 +386,7 @@ if __name__ == "__main__":
     if args.save and rows and not stopped_early:
         path = Path(RESULTS_FOLDER) / f"answers_{args.save}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        report = {"settings": {"k": TOP_K, "min_score": MIN_SCORE, "eval_file": DEFAULT_EVAL_FILE,
+        report = {"settings": {"k": TOP_K, "min_score": MIN_SCORE, "eval_file": args.file,
                                "model": current_model()},
                   "summary": summary, "questions": rows}
         path.write_text(json.dumps(report, indent=2), encoding="utf-8")

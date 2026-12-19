@@ -43,7 +43,8 @@ from pathlib import Path
 from rag.retriever import format_source
 from rag.vector_store import sync_index
 
-CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope", "exact_id", "messy"}
+CATEGORIES = {"fact", "structured", "paraphrase", "comparison", "multi_source", "out_of_scope", "exact_id", "messy",
+              "form"}   # form: eval/form_questions.json ("in simple language", "in 3 bullets" ...)
 MATCH_RULES = {"any", "all", "none"}
 REQUIRED_FIELDS = ("id", "category", "question", "answer", "sources", "match")
 
