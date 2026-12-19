@@ -1214,6 +1214,32 @@ Hybrid search is **Qdrant only**; Chroma and numpy ignore the question words. `I
 - The tokenizer is English-only and simple (no real stemming: "orbiting" ≠ "orbit").
 - Keyword search can't help when the question and the document use different words (synonyms). That is the dense part's job.
 
+### Follow-up (2026-12-20): is AVG_CHUNK_WORDS = 20 still right?
+
+- **The worry:** `AVG_CHUNK_WORDS = 20` was measured on the test files, but long documents make longer chunks. BM25 divides by this number (`length / AVG_CHUNK_WORDS`), so a wrong value could score long chunks too low.
+- **Measured** (BM25 tokens: stopwords removed, compound words also split, so this is what the formula counts):
+
+  | Index | Chunks | Mean | Median |
+  |---|---|---|---|
+  | The test index (52-question test) | 77 | 19.9 | 20 |
+  | The app's index (all files in data/) | 147 | 49.0 | 25 |
+  | … only the attention paper | 63 | 80.2 | — |
+
+- **Tested** 5 values through the real app search (hybrid + MIN_SCORE + reranker), each with a fresh scratch index:
+
+  | AVG_CHUNK_WORDS | 52 questions: hit / MRR | exact IDs | long documents, 82 questions: hit / MRR | paper |
+  |---|---|---|---|---|
+  | **20 (kept)** | **98% / 0.925** | 100% | 96% / 0.933 | 89% / 0.806 |
+  | 35 | 94% / 0.909 | 100% | 96% / 0.933 | 89% / 0.806 |
+  | 50 | 94% / 0.909 | 100% | 96% / 0.934 | 89% / 0.810 |
+  | 80 | 94% / 0.918 | 100% | 96% / 0.934 | 89% / 0.810 |
+  | 150 | 94% / 0.918 | 100% | 96% / 0.934 | 89% / 0.810 |
+
+- **Result:** on long documents the value changes almost nothing (one paper question, pa04, moves from rank 4 to 3). On short files, every value above 20 loses q16 "Which planet has the most moons?" (rank 3 → not found) and q49 "olympus mons vs everest" (rank 1 → not found). **So 20 stays**; the result is in a comment in `rag/keywords.py`.
+- **Why so little effect on long documents:** in hybrid search the BM25 list is only one of two lists, DBSF fusion rescales each list by its own spread, and the reranker re-sorts the top 20 at the end. A change in all BM25 weights mostly moves them together.
+- **Lesson:** a value that looks wrong on paper (20 against a real mean of 49) can still be the best one. Measure before you change it.
+- The test script (scratch, not committed) used `rag.eval_chunk_sizes.evaluate()` for the long documents and the 52 questions with `score_question()`.
+
 ### Ideas to remember
 1. **Dense = meaning, sparse = exact words. Hybrid uses both.**
 2. **BM25** = term frequency (with diminishing returns) × length normalisation × IDF (rare words count more).
@@ -3049,7 +3075,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Phase 7.2 web page:**~~ ✅ done (6ff5a37, section 36)
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
-- **BM25 average chunk length:** `keywords.py` uses `AVG_CHUNK_WORDS = 20` (measured on the short evaluation files), but long-document chunks have about 180 words, so BM25 scores long chunks lower than it should. Measure before changing it
+- ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -4770,6 +4796,12 @@ import zlib
 K1 = 1.2                  # BM25 term-frequency saturation (the usual value)
 B = 0.75                  # BM25 length normalisation (the usual value)
 AVG_CHUNK_WORDS = 20      # measured on our evaluation chunks: 19.7 words on average
+# Tested 2026-12-20 (the app's own files average 49 tokens a chunk, the paper 80):
+# 20 / 35 / 50 / 80 / 150 through the real app search. Long documents (82
+# questions): the same for every value (hit 96%, MRR 0.933-0.934). Short
+# files (52 questions): 20 is best (98%, MRR 0.925); every larger value lost
+# q16 and q49 (94%). So 20 stays: a larger value helps nothing and hurts the
+# short tables and records.
 
 # Very common words carry no meaning for search ("the", "of"...).
 STOPWORDS = set("""a an and are as at be by for from has have how in is it its of on or that the

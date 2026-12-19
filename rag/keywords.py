@@ -31,6 +31,12 @@ import zlib
 K1 = 1.2                  # BM25 term-frequency saturation (the usual value)
 B = 0.75                  # BM25 length normalisation (the usual value)
 AVG_CHUNK_WORDS = 20      # measured on our evaluation chunks: 19.7 words on average
+# Tested 2026-12-20 (the app's own files average 49 tokens a chunk, the paper 80):
+# 20 / 35 / 50 / 80 / 150 through the real app search. Long documents (82
+# questions): the same for every value (hit 96%, MRR 0.933-0.934). Short
+# files (52 questions): 20 is best (98%, MRR 0.925); every larger value lost
+# q16 and q49 (94%). So 20 stays: a larger value helps nothing and hurts the
+# short tables and records.
 
 # Very common words carry no meaning for search ("the", "of"...).
 STOPWORDS = set("""a an and are as at be by for from has have how in is it its of on or that the
