@@ -2746,7 +2746,10 @@ The user's decision (2026-12-20): **write all the questions first, test later.**
 | PPTX | `eval/long_questions/pptx.json` | 40 | repeated slide titles for every subsystem; a mass table with three spacecraft side by side in one row (sw11); speaker notes; `slide` instead of `page` |
 | HTML | `eval/long_questions/html.json` | 40 | citation marks split into the text ("[ 9 ]"); spaces before commas from the link markup ("maize , sorghum"); equations missing; no page numbers |
 | TXT | `eval/long_questions/txt.json` | 40 | hard line breaks inside sentences; the same saying twice in different forms (aw11); a commentary that quotes other people (aw12); 1859 edition while the file lists three editions (os11) |
+| CSV/XLSX | `eval/long_questions/tables.json` | 40 | table route (text-to-SQL), own grid: lookup, count, aggregate, max_min, filter, trap, not_found, follow_up; ties (ex15), another name for the same star (ex16), a median (SQLite has none, ex07), side-by-side blocks (pc08, pc09) |
 <!-- end of questions by format -->
+
+- **Table findings:** (1) `read_tables` in `rag/table_qa.py` takes the first non-empty row as the header, but the pCO2 sheets start with a title line ("Table S3: Data as plotted in Figure 3…"), so the columns get the title as a name and the real column names become a data row; (2) Table S4 has six data blocks side by side with the same column names (Age, pCO2, Reference …), so the SQL columns get numbered copies and a question must pick the right block; (3) `must_contain` in these questions uses "|" for accepted alternatives ("6488|6,488"); `rag/eval_tables.py` does not read that yet, so the test runner must split on "|" first.
 
 - **TXT findings:** (1) both Gutenberg files end with a 350-line licence, and Origin also has a 1,600-line index (lines 14618-16224), so the last 58 of Origin's 1,096 chunks (5.3%) are index and licence text, with entries like "Abyssinia, plants of, 375."; (2) Art of War is more commentary than Sun Tzu: the translator's notes in square brackets quote Wellington, Napoleon and Chinese commentators, so a search can find the commentary before the original line; (3) the text has no headings that the loader sees, so no chunk has a section label.
 
@@ -3151,7 +3154,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -16133,6 +16136,543 @@ telescopes.docx
       "answer": "They burst out laughing",
       "evidence": "But the girls only burst out laughing",
       "follows": "aw05"
+    }
+  ]
+}
+```
+
+### `eval/long_questions/tables.json`
+
+```json
+{
+  "_about": "Long-document test set, table questions (2026-12-20): exoplanets.csv (6,488 rows), pco2_supplement.xlsx (Tables S3 and S4) and exoplanet_summary.xlsx (4 sheets). These go to the table route (text-to-SQL), so the grid is different: lookup, count, aggregate, max_min, filter, trap, not_found, follow_up. must_contain uses '|' for accepted alternatives. Answers were computed from the files with Python.",
+  "format": "tables",
+  "questions": [
+    {
+      "id": "ex01",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "lookup",
+      "route": "table",
+      "question": "How was 51 Peg b discovered, and in which year?",
+      "answer": "Radial Velocity, 1995",
+      "must_contain": [
+        "Radial Velocity",
+        "1995"
+      ],
+      "needs": "one row by name"
+    },
+    {
+      "id": "ex02",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "count",
+      "route": "table",
+      "question": "How many planets are in the file?",
+      "answer": "6,488",
+      "must_contain": [
+        "6488|6,488"
+      ],
+      "needs": "count all rows"
+    },
+    {
+      "id": "ex03",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "count",
+      "route": "table",
+      "question": "How many planets were found by the transit method?",
+      "answer": "4,803",
+      "must_contain": [
+        "4803|4,803"
+      ],
+      "needs": "count with a filter"
+    },
+    {
+      "id": "ex04",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "count",
+      "route": "table",
+      "question": "How many planets were discovered in 2026?",
+      "answer": "399",
+      "must_contain": [
+        "399"
+      ],
+      "needs": "count with a filter"
+    },
+    {
+      "id": "ex05",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "count",
+      "route": "table",
+      "question": "How many planets does TRAPPIST-1 have?",
+      "answer": "7 (b to h)",
+      "must_contain": [
+        "7"
+      ],
+      "needs": "count by host"
+    },
+    {
+      "id": "ex06",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "aggregate",
+      "route": "table",
+      "question": "What is the average distance of the planets' systems?",
+      "answer": "About 703.9 parsecs (6,460 planets have a distance; 28 are empty)",
+      "must_contain": [
+        "703.9|704"
+      ],
+      "needs": "average with empty cells"
+    },
+    {
+      "id": "ex07",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "aggregate",
+      "route": "table",
+      "question": "What is the median radius of planets found by transit?",
+      "answer": "2.46 Earth radii",
+      "must_contain": [
+        "2.46"
+      ],
+      "needs": "median: SQLite has no MEDIAN function"
+    },
+    {
+      "id": "ex08",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "aggregate",
+      "route": "table",
+      "question": "How many transit planets were discovered after 2020?",
+      "answer": "1,502",
+      "must_contain": [
+        "1502|1,502"
+      ],
+      "needs": "count with two filters"
+    },
+    {
+      "id": "ex09",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "max_min",
+      "route": "table",
+      "question": "In which year were the most planets discovered?",
+      "answer": "2016, with 1,503 planets",
+      "must_contain": [
+        "2016"
+      ],
+      "needs": "group by and max"
+    },
+    {
+      "id": "ex10",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "max_min",
+      "route": "table",
+      "question": "Which planet is the heaviest?",
+      "answer": "2MASS J22501512+2325342 b, about 9,535 Earth masses",
+      "must_contain": [
+        "2MASS J22501512+2325342 b"
+      ],
+      "needs": "max over 6,457 values"
+    },
+    {
+      "id": "ex11",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "max_min",
+      "route": "table",
+      "question": "Which planet has the shortest orbital period?",
+      "answer": "PSR J1719-1438 b, about 0.091 days",
+      "must_contain": [
+        "PSR J1719-1438 b"
+      ],
+      "needs": "min with 358 empty periods"
+    },
+    {
+      "id": "ex12",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "max_min",
+      "route": "table",
+      "question": "When were the first planets discovered, and which were they?",
+      "answer": "1992: PSR B1257+12 c and PSR B1257+12 d (pulsar timing)",
+      "must_contain": [
+        "1992",
+        "PSR B1257+12"
+      ],
+      "needs": "min year with a tie"
+    },
+    {
+      "id": "ex13",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "filter",
+      "route": "table",
+      "question": "Which planets were found by pulsar timing?",
+      "answer": "8 planets: PSR B0329+54 b, M62H b, PSR J1719-1438 b, PSR B1257+12 b, c and d, PSR B1620-26 b, PSR J2322-2650 b",
+      "must_contain": [
+        "PSR B1257+12 b",
+        "PSR J1719-1438 b",
+        "M62H b"
+      ],
+      "needs": "filter, several rows"
+    },
+    {
+      "id": "ex14",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "filter",
+      "route": "table",
+      "question": "List the planets of KOI-351.",
+      "answer": "8 planets: KOI-351 b, c, d, e, f, g, h and Kepler-90 i",
+      "must_contain": [
+        "Kepler-90 i",
+        "KOI-351 h"
+      ],
+      "needs": "filter, several rows"
+    },
+    {
+      "id": "ex15",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "trap",
+      "route": "table",
+      "question": "Which planet is the nearest to us?",
+      "answer": "A tie: Proxima Cen b and Proxima Cen d, both at 1.30 parsecs",
+      "must_contain": [
+        "Proxima Cen b",
+        "Proxima Cen d"
+      ],
+      "needs": "min with a tie (LIMIT 1 hides one)"
+    },
+    {
+      "id": "ex16",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "trap",
+      "route": "table",
+      "question": "How many planets does Kepler-90 have?",
+      "answer": "8: the file lists the host as KOI-351 (one planet is named Kepler-90 i); a hostname = 'Kepler-90' query finds 0",
+      "must_contain": [
+        "8"
+      ],
+      "needs": "other name for the same star"
+    },
+    {
+      "id": "ex17",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "not_found",
+      "route": "table",
+      "question": "What is the surface temperature of TRAPPIST-1 e?",
+      "answer": "Not in the file: there is no temperature column",
+      "must_contain": [],
+      "needs": "honesty: column is missing",
+      "not_found": true
+    },
+    {
+      "id": "ex18",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "not_found",
+      "route": "table",
+      "question": "Which planets in the file are habitable?",
+      "answer": "Not in the file: there is no habitability column",
+      "must_contain": [],
+      "needs": "honesty: column is missing",
+      "not_found": true
+    },
+    {
+      "id": "ex19",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "follow_up",
+      "route": "table",
+      "question": "What is its orbital period?",
+      "answer": "About 4.23 days",
+      "must_contain": [
+        "4.23"
+      ],
+      "needs": "follow-up on ex01",
+      "follows": "ex01"
+    },
+    {
+      "id": "ex20",
+      "file": "exoplanets.csv",
+      "sheet": null,
+      "type": "follow_up",
+      "route": "table",
+      "question": "And how many by radial velocity?",
+      "answer": "1,207",
+      "must_contain": [
+        "1207|1,207"
+      ],
+      "needs": "follow-up on ex03",
+      "follows": "ex03"
+    },
+    {
+      "id": "pc01",
+      "file": "pco2_supplement.xlsx",
+      "sheet": "Table S3",
+      "type": "count",
+      "route": "table",
+      "question": "How many samples are in Table S3?",
+      "answer": "33",
+      "must_contain": [
+        "33"
+      ],
+      "needs": "count; the sheet has 3 title rows before the header"
+    },
+    {
+      "id": "pc02",
+      "file": "pco2_supplement.xlsx",
+      "sheet": "Table S3",
+      "type": "max_min",
+      "route": "table",
+      "question": "What is the highest pCO2 in Table S3, and at what age?",
+      "answer": "326.8 µatm, at 1408 ka (sample 668B 3H-6 126-128)",
+      "must_contain": [
+        "326.8|327"
+      ],
+      "needs": "max with the age"
+    },
+    {
+      "id": "pc03",
+      "file": "pco2_supplement.xlsx",
+      "sheet": "Table S3",
+      "type": "max_min",
+      "route": "table",
+      "question": "What is the lowest pCO2 in Table S3?",
+      "answer": "182.9 µatm, at about 1502 ka (sample 668B 4H-1 73-76)",
+      "must_contain": [
+        "182.9|183"
+      ],
+      "needs": "min"
+    },
+    {
+      "id": "pc04",
+      "file": "pco2_supplement.xlsx",
+      "sheet": "Table S3",
+      "type": "aggregate",
+      "route": "table",
+      "question": "What is the average sea surface temperature in Table S3?",
+      "answer": "About 26.39 °C",
+      "must_contain": [
+        "26.4|26.39"
+      ],
+      "needs": "average"
+    },
+    {
+      "id": "pc05",
+      "file": "pco2_supplement.xlsx",
+      "sheet": "Table S3",
+      "type": "lookup",
+      "route": "table",
+      "question": "What age range does Table S3 cover?",
+      "answer": "1384 to about 1536 ka",
+      "must_contain": [
+        "1384",
+        "1535|1536"
+      ],
+      "needs": "min and max"
+    },
+    {
+      "id": "pc06",
+      "file": "pco2_supplement.xlsx",
+      "sheet": "Table S3",
+      "type": "max_min",
+      "route": "table",
+      "question": "Which sample has the warmest sea surface temperature?",
+      "answer": "668B 4H-1 45-47, about 27.66 °C",
+      "must_contain": [
+        "668B 4H-1 45-47"
+      ],
+      "needs": "max, return the sample"
+    },
+    {
+      "id": "pc07",
+      "file": "pco2_supplement.xlsx",
+      "sheet": "Table S3",
+      "type": "count",
+      "route": "table",
+      "question": "How many samples in Table S3 have a pCO2 above 300 µatm?",
+      "answer": "3",
+      "must_contain": [
+        "3"
+      ],
+      "needs": "count with a filter"
+    },
+    {
+      "id": "pc08",
+      "file": "pco2_supplement.xlsx",
+      "sheet": "Table S4",
+      "type": "trap",
+      "route": "table",
+      "question": "Which reference does the first block of Table S4 come from?",
+      "answer": "Hönisch et al., 2009 (Table S4 has six blocks side by side, each with its own Reference column)",
+      "must_contain": [
+        "Hönisch"
+      ],
+      "needs": "side-by-side blocks with repeated headers"
+    },
+    {
+      "id": "pc09",
+      "file": "pco2_supplement.xlsx",
+      "sheet": "Table S4",
+      "type": "trap",
+      "route": "table",
+      "question": "What is the highest pCO2 in the Bartoli et al. 2011 data?",
+      "answer": "About 355.6 µatm, at about 4580 ka (core 999A)",
+      "must_contain": [
+        "355.6|356"
+      ],
+      "needs": "the second block; repeated column names"
+    },
+    {
+      "id": "pc10",
+      "file": "pco2_supplement.xlsx",
+      "sheet": null,
+      "type": "not_found",
+      "route": "table",
+      "question": "Which ship drilled core 668B?",
+      "answer": "Not in the file",
+      "must_contain": [],
+      "needs": "honesty: not in the data",
+      "not_found": true
+    },
+    {
+      "id": "xs01",
+      "file": "exoplanet_summary.xlsx",
+      "sheet": "Discoveries by year",
+      "type": "lookup",
+      "route": "table",
+      "question": "How many planets were found by transit in 2014?",
+      "answer": "810",
+      "must_contain": [
+        "810"
+      ],
+      "needs": "one cell"
+    },
+    {
+      "id": "xs02",
+      "file": "exoplanet_summary.xlsx",
+      "sheet": "Discoveries by year",
+      "type": "max_min",
+      "route": "table",
+      "question": "Which year had the most discoveries?",
+      "answer": "2016, with 1,503",
+      "must_contain": [
+        "2016"
+      ],
+      "needs": "max of the Total column"
+    },
+    {
+      "id": "xs03",
+      "file": "exoplanet_summary.xlsx",
+      "sheet": "By method",
+      "type": "lookup",
+      "route": "table",
+      "question": "In which year was the first planet found by radial velocity?",
+      "answer": "1995",
+      "must_contain": [
+        "1995"
+      ],
+      "needs": "one cell"
+    },
+    {
+      "id": "xs04",
+      "file": "exoplanet_summary.xlsx",
+      "sheet": "By method",
+      "type": "lookup",
+      "route": "table",
+      "question": "What is the median distance of microlensing planets?",
+      "answer": "6,270 parsecs",
+      "must_contain": [
+        "6270|6,270"
+      ],
+      "needs": "one cell"
+    },
+    {
+      "id": "xs05",
+      "file": "exoplanet_summary.xlsx",
+      "sheet": "Busiest systems",
+      "type": "count",
+      "route": "table",
+      "question": "How many systems have 5 or more known planets?",
+      "answer": "43 (83 have exactly 4)",
+      "must_contain": [
+        "43"
+      ],
+      "needs": "count with a filter"
+    },
+    {
+      "id": "xs06",
+      "file": "exoplanet_summary.xlsx",
+      "sheet": "Busiest systems",
+      "type": "max_min",
+      "route": "table",
+      "question": "Which is the closest system with at least 4 planets?",
+      "answer": "Barnard's star, 1.827 parsecs",
+      "must_contain": [
+        "Barnard"
+      ],
+      "needs": "min"
+    },
+    {
+      "id": "xs07",
+      "file": "exoplanet_summary.xlsx",
+      "sheet": "Nearest 150 planets",
+      "type": "count",
+      "route": "table",
+      "question": "How many of the 150 nearest planets were found by radial velocity?",
+      "answer": "133",
+      "must_contain": [
+        "133"
+      ],
+      "needs": "count with a filter"
+    },
+    {
+      "id": "xs08",
+      "file": "exoplanet_summary.xlsx",
+      "sheet": "Nearest 150 planets",
+      "type": "trap",
+      "route": "table",
+      "question": "Which is the farthest planet in the workbook?",
+      "answer": "The workbook has no full planet list; the 'Nearest 150' sheet ends at Ross 458 c (11.5 parsecs), which is only the 150th nearest",
+      "must_contain": [
+        "Ross 458 c|150"
+      ],
+      "needs": "sheet is a top-150 cut, not all planets"
+    },
+    {
+      "id": "xs09",
+      "file": "exoplanet_summary.xlsx",
+      "sheet": null,
+      "type": "not_found",
+      "route": "table",
+      "question": "What is the mass of Proxima Cen b?",
+      "answer": "Not in the workbook: the planet sheets have no mass column",
+      "must_contain": [],
+      "needs": "honesty: column is missing",
+      "not_found": true
+    },
+    {
+      "id": "xs10",
+      "file": "exoplanet_summary.xlsx",
+      "sheet": "Discoveries by year",
+      "type": "follow_up",
+      "route": "table",
+      "question": "And in 2026?",
+      "answer": "297",
+      "must_contain": [
+        "297"
+      ],
+      "needs": "follow-up on xs01",
+      "follows": "xs01"
     }
   ]
 }
