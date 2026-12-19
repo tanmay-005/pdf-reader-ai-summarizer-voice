@@ -2742,7 +2742,10 @@ The user's decision (2026-12-20): **write all the questions first, test later.**
 |---|---|---|---|
 | PDF | `eval/long_questions/pdf.json` | 60 | see step 2 |
 | Scanned PDF | `eval/long_questions/scanned_pdf.json` | 40 | old typewriter text with OCR errors: the author "Donald L. Loving" is "Donald L. bving", "11 percent" is "11percent", "0.34" is "0..34" (d311, d312, d319) |
+| DOCX | `eval/long_questions/docx.json` | 40 | Word tables: rows without their caption (total noise 5.34 vs CDS noise 13.86, wf11/wf12); a paper that gives two different values for the same 1994 limits (ac12) |
 <!-- end of questions by format -->
+
+- **DOCX findings:** (1) a table row keeps its column names but not the table's caption, so "Median (electrons) 95K 1.0 V: 5.34" does not say it is total noise; (2) merged cells repeat one footnote in every column (6 times in one row); (3) table rows come before the section text that explains them; (4) some table columns are lost (the acetaldehyde Table 2 has no 1-hour/24-hour values). A DOCX has no pages, so `position` follows the order of the parts.
 
 - **Scanned PDF finding:** the NASA text layer is good enough for most sentences, but names and numbers have OCR errors, and the figure pages (16–29 of D-2755) are mostly noise ("Thick Thick Turbulent Turbulent"). Two numbers in one note are both "20 percent" (shock position, lift-drag ratio): a natural trap.
 
@@ -3139,7 +3142,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -14458,6 +14461,444 @@ telescopes.docx
       "answer": "They become more negative than the wind-tunnel predictions",
       "evidence": "pitching moments relative to values predicted",
       "follows": "d306"
+    }
+  ]
+}
+```
+
+### `eval/long_questions/docx.json`
+
+```json
+{
+  "_about": "Long-document test set, DOCX questions (2026-12-20): two NASA reports in Word format. A DOCX has no pages, so 'position' follows the order of the parts. Grid per document as in pdf.json: 4 fact, 3 number, 3 paraphrase, 2 trap, 2 two_sections, 2 summary, 2 out_of_scope, 2 follow_up. Evidence phrases are copied from the EXTRACTED text. Traps use two weak points of the Word tables: rows without their table caption (wf11/wf12: total noise vs CDS noise) and a document that contradicts itself (ac12).",
+  "format": "docx",
+  "questions": [
+    {
+      "id": "ac01",
+      "file": "acetaldehyde_smac.docx",
+      "type": "fact",
+      "position": "start",
+      "page": null,
+      "question": "Who is the corresponding author of the acetaldehyde SMAC paper?",
+      "answer": "E. Spencer Williams (NASA Johnson Space Center)",
+      "evidence": "E. Spencer Williams, PhD DABT"
+    },
+    {
+      "id": "ac02",
+      "file": "acetaldehyde_smac.docx",
+      "type": "fact",
+      "position": "start",
+      "page": null,
+      "question": "What does acetaldehyde smell like at low concentrations?",
+      "answer": "Fruity (odor threshold 0.05 ppm); more pungent at higher levels",
+      "evidence": "an odor that is fruity at low concentrations"
+    },
+    {
+      "id": "ac03",
+      "file": "acetaldehyde_smac.docx",
+      "type": "fact",
+      "position": "middle",
+      "page": null,
+      "question": "Which aldehydes did Cassee et al. study?",
+      "answer": "Formaldehyde, acrolein and acetaldehyde",
+      "evidence": "three aldehydes (formaldehyde, acrolein, and acetaldehyde)"
+    },
+    {
+      "id": "ac04",
+      "file": "acetaldehyde_smac.docx",
+      "type": "fact",
+      "position": "end",
+      "page": null,
+      "question": "Which study is the key study for the current 1-hour SMAC?",
+      "answer": "Sim and Pattle (134 ppm for 30 minutes, the highest human NOAEL)",
+      "evidence": "The key study for setting the current 1-hour SMAC is Sim and Pattle"
+    },
+    {
+      "id": "ac05",
+      "file": "acetaldehyde_smac.docx",
+      "type": "number",
+      "position": "start",
+      "page": null,
+      "question": "What is the highest acetaldehyde level detected on the ISS?",
+      "answer": "1 ppm (1.8 mg/m3)",
+      "evidence": "at levels as high as 1 ppm"
+    },
+    {
+      "id": "ac06",
+      "file": "acetaldehyde_smac.docx",
+      "type": "number",
+      "position": "middle",
+      "page": null,
+      "question": "What exposure limit did OSHA set for acetaldehyde, and in which year?",
+      "answer": "A PEL of 200 ppm, in 1968",
+      "evidence": "In 1968, OSHA promulgated a Permissible Exposure Limit (PEL) of 200 ppm"
+    },
+    {
+      "id": "ac07",
+      "file": "acetaldehyde_smac.docx",
+      "type": "number",
+      "position": "end",
+      "page": null,
+      "question": "What is the proposed 7-day SMAC for acetaldehyde?",
+      "answer": "12.5 ppm",
+      "evidence": "the proposed 7-day SMAC of 12.5 ppm"
+    },
+    {
+      "id": "ac08",
+      "file": "acetaldehyde_smac.docx",
+      "type": "paraphrase",
+      "position": "start",
+      "page": null,
+      "question": "Why do some people go red in the face after only a little alcohol, and in which group is it most common?",
+      "answer": "A genetic ALDH2 polymorphism; it is much more frequent among people of Asian heritage (up to 50%)",
+      "evidence": "This polymorphism is much more frequent among persons of Asian heritage"
+    },
+    {
+      "id": "ac09",
+      "file": "acetaldehyde_smac.docx",
+      "type": "paraphrase",
+      "position": "middle",
+      "page": null,
+      "question": "In the earliest human study, would most volunteers accept a full working day in the vapor?",
+      "answer": "Yes: most said they would work an 8-hour shift at 200 ppm",
+      "evidence": "willing to work an 8-hour shift at 200 ppm acetaldehyde"
+    },
+    {
+      "id": "ac10",
+      "file": "acetaldehyde_smac.docx",
+      "type": "paraphrase",
+      "position": "end",
+      "page": null,
+      "question": "Why is an extra safety factor used for the longest missions?",
+      "answer": "Astronauts of Asian heritage (for example from JAXA) may have the ALDH2 polymorphism, so a factor of 3 is applied",
+      "evidence": "the possibility of an ALDH2 polymorphism among Asian astronauts"
+    },
+    {
+      "id": "ac11",
+      "file": "acetaldehyde_smac.docx",
+      "type": "trap",
+      "position": "middle",
+      "page": null,
+      "question": "What is the ACGIH limit for acetaldehyde?",
+      "answer": "25 ppm (45 mg/m3), a ceiling value (OSHA's PEL is 200 ppm; CDC's IDLH is 2000 ppm)",
+      "evidence": "TLV is currently set at 25 ppm",
+      "also": [
+        "Organization: ACGIH Value: TLV-C ppm: 25"
+      ]
+    },
+    {
+      "id": "ac12",
+      "file": "acetaldehyde_smac.docx",
+      "type": "trap",
+      "position": "start",
+      "page": null,
+      "question": "What were the 1994 SMACs for 1 hour and 24 hours?",
+      "answer": "The document gives two different answers: 12.5 ppm and 5 ppm in the Introduction, but 10 ppm and 6 ppm in the SMAC development section",
+      "evidence_all": [
+        "concentrations of 12.5 ppm and 5 ppm respectively were deemed acceptable",
+        "the 1-hour SMAC (10 ppm) was based on the LOAEL of 25 ppm"
+      ]
+    },
+    {
+      "id": "ac13",
+      "file": "acetaldehyde_smac.docx",
+      "type": "two_sections",
+      "position": "end",
+      "page": null,
+      "question": "What NOAEL did Dorman et al. find in rats, and what SMAC for 30 to 1000 days was set from it?",
+      "answer": "50 ppm; a SMAC of 4 ppm for 30, 180 and 1000 days (uncertainty factor 3)",
+      "evidence_all": [
+        "with an identified NOAEL of 50 ppm",
+        "This establishes a SMAC of 4 ppm for 30, 180, and 1000 days"
+      ]
+    },
+    {
+      "id": "ac14",
+      "file": "acetaldehyde_smac.docx",
+      "type": "two_sections",
+      "position": "middle",
+      "page": null,
+      "question": "What did Woutersen et al. find in rats, and what does NIOSH recommend because acetaldehyde may cause cancer?",
+      "answer": "Nasal carcinomas and adenocarcinomas (with growth retardation); NIOSH: keep exposure to the lowest feasible concentration",
+      "evidence_all": [
+        "along with nasal carcinomas and adenocarcinomas",
+        "limited to the lowest feasible concentration"
+      ]
+    },
+    {
+      "id": "ac15",
+      "file": "acetaldehyde_smac.docx",
+      "type": "summary",
+      "position": "whole",
+      "page": null,
+      "question": "Summarize the acetaldehyde SMAC paper.",
+      "answer": "NASA re-evaluated the 1994 acetaldehyde limits with newer human and animal studies: irritation of eyes and airways is the key effect; new SMACs are based on Sim and Pattle, Muttray et al. and Dorman et al. (7-day 12.5 ppm; 30-1000 days 4 ppm)",
+      "route": "document"
+    },
+    {
+      "id": "ac16",
+      "file": "acetaldehyde_smac.docx",
+      "type": "summary",
+      "position": "middle",
+      "page": null,
+      "question": "Summarize the studies in human volunteers in the acetaldehyde paper.",
+      "answer": "Silverman (15 min at 25-200 ppm, eye irritation from 25-50 ppm), Sim and Pattle (134 ppm for 30 min, no eye irritation), Muttray (50 ppm for 4 h, no irritation)",
+      "route": "document",
+      "evidence": "Studies in human volunteers"
+    },
+    {
+      "id": "ac17",
+      "file": "acetaldehyde_smac.docx",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "What is NASA's SMAC for formaldehyde?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "ac18",
+      "file": "acetaldehyde_smac.docx",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "How is acetaldehyde removed from the air on the ISS?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "ac19",
+      "file": "acetaldehyde_smac.docx",
+      "type": "follow_up",
+      "position": "start",
+      "page": null,
+      "question": "And what has the level averaged historically?",
+      "answer": "On the order of 0.1 ppm (0.2 mg/m3)",
+      "evidence": "the concentration has averaged on the order of 0.1 ppm",
+      "follows": "ac05"
+    },
+    {
+      "id": "ac20",
+      "file": "acetaldehyde_smac.docx",
+      "type": "follow_up",
+      "position": "end",
+      "page": null,
+      "question": "Why is it considered better than the Silverman study?",
+      "answer": "Its exposure concentration was measured analytically and its methods were better described",
+      "evidence": "the exposure concentration was measured analytically",
+      "follows": "ac04"
+    },
+    {
+      "id": "wf01",
+      "file": "wfirst_detector_report.docx",
+      "type": "fact",
+      "position": "start",
+      "page": null,
+      "question": "Who approved the H4RG-20828 test report?",
+      "answer": "Laddawan Miko, PhD (Detector Systems Branch, NASA Goddard)",
+      "evidence": "Laddawan Miko, PhD"
+    },
+    {
+      "id": "wf02",
+      "file": "wfirst_detector_report.docx",
+      "type": "fact",
+      "position": "start",
+      "page": null,
+      "question": "What kind of detector is the H4RG-20828?",
+      "answer": "A substrate-removed HgCdTe detector of 4096x4096 pixels",
+      "evidence": "substrate-removed HgCdTe detector"
+    },
+    {
+      "id": "wf03",
+      "file": "wfirst_detector_report.docx",
+      "type": "fact",
+      "position": "middle",
+      "page": null,
+      "question": "How are disconnected pixels identified?",
+      "answer": "Their slope of signal versus DSUB voltage is more than five standard deviations from the median slope",
+      "evidence": "more than five standard deviations away from the median slope"
+    },
+    {
+      "id": "wf04",
+      "file": "wfirst_detector_report.docx",
+      "type": "fact",
+      "position": "end",
+      "page": null,
+      "question": "Did H4RG 20828 pass its acceptance test?",
+      "answer": "Yes",
+      "evidence": "H4RG 20828 passed Acceptance Test requirements"
+    },
+    {
+      "id": "wf05",
+      "file": "wfirst_detector_report.docx",
+      "type": "number",
+      "position": "start",
+      "page": null,
+      "question": "When was the detector tested?",
+      "answer": "From 11/25/2019 to 12/13/2019",
+      "evidence": "11/25/2019 – 12/13/2019"
+    },
+    {
+      "id": "wf06",
+      "file": "wfirst_detector_report.docx",
+      "type": "number",
+      "position": "middle",
+      "page": null,
+      "question": "What is the detector's total power dissipation?",
+      "answer": "6.3 mW (the requirement is under 20 mW)",
+      "evidence": "SCA Total Power dissipation: 6.3",
+      "also": [
+        "Test Parameter: Power Dissipation Requirement: <20mW SCA Req. #: RSCA-011 Test Results: 6.3"
+      ]
+    },
+    {
+      "id": "wf07",
+      "file": "wfirst_detector_report.docx",
+      "type": "number",
+      "position": "middle",
+      "page": null,
+      "question": "What percentage of the detector's pixels are connected?",
+      "answer": "99.97%",
+      "evidence": "The percentage of connected pixels for this SCA is 99.97%"
+    },
+    {
+      "id": "wf08",
+      "file": "wfirst_detector_report.docx",
+      "type": "paraphrase",
+      "position": "middle",
+      "page": null,
+      "question": "What is the signal the sensor makes by itself in the dark because of heat called, and what limit applies to it?",
+      "answer": "Dark current; median at most 0.05 e-/s and under 0.5 e-/s per pixel",
+      "evidence": "thermally induced, self-generated detector signal"
+    },
+    {
+      "id": "wf09",
+      "file": "wfirst_detector_report.docx",
+      "type": "paraphrase",
+      "position": "middle",
+      "page": null,
+      "question": "What is the leftover signal after a bright exposure and a reset called?",
+      "answer": "Persistence",
+      "evidence": "Persistence is the signal remaining from the previously captured illuminated frame"
+    },
+    {
+      "id": "wf10",
+      "file": "wfirst_detector_report.docx",
+      "type": "paraphrase",
+      "position": "end",
+      "page": null,
+      "question": "What share of the sensor's pixels must work for it to be acceptable?",
+      "answer": "At least 95% must be operable",
+      "evidence": "At least 95% of pixels across the entire SCA shall be operable"
+    },
+    {
+      "id": "wf11",
+      "file": "wfirst_detector_report.docx",
+      "type": "trap",
+      "position": "middle",
+      "page": null,
+      "question": "What is the median total noise at 95 K and 1.0 V?",
+      "answer": "5.34 electrons (the CDS noise median is 13.86)",
+      "evidence": "Median (electrons) 95K 1.0 V: 5.34"
+    },
+    {
+      "id": "wf12",
+      "file": "wfirst_detector_report.docx",
+      "type": "trap",
+      "position": "middle",
+      "page": null,
+      "question": "What is the median CDS noise at 95 K and 1.0 V?",
+      "answer": "13.86 electrons (the total noise median is 5.34)",
+      "evidence": "Median (electrons) 95K 1.0 V: 13.86"
+    },
+    {
+      "id": "wf13",
+      "file": "wfirst_detector_report.docx",
+      "type": "two_sections",
+      "position": "middle",
+      "page": null,
+      "question": "What frame time was used, and how many read frames were used for the total noise test?",
+      "answer": "2.764 seconds; 55 read frames (about 150 s), 100 exposures",
+      "evidence_all": [
+        "the frame time used is 2.764 seconds",
+        "55 read frames, 0 skip frames, and 100 exposures"
+      ]
+    },
+    {
+      "id": "wf14",
+      "file": "wfirst_detector_report.docx",
+      "type": "two_sections",
+      "position": "middle",
+      "page": null,
+      "question": "What percentage of pixels passed linearity, and what does the linearity requirement say?",
+      "answer": "99.81%; 97% of pixels must be linearizable to less than 1%",
+      "evidence_all": [
+        "Linearity of 4088x4088 Pixels: 99.81",
+        "97% of pixels must be less than 1%"
+      ]
+    },
+    {
+      "id": "wf15",
+      "file": "wfirst_detector_report.docx",
+      "type": "summary",
+      "position": "whole",
+      "page": null,
+      "question": "Summarize the H4RG-20828 test report.",
+      "answer": "NASA Goddard's DCL tested a flight-grade 4096x4096 HgCdTe detector for WFIRST: power 6.3 mW, total noise, dark current, QE, linearity, persistence and IPC all met requirements; it passed acceptance",
+      "route": "document"
+    },
+    {
+      "id": "wf16",
+      "file": "wfirst_detector_report.docx",
+      "type": "summary",
+      "position": "middle",
+      "page": null,
+      "question": "Summarize the persistence test in the H4RG-20828 report.",
+      "answer": "Leftover signal after a 1400 nm illumination and reset, measured at 95 K for 1.0 V and 0.5 V; limits 0.15 e-/s (50 ke) and 0.50 e-/s (300 ke) median; the low-level median at 1.0 V is 0.052 and 99.90% of pixels pass the high level",
+      "route": "document",
+      "evidence": "Persistence shall be less than 0.15 e-/sec in median"
+    },
+    {
+      "id": "wf17",
+      "file": "wfirst_detector_report.docx",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "When did the Roman (WFIRST) space telescope launch?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "wf18",
+      "file": "wfirst_detector_report.docx",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "How much does one H4RG detector cost?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "wf19",
+      "file": "wfirst_detector_report.docx",
+      "type": "follow_up",
+      "position": "start",
+      "page": null,
+      "question": "And how large is each pixel?",
+      "answer": "A pixel pitch of 10 µm",
+      "evidence": "a pixel pitch of 10 µm",
+      "follows": "wf02"
+    },
+    {
+      "id": "wf20",
+      "file": "wfirst_detector_report.docx",
+      "type": "follow_up",
+      "position": "start",
+      "page": null,
+      "question": "Which laboratory did the tests?",
+      "answer": "The Detector Characterization Laboratory (DCL) at NASA Goddard",
+      "evidence": "Detector Characterization Laboratory (DCL)",
+      "follows": "wf01"
     }
   ]
 }
