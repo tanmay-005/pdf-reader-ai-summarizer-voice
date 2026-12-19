@@ -125,6 +125,32 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None
     return answer, results
 
 
+# --- When Gemini cannot answer: the best passages, with no AI answer ---
+# Search (MiniLM + BM25 + Qdrant + the reranker) runs on this computer and
+# needs no Gemini call. When every model's limit is used up, or Google is
+# busy, the app still shows the passages that match the question best. They
+# are labelled clearly: the user reads them, and nothing says "this is the
+# answer" (search always finds the NEAREST chunks, even when none of them
+# has the answer, so only a person or an LLM can judge them).
+PASSAGES = 3                  # the best 3 chunks after reranking
+PASSAGE_STATUSES = (429, 502)  # limits and busy; not a missing API key (a setup problem)
+
+
+def passages_answer(store, question, error, sources=None):
+    """(message, results) for a question that Gemini could not answer because
+    of `error`, or None when this error is not one for passages, or search
+    finds nothing good enough (MIN_SCORE)."""
+    status, reason = user_message(error)
+    if status not in PASSAGE_STATUSES:
+        return None
+    results = search(store, question, k=TOP_K, min_score=MIN_SCORE, sources=sources)[:PASSAGES]
+    if not results:
+        return None
+    message = (f"{reason} Until then, these are the passages from your documents that match your "
+               f"question best. They are not an AI answer: read them to find what you need.")
+    return message, results
+
+
 def pick_documents(hint, sources, files):
     """
     Phase 5.3: which files does a whole-document question mean?
@@ -425,7 +451,14 @@ def main():
             print("\n(Cancelled. Ask again, or type 'exit'.)\n")
             continue
         except Exception as e:  # e.g. no API key, no internet, rate limit hit
-            print(f"Error: {user_message(e)[1]}  ({type(e).__name__})\n")
+            passages = passages_answer(store, question, e, sources)
+            if passages is None:
+                print(f"Error: {user_message(e)[1]}  ({type(e).__name__})\n")
+                continue
+            message, results = passages   # not added to the conversation: it is not an answer
+            print(f"\n{message}  ({type(e).__name__})\n")
+            for n, r in enumerate(results, start=1):
+                print(f"[{n}] {format_source(r.metadata)}\n{r.text.strip()}\n")
             continue
 
         conversation.add(question, answer)

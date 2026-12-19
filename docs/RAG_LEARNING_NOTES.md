@@ -2596,6 +2596,25 @@ python -m rag.eval_answers --model gemini-3.5-flash-lite --save style_rules_lite
 - **Tests:** 14 tests with a fake Gemini, all pass: default flash-lite; off in the library (1 call, then the error); daily 429 → answer from 3.8-flash; the next call goes to 3.8-flash at once; remembered for 5h10m, then back to flash-lite; per-minute → the same model again; both used up → the daily message; 503 → no change; the fallback model itself used up → no loop; streams change too. One real call: flash-lite answered "OK" (its limit had already reset, so the real change of model could not be seen that night).
 - **Still open:** option (2), show the best passages when every model is used up.
 
+**Follow-up (2026-12-20): the best passages when Gemini cannot answer**
+
+- **Your idea:** search (MiniLM + BM25 + Qdrant + the reranker) runs on this computer and needs no Gemini call. Only the last step, writing the answer, needs Gemini. So when every model's limit is used up, the app should still show what it found.
+- **What the app does now:** when the answer step fails with a limit (429) or a busy server (502), the app searches again (no Gemini) and shows the **3 best passages** after reranking, with this note: "The daily limit is used up. Try again in about 5 h 10 min, when the limit resets. Until then, these are the passages from your documents that match your question best. They are not an AI answer: read them to find what you need."
+  - The web page shows the note in orange (not as an answer), then "Passages from your documents" with the text of each passage open.
+  - The terminal app prints the same note and passages.
+  - A missing or wrong API key gives only the error: passages do not help with a setup problem.
+  - When search finds nothing above MIN_SCORE, the app gives only the error.
+  - The passages do not go into the conversation memory (they are not an answer).
+  - `/ask` returns `"passages_only": true` (false for a normal answer).
+- **Why "not an AI answer" and not "the answer":** search always returns the NEAREST chunks, also when none of them has the answer (q17 "closest to the Sun" got the Mars row). Only a person or an LLM can judge the text. The rerank score cannot (Phase 4.3: −7.30 for an answerable question, −4.01 for an out-of-scope one).
+- **Code:** `passages_answer(store, question, error, sources)` in `rag/pipeline.py` (`PASSAGES = 3`, `PASSAGE_STATUSES = (429, 502)`); used by `rag/api.py` and the terminal app; `web/app.js` shows `passages`.
+- **Tests:**
+  - TestClient with fake errors (13 checks, all pass): a daily limit → 200 with 3 passages; a busy server → the same; an API-key error → 500 with no passages; a question with no good passage → the plain 429; the "Search only in" filter is kept; nothing goes into the memory.
+  - "How many moons does Mars have?" → passage 1 is the Mars row of planets.csv ("moons: 2").
+  - The terminal path with a real search: "When was the James Webb Space Telescope launched?" → passage 1 is the JWST section of telescopes.docx ("launched on 25 December 2021").
+  - The web page (browser pane): the note, the title "Passages from your documents", all 3 passages open, no console errors.
+- **Not built (discussed):** a small local "extractive QA" model that marks the answer words in a passage. Not needed now.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -2979,7 +2998,7 @@ Along the way: compare what we built by hand with how LangChain / LlamaIndex do 
 **A. To do DURING the build (now, before and while we go to production).**
 Known weak points and open decisions in what we are building. These come first.
 - ~~**Router retry:**~~ replaced by plain messages (2026-12-17, section 36): a short "server is busy" sentence when the router fails, and plain busy/limit errors. The Gemini client already retries 3 times. ~~Do not retry a used-up DAILY limit~~ done (2026-12-17, section 36)
-- ~~**More calls a day:**~~ done (2026-12-18, section 36): default model gemini-3.5-flash-lite (500 a day), fallback gemini-3.8-flash. Still open: when every model is used up, show the best passages, clearly labelled (no AI answer)
+- ~~**More calls a day:**~~ done (2026-12-18, section 36): default model gemini-3.5-flash-lite (500 a day), fallback gemini-3.8-flash. ~~When every model is used up, show the best passages~~ done (2026-12-20, section 36): the 3 best passages, labelled "not an AI answer"
 - ~~**Answer evaluation on the latest model:**~~ done (2026-12-17, section 36): with and without the new prompt rules on gemini-3.5-flash-lite, both 53/54 correct and 51/51 faithful. Still open: add a few form-request questions ("in simple language") to the set
 - ~~**Phase 5.3 test on the latest model:**~~ done (2026-12-18, section 33): routing 30/30, 18/18 fully supported, cited lines 90% → 100%, section coverage 99% → 94% (one table cited by its caption)
 - ~~**Phase 7.2 web page:**~~ ✅ done (6ff5a37, section 36)
@@ -7004,6 +7023,32 @@ def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None
     return answer, results
 
 
+# --- When Gemini cannot answer: the best passages, with no AI answer ---
+# Search (MiniLM + BM25 + Qdrant + the reranker) runs on this computer and
+# needs no Gemini call. When every model's limit is used up, or Google is
+# busy, the app still shows the passages that match the question best. They
+# are labelled clearly: the user reads them, and nothing says "this is the
+# answer" (search always finds the NEAREST chunks, even when none of them
+# has the answer, so only a person or an LLM can judge them).
+PASSAGES = 3                  # the best 3 chunks after reranking
+PASSAGE_STATUSES = (429, 502)  # limits and busy; not a missing API key (a setup problem)
+
+
+def passages_answer(store, question, error, sources=None):
+    """(message, results) for a question that Gemini could not answer because
+    of `error`, or None when this error is not one for passages, or search
+    finds nothing good enough (MIN_SCORE)."""
+    status, reason = user_message(error)
+    if status not in PASSAGE_STATUSES:
+        return None
+    results = search(store, question, k=TOP_K, min_score=MIN_SCORE, sources=sources)[:PASSAGES]
+    if not results:
+        return None
+    message = (f"{reason} Until then, these are the passages from your documents that match your "
+               f"question best. They are not an AI answer: read them to find what you need.")
+    return message, results
+
+
 def pick_documents(hint, sources, files):
     """
     Phase 5.3: which files does a whole-document question mean?
@@ -7304,7 +7349,14 @@ def main():
             print("\n(Cancelled. Ask again, or type 'exit'.)\n")
             continue
         except Exception as e:  # e.g. no API key, no internet, rate limit hit
-            print(f"Error: {user_message(e)[1]}  ({type(e).__name__})\n")
+            passages = passages_answer(store, question, e, sources)
+            if passages is None:
+                print(f"Error: {user_message(e)[1]}  ({type(e).__name__})\n")
+                continue
+            message, results = passages   # not added to the conversation: it is not an answer
+            print(f"\n{message}  ({type(e).__name__})\n")
+            for n, r in enumerate(results, start=1):
+                print(f"[{n}] {format_source(r.metadata)}\n{r.text.strip()}\n")
             continue
 
         conversation.add(question, answer)
@@ -8882,7 +8934,7 @@ from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model,
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
 from rag.memory import Conversation, condense
-from rag.pipeline import answer_question
+from rag.pipeline import answer_question, passages_answer
 from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
 from rag.router import route_note
 from rag.table_qa import TableDB
@@ -9093,11 +9145,28 @@ def ask(request: AskRequest):
             answer, results, route, detail = answer_question(State.store, State.tables, standalone,
                                                              sources=sources, files=State.files)
         except Exception as e:   # no API key, no internet, quota used up ...
-            raise gemini_error(e)
+            passages = passages_answer(State.store, standalone, e, sources)
+            if passages is None:
+                raise gemini_error(e)
+            print(f"/ask: Gemini failed ({type(e).__name__}), so only passages were sent")
+            message, results = passages   # not added to the conversation: it is not an answer
+            return {
+                "answer": message,
+                "passages_only": True,      # no AI answer: the page shows the passages open
+                "conversation_id": conversation_id,
+                "understood_as": standalone if standalone != question else None,
+                "route": "search",
+                "detail": "passages only (Gemini could not answer)",
+                "searched_only": [Path(s).name for s in sources] if sources else None,
+                "sources": [{"n": n, "source": format_source(r.metadata), "cited": True,
+                             "text": r.text[:SOURCE_TEXT_CHARS]} for n, r in enumerate(results, start=1)],
+                "warnings": [],
+            }
         conversation.add(standalone, answer)
 
     return {
         "answer": answer,
+        "passages_only": False,
         "conversation_id": conversation_id,
         "understood_as": standalone if standalone != question else None,
         "route": route,                 # "search", "table" or "document"
@@ -10069,14 +10138,18 @@ function renderAnswer(m) {
     setTimeout(() => row.classList.remove('flash'), 900);
   };
 
-  box.append(renderAnswerText(m.a.answer, cited, showSource));
+  if (m.a.passages) {          // Gemini could not answer: a note, not an answer
+    const note = el('div', 'note');
+    note.append(icon('alert'), el('span', null, m.a.answer));
+    box.append(note);
+  } else box.append(renderAnswerText(m.a.answer, cited, showSource));
 
   if (sources.length) {
     const wrap = el('div', 'sources');
     const head = el('button', 'sources-head');
     head.type = 'button';
     chevron = icon(open ? 'chevron-down' : 'chevron-right');
-    head.append(el('span', null, 'Sources'), chevron);
+    head.append(el('span', null, m.a.passages ? 'Passages from your documents' : 'Sources'), chevron);
     head.setAttribute('aria-expanded', String(open));
     head.addEventListener('click', () => { setOpen(!open); head.setAttribute('aria-expanded', String(open)); });
     list = el('div');
@@ -10085,6 +10158,7 @@ function renderAnswer(m) {
       const row = el('button', 'source');
       row.type = 'button';
       row.append(el('span', 'n', `[${s.n}] `), document.createTextNode(s.source), el('div', 'source-text', s.text));
+      if (m.a.passages) row.classList.add('open');   // the passages ARE the result: show their text
       row.addEventListener('click', () => row.classList.toggle('open'));
       rows.set(s.n, row);
       list.append(row);
@@ -10252,7 +10326,8 @@ async function send(chat, m) {
       signal: controller.signal,
     });
     chat.cid = r.conversation_id;
-    m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [] };
+    m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [],
+            passages: !!r.passages_only };   // no AI answer: only the best passages
   } catch (e) {
     m.error = e.name === 'AbortError' ? 'You stopped this answer. Click ↻ to ask again.' : e.message;
   }

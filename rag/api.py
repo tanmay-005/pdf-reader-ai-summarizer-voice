@@ -50,7 +50,7 @@ from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model,
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
 from rag.memory import Conversation, condense
-from rag.pipeline import answer_question
+from rag.pipeline import answer_question, passages_answer
 from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
 from rag.router import route_note
 from rag.table_qa import TableDB
@@ -261,11 +261,28 @@ def ask(request: AskRequest):
             answer, results, route, detail = answer_question(State.store, State.tables, standalone,
                                                              sources=sources, files=State.files)
         except Exception as e:   # no API key, no internet, quota used up ...
-            raise gemini_error(e)
+            passages = passages_answer(State.store, standalone, e, sources)
+            if passages is None:
+                raise gemini_error(e)
+            print(f"/ask: Gemini failed ({type(e).__name__}), so only passages were sent")
+            message, results = passages   # not added to the conversation: it is not an answer
+            return {
+                "answer": message,
+                "passages_only": True,      # no AI answer: the page shows the passages open
+                "conversation_id": conversation_id,
+                "understood_as": standalone if standalone != question else None,
+                "route": "search",
+                "detail": "passages only (Gemini could not answer)",
+                "searched_only": [Path(s).name for s in sources] if sources else None,
+                "sources": [{"n": n, "source": format_source(r.metadata), "cited": True,
+                             "text": r.text[:SOURCE_TEXT_CHARS]} for n, r in enumerate(results, start=1)],
+                "warnings": [],
+            }
         conversation.add(standalone, answer)
 
     return {
         "answer": answer,
+        "passages_only": False,
         "conversation_id": conversation_id,
         "understood_as": standalone if standalone != question else None,
         "route": route,                 # "search", "table" or "document"

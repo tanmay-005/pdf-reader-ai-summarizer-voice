@@ -532,14 +532,18 @@ function renderAnswer(m) {
     setTimeout(() => row.classList.remove('flash'), 900);
   };
 
-  box.append(renderAnswerText(m.a.answer, cited, showSource));
+  if (m.a.passages) {          // Gemini could not answer: a note, not an answer
+    const note = el('div', 'note');
+    note.append(icon('alert'), el('span', null, m.a.answer));
+    box.append(note);
+  } else box.append(renderAnswerText(m.a.answer, cited, showSource));
 
   if (sources.length) {
     const wrap = el('div', 'sources');
     const head = el('button', 'sources-head');
     head.type = 'button';
     chevron = icon(open ? 'chevron-down' : 'chevron-right');
-    head.append(el('span', null, 'Sources'), chevron);
+    head.append(el('span', null, m.a.passages ? 'Passages from your documents' : 'Sources'), chevron);
     head.setAttribute('aria-expanded', String(open));
     head.addEventListener('click', () => { setOpen(!open); head.setAttribute('aria-expanded', String(open)); });
     list = el('div');
@@ -548,6 +552,7 @@ function renderAnswer(m) {
       const row = el('button', 'source');
       row.type = 'button';
       row.append(el('span', 'n', `[${s.n}] `), document.createTextNode(s.source), el('div', 'source-text', s.text));
+      if (m.a.passages) row.classList.add('open');   // the passages ARE the result: show their text
       row.addEventListener('click', () => row.classList.toggle('open'));
       rows.set(s.n, row);
       list.append(row);
@@ -715,7 +720,8 @@ async function send(chat, m) {
       signal: controller.signal,
     });
     chat.cid = r.conversation_id;
-    m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [] };
+    m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [],
+            passages: !!r.passages_only };   // no AI answer: only the best passages
   } catch (e) {
     m.error = e.name === 'AbortError' ? 'You stopped this answer. Click ↻ to ask again.' : e.message;
   }
