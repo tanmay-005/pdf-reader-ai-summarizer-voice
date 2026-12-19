@@ -1,0 +1,666 @@
+{
+  "_about": "Long-document test set, PDF questions (2026-12-20). Grid per document: 4 fact, 3 number, 3 paraphrase (few words shared with the text), 2 trap (a similar fact is near), 2 two_sections (evidence_all: every phrase must be found), 2 summary (route document), 2 out_of_scope (match none), 2 follow_up (follows: the question before it). position: start / middle / end of the document. Evidence phrases are copied from the EXTRACTED text (rag.loaders), so they keep its line-break hyphens (e.g. 'config-uration').",
+  "format": "pdf",
+  "questions": [
+    {
+      "id": "sb01",
+      "file": "sentence_bert.pdf",
+      "type": "fact",
+      "position": "start",
+      "page": 1,
+      "question": "Who wrote the Sentence-BERT paper?",
+      "answer": "Nils Reimers and Iryna Gurevych",
+      "evidence": "Nils Reimers and Iryna Gurevych"
+    },
+    {
+      "id": "sb02",
+      "file": "sentence_bert.pdf",
+      "type": "fact",
+      "position": "middle",
+      "page": 4,
+      "question": "What is SBERT's default pooling strategy?",
+      "answer": "MEAN (the mean of all output vectors)",
+      "evidence": "pooling strategy is MEAN",
+      "also": [
+        "The default config-uration is MEAN"
+      ]
+    },
+    {
+      "id": "sb03",
+      "file": "sentence_bert.pdf",
+      "type": "fact",
+      "position": "middle",
+      "page": 5,
+      "question": "Which three topics does the Argument Facet Similarity corpus cover?",
+      "answer": "Gun control, gay marriage and death penalty",
+      "evidence": "gun control, gay marriage, and death penalty"
+    },
+    {
+      "id": "sb04",
+      "file": "sentence_bert.pdf",
+      "type": "fact",
+      "position": "end",
+      "page": 8,
+      "question": "On what hardware was SBERT's speed measured?",
+      "answer": "An Intel i7-5820K CPU at 3.30 GHz and an Nvidia Tesla V100 GPU",
+      "evidence": "Intel i7-5820K CPU @ 3.30GHz"
+    },
+    {
+      "id": "sb05",
+      "file": "sentence_bert.pdf",
+      "type": "number",
+      "position": "start",
+      "page": 1,
+      "question": "How many inference computations does BERT need to find the most similar pair in 10,000 sentences?",
+      "answer": "49,995,000 (about 65 hours on a V100 GPU)",
+      "evidence": "49 995 000 inference computations",
+      "also": [
+        "requires about 50 million inference computa-tions"
+      ]
+    },
+    {
+      "id": "sb06",
+      "file": "sentence_bert.pdf",
+      "type": "number",
+      "position": "middle",
+      "page": 4,
+      "question": "What batch size and learning rate were used to fine-tune SBERT on NLI data?",
+      "answer": "Batch size 16, Adam with learning rate 2e-5",
+      "evidence": "We used a batch-size of 16"
+    },
+    {
+      "id": "sb07",
+      "file": "sentence_bert.pdf",
+      "type": "number",
+      "position": "middle",
+      "page": 4,
+      "question": "In Table 1, what average Spearman correlation does SBERT-NLI-large reach on the STS tasks?",
+      "answer": "76.55",
+      "evidence": "Avg.: 74.89 76.55"
+    },
+    {
+      "id": "sb08",
+      "file": "sentence_bert.pdf",
+      "type": "paraphrase",
+      "position": "start",
+      "page": 1,
+      "question": "Why is plain BERT so slow when you want the two most alike sentences in a big collection?",
+      "answer": "It is a cross-encoder: both sentences go through the network together, so every pair must be computed",
+      "evidence": "Two sentences are passed to the transformer network and the target value is predicted"
+    },
+    {
+      "id": "sb09",
+      "file": "sentence_bert.pdf",
+      "type": "paraphrase",
+      "position": "middle",
+      "page": 4,
+      "question": "On which similarity benchmark does the NLI-trained model lose to Google's universal encoder, and why?",
+      "answer": "SICK-R; the Universal Sentence Encoder was trained on news, question-answer pages and forums, which suit SICK-R better",
+      "evidence": "The only dataset where SBERT performs worse than Universal Sentence Encoder is SICK-R"
+    },
+    {
+      "id": "sb10",
+      "file": "sentence_bert.pdf",
+      "type": "paraphrase",
+      "position": "end",
+      "page": 8,
+      "question": "On an ordinary processor without a graphics card, is InferSent or SBERT quicker at making embeddings?",
+      "answer": "InferSent, about 65% faster, because it uses a single BiLSTM layer",
+      "evidence": "On CPU, InferSent is about 65% faster than SBERT"
+    },
+    {
+      "id": "sb11",
+      "file": "sentence_bert.pdf",
+      "type": "trap",
+      "position": "start",
+      "page": 2,
+      "question": "By how many points does SBERT beat InferSent on the seven STS tasks?",
+      "answer": "11.7 points (5.5 against Universal Sentence Encoder)",
+      "evidence": "SBERT achieves an improvement of 11.7 points compared to InferSent"
+    },
+    {
+      "id": "sb12",
+      "file": "sentence_bert.pdf",
+      "type": "trap",
+      "position": "end",
+      "page": 8,
+      "question": "On a GPU, how much faster is SBERT than Universal Sentence Encoder?",
+      "answer": "About 55% faster (about 9% faster than InferSent)",
+      "evidence": "about 55% faster than Universal Sentence Encoder"
+    },
+    {
+      "id": "sb13",
+      "file": "sentence_bert.pdf",
+      "type": "two_sections",
+      "position": "middle",
+      "page": [
+        4,
+        8
+      ],
+      "question": "What is SBERT's default pooling, and how did MAX pooling do with the regression objective in the ablation?",
+      "answer": "MEAN is the default; with the regression objective MAX was significantly worse than MEAN or CLS",
+      "evidence_all": [
+        "pooling strategy is MEAN",
+        "the MAX strategy perform significantly worse than MEAN or CLS-token"
+      ]
+    },
+    {
+      "id": "sb14",
+      "file": "sentence_bert.pdf",
+      "type": "two_sections",
+      "position": "middle",
+      "page": [
+        6,
+        6
+      ],
+      "question": "How many training triplets were used for the Wikipedia sections task, and what accuracy did SBERT-WikiSec-base reach?",
+      "answer": "About 1.8 million training triplets; accuracy 0.8042",
+      "evidence_all": [
+        "about 1.8 Million training triplets",
+        "Accuracy: 0.8042"
+      ]
+    },
+    {
+      "id": "sb15",
+      "file": "sentence_bert.pdf",
+      "type": "summary",
+      "position": "whole",
+      "page": null,
+      "question": "Summarize the Sentence-BERT paper.",
+      "answer": "SBERT fine-tunes BERT in a siamese/triplet network so sentence embeddings work with cosine similarity: far faster than BERT pair scoring, better than InferSent and USE on STS and SentEval",
+      "route": "document"
+    },
+    {
+      "id": "sb16",
+      "file": "sentence_bert.pdf",
+      "type": "summary",
+      "position": "end",
+      "page": [
+        7,
+        8
+      ],
+      "question": "Summarize the ablation study in the Sentence-BERT paper.",
+      "answer": "Pooling matters little for the NLI classification objective but a lot for regression (MAX worse); the concatenation mode matters more, and |u-v| is the most important part",
+      "route": "document",
+      "evidence": "The most important component is the element-wise difference"
+    },
+    {
+      "id": "sb17",
+      "file": "sentence_bert.pdf",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "How many GPUs were used to pre-train the original BERT model?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "sb18",
+      "file": "sentence_bert.pdf",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "Which languages besides English does SBERT support?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "sb19",
+      "file": "sentence_bert.pdf",
+      "type": "follow_up",
+      "position": "middle",
+      "page": 4,
+      "question": "And for how many epochs?",
+      "answer": "One epoch (3-way softmax classifier objective on SNLI + MultiNLI)",
+      "evidence": "3-way softmax-classifier objective function for one epoch",
+      "follows": "sb06"
+    },
+    {
+      "id": "sb20",
+      "file": "sentence_bert.pdf",
+      "type": "follow_up",
+      "position": "middle",
+      "page": 5,
+      "question": "How was that corpus annotated?",
+      "answer": "On a scale from 0 (different topic) to 5 (completely equivalent)",
+      "evidence": "The data was annotated on a scale from 0",
+      "follows": "sb03"
+    },
+    {
+      "id": "ct01",
+      "file": "chain_of_thought.pdf",
+      "type": "fact",
+      "position": "start",
+      "page": 1,
+      "question": "Which research group wrote the chain-of-thought prompting paper?",
+      "answer": "Google Research, Brain Team",
+      "evidence": "Google Research, Brain Team"
+    },
+    {
+      "id": "ct02",
+      "file": "chain_of_thought.pdf",
+      "type": "fact",
+      "position": "start",
+      "page": 3,
+      "question": "Which math word problem benchmarks are used in the arithmetic experiments?",
+      "answer": "GSM8K, SVAMP, ASDiv, AQuA and MAWPS",
+      "evidence": "We consider the following five math word problem benchmarks"
+    },
+    {
+      "id": "ct03",
+      "file": "chain_of_thought.pdf",
+      "type": "fact",
+      "position": "end",
+      "page": 30,
+      "question": "What was added in version 2 of the paper?",
+      "answer": "PaLM results (version 1 only had LaMDA)",
+      "evidence": "Added PaLM results (V1 only had LaMDA)"
+    },
+    {
+      "id": "ct04",
+      "file": "chain_of_thought.pdf",
+      "type": "fact",
+      "position": "end",
+      "page": 30,
+      "question": "What hardware was used for inference with PaLM 540B?",
+      "answer": "TPU v4 (4x4x12 configuration, 192 chips / 384 cores)",
+      "evidence": "for inference on PaLM 540B we use TPU v4"
+    },
+    {
+      "id": "ct05",
+      "file": "chain_of_thought.pdf",
+      "type": "number",
+      "position": "start",
+      "page": 7,
+      "question": "What accuracy did PaLM 540B with chain of thought reach on StrategyQA, against the prior best?",
+      "answer": "75.6% against 69.4%",
+      "evidence": "(75.6% vs 69.4%)"
+    },
+    {
+      "id": "ct06",
+      "file": "chain_of_thought.pdf",
+      "type": "number",
+      "position": "middle",
+      "page": 16,
+      "question": "How many PaLM 62B errors were read in the error analysis, and how many were semantic understanding errors?",
+      "answer": "45 errors; 20 semantic understanding",
+      "evidence": "manually reading 45 errors made by PaLM 62B"
+    },
+    {
+      "id": "ct07",
+      "file": "chain_of_thought.pdf",
+      "type": "number",
+      "position": "middle",
+      "page": 26,
+      "question": "Of the 50 correct answers examined, in how many was the generated chain of thought imperfect?",
+      "answer": "7 (the other 43 were like a human's)",
+      "evidence": "there were 7 salient cases where the chain of thought the model generated was imperfect"
+    },
+    {
+      "id": "ct08",
+      "file": "chain_of_thought.pdf",
+      "type": "paraphrase",
+      "position": "middle",
+      "page": 16,
+      "question": "Does writing out the reasoning steps also help small models?",
+      "answer": "No: it hurts performance for most models smaller than 10B parameters",
+      "evidence": "chain of thought actually hurts performance for most models smaller than 10B parameters"
+    },
+    {
+      "id": "ct09",
+      "file": "chain_of_thought.pdf",
+      "type": "paraphrase",
+      "position": "start",
+      "page": 6,
+      "question": "Is the gain only because the model gets extra tokens to spend on the problem?",
+      "answer": "No: outputting only dots (variable compute) performs about the same as the baseline",
+      "evidence": "computation by itself is not the reason for the success"
+    },
+    {
+      "id": "ct10",
+      "file": "chain_of_thought.pdf",
+      "type": "paraphrase",
+      "position": "start",
+      "page": 5,
+      "question": "When the model got a math problem wrong, what was its written reasoning usually like?",
+      "answer": "46% were almost correct with minor mistakes; 54% had major errors in semantic understanding or coherence",
+      "evidence": "the other 54% of the chains of thought had major errors"
+    },
+    {
+      "id": "ct11",
+      "file": "chain_of_thought.pdf",
+      "type": "trap",
+      "position": "start",
+      "page": 7,
+      "question": "How did PaLM 540B do on sports understanding compared with a sports enthusiast?",
+      "answer": "95.4% against 84%",
+      "evidence": "(95.4% vs 84%)"
+    },
+    {
+      "id": "ct12",
+      "file": "chain_of_thought.pdf",
+      "type": "trap",
+      "position": "middle",
+      "page": 16,
+      "question": "Of the one-step-missing errors made by PaLM 62B, how many does PaLM 540B fix?",
+      "answer": "12 of 18",
+      "evidence": "540B fixes 12 of them"
+    },
+    {
+      "id": "ct13",
+      "file": "chain_of_thought.pdf",
+      "type": "two_sections",
+      "position": "start",
+      "page": [
+        3,
+        7
+      ],
+      "question": "How many exemplars were written for the arithmetic benchmarks, and how were exemplars chosen for the two BIG-bench tasks?",
+      "answer": "Eight hand-written exemplars; for BIG-bench, the first ten evaluation examples",
+      "evidence_all": [
+        "we manually composed a set of eight few-shot exemplars",
+        "we selected the first ten examples as exemplars"
+      ]
+    },
+    {
+      "id": "ct14",
+      "file": "chain_of_thought.pdf",
+      "type": "two_sections",
+      "position": "middle",
+      "page": [
+        9,
+        16
+      ],
+      "question": "What limitations does the paper list, and what does its FAQ say about why model scale matters?",
+      "answer": "It does not show the network truly reasons, annotation is costly for finetuning, reasoning paths can be wrong, and large models are costly; chain of thought is emergent and cannot be predicted from small models",
+      "evidence_all": [
+        "As for limitations, we first qualify",
+        "chain-of-thought reasoning is emergent in the sense that its success cannot be predicted"
+      ]
+    },
+    {
+      "id": "ct15",
+      "file": "chain_of_thought.pdf",
+      "type": "summary",
+      "position": "whole",
+      "page": null,
+      "question": "Summarize the chain-of-thought prompting paper.",
+      "answer": "Few-shot exemplars with intermediate reasoning steps make large models (about 100B+) much better at arithmetic, commonsense and symbolic reasoning; PaLM 540B reaches state of the art on GSM8K",
+      "route": "document"
+    },
+    {
+      "id": "ct16",
+      "file": "chain_of_thought.pdf",
+      "type": "summary",
+      "position": "start",
+      "page": [
+        8,
+        8
+      ],
+      "question": "Summarize the symbolic reasoning section of the chain-of-thought paper.",
+      "answer": "Two toy tasks (last letter concatenation, coin flip); chain of thought gives almost 100% in domain with PaLM 540B and helps length generalization out of domain",
+      "route": "document",
+      "evidence": "Coin flip. This task asks the model"
+    },
+    {
+      "id": "ct17",
+      "file": "chain_of_thought.pdf",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "How much did it cost to train PaLM 540B?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "ct18",
+      "file": "chain_of_thought.pdf",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "How well does chain-of-thought prompting work with GPT-4?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "ct19",
+      "file": "chain_of_thought.pdf",
+      "type": "follow_up",
+      "position": "start",
+      "page": 5,
+      "question": "Which of them has the lowest baseline performance?",
+      "answer": "GSM8K",
+      "evidence": "for GSM8K (the dataset with the lowest baseline performance)",
+      "follows": "ct02"
+    },
+    {
+      "id": "ct20",
+      "file": "chain_of_thought.pdf",
+      "type": "follow_up",
+      "position": "start",
+      "page": 7,
+      "question": "And on CSQA?",
+      "answer": "The gain was minimal on CSQA",
+      "evidence": "though note that gain was minimal on CSQA",
+      "follows": "ct11"
+    },
+    {
+      "id": "nr01",
+      "file": "nist_ai_rmf.pdf",
+      "type": "fact",
+      "position": "start",
+      "page": 2,
+      "question": "When was the NIST AI Risk Management Framework 1.0 published?",
+      "answer": "January 2023",
+      "evidence": "January 2023"
+    },
+    {
+      "id": "nr02",
+      "file": "nist_ai_rmf.pdf",
+      "type": "fact",
+      "position": "start",
+      "page": 7,
+      "question": "Which law directed NIST to create the AI RMF?",
+      "answer": "The National Artificial Intelligence Initiative Act of 2020 (P.L. 116-283)",
+      "evidence": "National Artificial Intelligence Initiative Act of 2020"
+    },
+    {
+      "id": "nr03",
+      "file": "nist_ai_rmf.pdf",
+      "type": "fact",
+      "position": "middle",
+      "page": 25,
+      "question": "What are the four functions of the AI RMF Core?",
+      "answer": "GOVERN, MAP, MEASURE and MANAGE",
+      "evidence": "the Core is composed of four functions"
+    },
+    {
+      "id": "nr04",
+      "file": "nist_ai_rmf.pdf",
+      "type": "fact",
+      "position": "end",
+      "page": 40,
+      "question": "In which phase of the AI lifecycle are AI Deployment tasks performed?",
+      "answer": "The Task and Output phase",
+      "evidence": "AI Deployment tasks are performed during the Task and Output phase"
+    },
+    {
+      "id": "nr05",
+      "file": "nist_ai_rmf.pdf",
+      "type": "number",
+      "position": "middle",
+      "page": 23,
+      "question": "How many major categories of AI bias has NIST identified, and what are they?",
+      "answer": "Three: systemic, computational and statistical, and human-cognitive",
+      "evidence": "NIST has identified three major categories of AI bias"
+    },
+    {
+      "id": "nr06",
+      "file": "nist_ai_rmf.pdf",
+      "type": "number",
+      "position": "end",
+      "page": 38,
+      "question": "Which MANAGE subcategory covers post-deployment monitoring plans?",
+      "answer": "MANAGE 4.1",
+      "evidence": "4.1: Post-deployment AI system monitoring plans are implemented"
+    },
+    {
+      "id": "nr07",
+      "file": "nist_ai_rmf.pdf",
+      "type": "number",
+      "position": "end",
+      "page": 43,
+      "question": "How many decision points can large AI systems contain, according to the appendix on traditional software risks?",
+      "answer": "Billions or even trillions",
+      "evidence": "many systems contain billions or even trillions of decision points"
+    },
+    {
+      "id": "nr08",
+      "file": "nist_ai_rmf.pdf",
+      "type": "paraphrase",
+      "position": "start",
+      "page": 12,
+      "question": "Does the framework tell an organization how much danger it should be willing to accept?",
+      "answer": "No: it can help prioritize risk but does not prescribe risk tolerance",
+      "evidence": "it does not prescribe risk tolerance"
+    },
+    {
+      "id": "nr09",
+      "file": "nist_ai_rmf.pdf",
+      "type": "paraphrase",
+      "position": "start",
+      "page": 12,
+      "question": "Why is trying to remove every possible danger from an AI system a bad idea?",
+      "answer": "It can be counterproductive: not all incidents and failures can be eliminated, and it wastes scarce resources",
+      "evidence": "Attempting to eliminate negative risk entirely can be counterproductive"
+    },
+    {
+      "id": "nr10",
+      "file": "nist_ai_rmf.pdf",
+      "type": "paraphrase",
+      "position": "middle",
+      "page": 22,
+      "question": "What separates the 'what happened', 'how' and 'why' questions about an AI decision?",
+      "answer": "Transparency answers what happened, explainability how, interpretability why; they are distinct but support each other",
+      "evidence": "are distinct characteristics that support each other"
+    },
+    {
+      "id": "nr11",
+      "file": "nist_ai_rmf.pdf",
+      "type": "trap",
+      "position": "middle",
+      "page": 17,
+      "question": "Which trustworthiness characteristic is shown as the base for the others?",
+      "answer": "Valid & Reliable (Accountable & Transparent is the vertical box)",
+      "evidence": "Valid & Reliable is a necessary condition of trustworthiness"
+    },
+    {
+      "id": "nr12",
+      "file": "nist_ai_rmf.pdf",
+      "type": "trap",
+      "position": "end",
+      "page": 38,
+      "question": "What does a Target Profile describe?",
+      "answer": "The outcomes needed to achieve the desired AI risk management goals (a Current Profile shows how AI is managed now)",
+      "evidence": "A Target Profile indicates the outcomes needed"
+    },
+    {
+      "id": "nr13",
+      "file": "nist_ai_rmf.pdf",
+      "type": "two_sections",
+      "position": "middle",
+      "page": [
+        26,
+        29
+      ],
+      "question": "After GOVERN, which function do most users start with, and what does that function do?",
+      "answer": "MAP; it establishes the context to frame risks related to an AI system",
+      "evidence_all": [
+        "most users of the AI RMF would start with the MAP function",
+        "The MAP function establishes the context to frame risks"
+      ]
+    },
+    {
+      "id": "nr14",
+      "file": "nist_ai_rmf.pdf",
+      "type": "two_sections",
+      "position": "start",
+      "page": [
+        14,
+        40
+      ],
+      "question": "Who is the primary audience of the AI RMF, and in which lifecycle phases are AI Design tasks performed?",
+      "answer": "AI actors who design, develop, deploy, evaluate and use AI systems; AI Design tasks happen in the Application Context and Data and Input phases",
+      "evidence_all": [
+        "are the primary AI RMF audience",
+        "AI Design tasks are performed during the Application Context and Data and Input phases"
+      ]
+    },
+    {
+      "id": "nr15",
+      "file": "nist_ai_rmf.pdf",
+      "type": "summary",
+      "position": "whole",
+      "page": null,
+      "question": "Summarize the NIST AI Risk Management Framework.",
+      "answer": "A voluntary framework to manage AI risks: framing risk, the audience, seven trustworthiness characteristics, and a Core of four functions (Govern, Map, Measure, Manage), plus profiles",
+      "route": "document"
+    },
+    {
+      "id": "nr16",
+      "file": "nist_ai_rmf.pdf",
+      "type": "summary",
+      "position": "middle",
+      "page": [
+        17,
+        23
+      ],
+      "question": "Summarize the section on AI risks and trustworthiness.",
+      "answer": "Seven characteristics: valid and reliable, safe, secure and resilient, accountable and transparent, explainable and interpretable, privacy-enhanced, fair with harmful bias managed; they involve tradeoffs",
+      "route": "document",
+      "evidence": "Characteristics of trustworthy AI systems include"
+    },
+    {
+      "id": "nr17",
+      "file": "nist_ai_rmf.pdf",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "What does the EU AI Act require for high-risk AI systems?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "nr18",
+      "file": "nist_ai_rmf.pdf",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "Who was the President of the United States when the AI RMF was published?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "nr19",
+      "file": "nist_ai_rmf.pdf",
+      "type": "follow_up",
+      "position": "middle",
+      "page": 25,
+      "question": "Which of them is meant to run through all the others?",
+      "answer": "GOVERN: governance is a cross-cutting function",
+      "evidence": "Governance is designed to be a cross-cutting function",
+      "follows": "nr03"
+    },
+    {
+      "id": "nr20",
+      "file": "nist_ai_rmf.pdf",
+      "type": "follow_up",
+      "position": "middle",
+      "page": 23,
+      "question": "Which of those can be present in datasets and algorithmic processes?",
+      "answer": "Computational and statistical biases",
+      "evidence": "Computational and statistical biases can be present in AI datasets",
+      "follows": "nr05"
+    }
+  ]
+}
