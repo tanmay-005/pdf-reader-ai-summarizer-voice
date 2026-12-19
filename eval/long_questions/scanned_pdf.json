@@ -1,0 +1,448 @@
+{
+  "_about": "Long-document test set, scanned PDF questions (2026-12-20): two NASA technical notes from 1965-66 with an OCR text layer added by NASA. Grid per document as in pdf.json: 4 fact, 3 number, 3 paraphrase, 2 trap, 2 two_sections, 2 summary, 2 out_of_scope, 2 follow_up. Evidence phrases are copied from the EXTRACTED text. OCR errors are kept on purpose (e.g. 'Donald L. bving', '11percent'): a question about them tests whether search still finds the right chunk.",
+  "format": "scanned_pdf",
+  "questions": [
+    {
+      "id": "d201",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "fact",
+      "position": "start",
+      "page": 2,
+      "question": "Who wrote NASA TN D-2755?",
+      "answer": "C. Dale Andrews and David R. Carlson",
+      "evidence": "By C. Dale Andrews and David R. Carlson"
+    },
+    {
+      "id": "d202",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "fact",
+      "position": "start",
+      "page": 6,
+      "question": "In which wind tunnel were most of the Saturn V shadowgraphs taken?",
+      "answer": "MSFC's 14-inch trisonic tunnel",
+      "evidence": "mostly by MSFC's 14-inch trisonic tunnel"
+    },
+    {
+      "id": "d203",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "fact",
+      "position": "middle",
+      "page": 9,
+      "question": "What camera took the spark shadowgraphs?",
+      "answer": "A Fairchild A-7 aerial camera magazine with 75-foot film reels",
+      "evidence": "Fairchild A-7 aerial camera magazine"
+    },
+    {
+      "id": "d204",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "fact",
+      "position": "end",
+      "page": 15,
+      "question": "Does the Chapman concept of smooth recirculating flow apply to these separated regions?",
+      "answer": "No: the mixing layers are unsteady, so it obviously does not apply",
+      "evidence": "the Chapman concept of smooth recirculating flow in separated regions obviously does not apply"
+    },
+    {
+      "id": "d205",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "number",
+      "position": "middle",
+      "page": 8,
+      "question": "At what scale were the Saturn V models built?",
+      "answer": "0.0033 scale",
+      "evidence": "0.0033-scale preliminary Saturn V"
+    },
+    {
+      "id": "d206",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "number",
+      "position": "middle",
+      "page": 8,
+      "question": "What Mach number range do the tunnel's two test sections give?",
+      "answer": "0.4 to 5.0",
+      "evidence": "provide a Mach number range between 0.4 and 5.0"
+    },
+    {
+      "id": "d207",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "number",
+      "position": "middle",
+      "page": 11,
+      "question": "By what factor were the test Reynolds numbers below full scale?",
+      "answer": "A factor of 100",
+      "evidence": "test Reynolds numbers were off by a factor of 100"
+    },
+    {
+      "id": "d208",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "paraphrase",
+      "position": "start",
+      "page": 7,
+      "question": "Why did theory stop predicting rocket aerodynamics well once Saturn-type shapes appeared?",
+      "answer": "Large areas of separated flow, and no suitable theory to predict such separation",
+      "evidence": "The main reasons for the poor theoretical correlations are the large areas of separated flow"
+    },
+    {
+      "id": "d209",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "paraphrase",
+      "position": "middle",
+      "page": 9,
+      "question": "How soon after a picture is taken can the film be looked at?",
+      "answer": "About ten minutes",
+      "evidence": "negatives can be viewed approximately ten minutes after exposure"
+    },
+    {
+      "id": "d210",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "paraphrase",
+      "position": "middle",
+      "page": 9,
+      "question": "What does each of the three optical methods reveal about the air?",
+      "answer": "Interferometers: density levels; schlieren: the density gradient; shadowgraphs: the gradient of the density gradient",
+      "evidence": "shadowgraphs show the gradient of density gradient"
+    },
+    {
+      "id": "d211",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "trap",
+      "position": "start",
+      "page": 6,
+      "question": "At about what Mach number is local supersonic flow first felt on the body?",
+      "answer": "Near Mach 0.8",
+      "evidence": "Local supersonic flows are initially felt on the body at Mach numbers near 0.8",
+      "also": [
+        "Local supersonic flow and associated compression waves first occur near M = 0.8"
+      ]
+    },
+    {
+      "id": "d212",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "trap",
+      "position": "middle",
+      "page": 11,
+      "question": "How large a pressure rise does a turbulent boundary layer need before it separates?",
+      "answer": "At least an 80 percent rise over the width of diffusion",
+      "evidence": "at least an 80 percent rise in pressure"
+    },
+    {
+      "id": "d213",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "two_sections",
+      "position": "end",
+      "page": [
+        8,
+        13
+      ],
+      "question": "Which model is closer to current Saturn designs, and how does the launch escape system change its flow at Mach 0.9?",
+      "answer": "Model B; with the escape system on, the only separated region lies between the escape rocket and the command module",
+      "evidence_all": [
+        "Model B, the more current shape",
+        "The only separated region lies between the LES rocket and the command module"
+      ]
+    },
+    {
+      "id": "d214",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "two_sections",
+      "position": "start",
+      "page": [
+        7,
+        8
+      ],
+      "question": "Who drew the engineering interpretations, and why were Reynolds number effects left out?",
+      "answer": "Mr. G. Pertree; the MSFC facility has only a limited Reynolds number range",
+      "evidence_all": [
+        "Mr. G. Pertree, who performed the art work",
+        "The effect of Reynolds number variation has not been included because of the limited range"
+      ]
+    },
+    {
+      "id": "d215",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "summary",
+      "position": "whole",
+      "page": null,
+      "question": "Summarize NASA TN D-2755.",
+      "answer": "Engineering drawings made from transonic shadowgraphs of two Saturn V upper-stage models: large separated regions, theory fails, supersonic flow from about Mach 0.8, strong shock-boundary layer interactions and fluctuating pressures",
+      "route": "document"
+    },
+    {
+      "id": "d216",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "summary",
+      "position": "end",
+      "page": [
+        15,
+        15
+      ],
+      "question": "Summarize the conclusions of the Saturn V shadowgraph study.",
+      "answer": "Interpretations are cheap, clear aids; Reynolds number effects are small; attached-flow theory fails; separation is sensitive to angle of attack; supersonic flow from M 0.8; unsteady mixing layers mean fluctuating pressures",
+      "route": "document",
+      "evidence": "are valuable aids to the analysis of the aerodynamic characteristics"
+    },
+    {
+      "id": "d217",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "When did the first Saturn V rocket fly?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "d218",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "How much did the MSFC 14-inch trisonic tunnel cost to build?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "d219",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "follow_up",
+      "position": "middle",
+      "page": 8,
+      "question": "And how is the range from Mach 2.7 up reached?",
+      "answer": "With a fixed-contour, variable Mach number supersonic nozzle",
+      "evidence": "fixed-contour variable Mach number supersonic nozzle",
+      "follows": "d206"
+    },
+    {
+      "id": "d220",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "type": "follow_up",
+      "position": "start",
+      "page": 2,
+      "question": "Where did they work?",
+      "answer": "George C. Marshall Space Flight Center, Huntsville, Alabama",
+      "evidence": "George C. Marshall Space Flight Center",
+      "follows": "d201"
+    },
+    {
+      "id": "d301",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "fact",
+      "position": "start",
+      "page": 1,
+      "question": "When was NASA TN D-3580 published?",
+      "answer": "September 1966",
+      "evidence": "WASHINGTON, D. C. SEPTEMBER 1966"
+    },
+    {
+      "id": "d302",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "fact",
+      "position": "start",
+      "page": 3,
+      "question": "At which conference was this work first presented?",
+      "answer": "The classified Conference on Aircraft Aerodynamics at Langley (May 23-25, 1966), published in NASA SP-124",
+      "evidence": "Conference on Aircraft Aerodynamics"
+    },
+    {
+      "id": "d303",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "fact",
+      "position": "middle",
+      "page": 5,
+      "question": "In which tunnel was the transition strip moved rearward?",
+      "answer": "The Langley 8-foot transonic pressure tunnel",
+      "evidence": "Langley 8-foot transonic pres-sure tunnel"
+    },
+    {
+      "id": "d304",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "fact",
+      "position": "end",
+      "page": 7,
+      "question": "What interim recommendation does the note make?",
+      "answer": "Run wind-tunnel studies with transition at various locations, to see how sensitive the separation is",
+      "evidence": "wind-tunnel studies be made with transition occurring at various locations"
+    },
+    {
+      "id": "d305",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "number",
+      "position": "start",
+      "page": 4,
+      "question": "At what Mach number were the subcritical wing pressures in figure 1 compared?",
+      "answer": "Mach 0.73 (fuselage angle of attack -0.6 degrees)",
+      "evidence": "at a Mach number of 0.73"
+    },
+    {
+      "id": "d306",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "number",
+      "position": "middle",
+      "page": 5,
+      "question": "How far rearward of the wind-tunnel shock was the shock in flight?",
+      "answer": "About 20 percent chord",
+      "evidence": "rearward of that in the wind tunnel by about 20 percent chord"
+    },
+    {
+      "id": "d307",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "number",
+      "position": "middle",
+      "page": 6,
+      "question": "How much did the lift-drag ratio go up with natural transition?",
+      "answer": "About 20 percent",
+      "evidence": "increase in lift-drag ratio of about 20 percent"
+    },
+    {
+      "id": "d308",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "paraphrase",
+      "position": "start",
+      "page": 3,
+      "question": "Why should engineers be careful when they use model test data to predict loads on the real aeroplane?",
+      "answer": "When supercritical separated flow is present, wind-tunnel results can differ from flight",
+      "evidence": "to caution experimenters concerning the use of wind-tunnel results"
+    },
+    {
+      "id": "d309",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "paraphrase",
+      "position": "middle",
+      "page": 5,
+      "question": "Was the bending of the wing the cause of the differences?",
+      "answer": "No: tests with several twist distributions showed wing flexibility did not greatly contribute",
+      "evidence": "differences in wing flexibility did not greatly contribute"
+    },
+    {
+      "id": "d310",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "paraphrase",
+      "position": "middle",
+      "page": 6,
+      "question": "With the strip at half the chord, where did the air really become turbulent, and why?",
+      "answer": "Near 40 percent chord, because roughness particles made wedges of turbulent flow",
+      "evidence": "was actually near 40 percent chord"
+    },
+    {
+      "id": "d311",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "trap",
+      "position": "middle",
+      "page": 6,
+      "question": "How far rearward did the center of pressure move with natural transition?",
+      "answer": "11 percent (not the 20 percent of the lift-drag ratio)",
+      "evidence": "rearward shift in the cen-ter of pressure of 11percent"
+    },
+    {
+      "id": "d312",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "trap",
+      "position": "start",
+      "page": 4,
+      "question": "What were the lift coefficients for the Mach 0.85 wind-tunnel and flight conditions?",
+      "answer": "0.24 in the wind tunnel and 0.34 in flight (the OCR text reads '0..34')",
+      "evidence": "associated with these wind-tunnel and flight conditions are 0.24"
+    },
+    {
+      "id": "d313",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "two_sections",
+      "position": "end",
+      "page": [
+        5,
+        7
+      ],
+      "question": "What does the note conclude is the cause, and how is relative thickness defined?",
+      "answer": "A Reynolds number effect on shock-induced boundary-layer separation; relative thickness is absolute thickness divided by chord length",
+      "evidence_all": [
+        "the problem is one of a Reynolds number effect",
+        "Relative thickness is defined as the ratio of the absolute thickness"
+      ]
+    },
+    {
+      "id": "d314",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "two_sections",
+      "position": "middle",
+      "page": [
+        6,
+        8
+      ],
+      "question": "How was the flow pattern on the wing made visible, and who wrote the reference on that method?",
+      "answer": "The fluorescent-oil film method; Loving and Katzoff (NASA Memo 3-17-59L, 1959)",
+      "evidence_all": [
+        "fluorescent-oil film method (ref. 2)",
+        "Loving, Donald L.; and Katzoff, S."
+      ]
+    },
+    {
+      "id": "d315",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "summary",
+      "position": "whole",
+      "page": null,
+      "question": "Summarize NASA TN D-3580.",
+      "answer": "Wind-tunnel and flight results differ with supercritical separated flow; moving the transition strip rearward to match the flight boundary-layer thickness at the trailing edge brought the shock to the flight position, so it is a Reynolds number (scale) effect",
+      "route": "document"
+    },
+    {
+      "id": "d316",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "summary",
+      "position": "end",
+      "page": [
+        7,
+        7
+      ],
+      "question": "Summarize the concluding remarks of the wind-tunnel and flight correlation note.",
+      "answer": "The problem appears to be a Reynolds number effect on shock-induced separation; no exact simulation method yet; place transition to match flight boundary-layer thickness; test transition at various locations",
+      "route": "document",
+      "evidence": "CONCLUDING REMARKS"
+    },
+    {
+      "id": "d317",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "What was the name of the cargo-transport airplane used in the flight tests?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "d318",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "out_of_scope",
+      "position": "none",
+      "page": null,
+      "question": "What results does the note give at Mach 2?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "d319",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "follow_up",
+      "position": "start",
+      "page": 3,
+      "question": "And who wrote the note?",
+      "answer": "Donald L. Loving (the OCR text reads 'Donald L. bving')",
+      "evidence": "By Donald L. bving Langley Research Center",
+      "also": [
+        "Loving, Donald L.;"
+      ],
+      "follows": "d303"
+    },
+    {
+      "id": "d320",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "type": "follow_up",
+      "position": "middle",
+      "page": 5,
+      "question": "What does that shift do to the pitching moments?",
+      "answer": "They become more negative than the wind-tunnel predictions",
+      "evidence": "pitching moments relative to values predicted",
+      "follows": "d306"
+    }
+  ]
+}
