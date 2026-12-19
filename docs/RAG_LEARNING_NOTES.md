@@ -2744,7 +2744,10 @@ The user's decision (2026-12-20): **write all the questions first, test later.**
 | Scanned PDF | `eval/long_questions/scanned_pdf.json` | 40 | old typewriter text with OCR errors: the author "Donald L. Loving" is "Donald L. bving", "11 percent" is "11percent", "0.34" is "0..34" (d311, d312, d319) |
 | DOCX | `eval/long_questions/docx.json` | 40 | Word tables: rows without their caption (total noise 5.34 vs CDS noise 13.86, wf11/wf12); a paper that gives two different values for the same 1994 limits (ac12) |
 | PPTX | `eval/long_questions/pptx.json` | 40 | repeated slide titles for every subsystem; a mass table with three spacecraft side by side in one row (sw11); speaker notes; `slide` instead of `page` |
+| HTML | `eval/long_questions/html.json` | 40 | citation marks split into the text ("[ 9 ]"); spaces before commas from the link markup ("maize , sorghum"); equations missing; no page numbers |
 <!-- end of questions by format -->
+
+- **HTML findings:** (1) about 45% of each Wikipedia page is references, navigation boxes and category lists after the article (LLM: 61,598 of 116,250 characters are the article; Photosynthesis: 51,855 of 92,430), and the loader indexes all of it; (2) citation marks stay in the text as "[ 9 ]" and links leave a space before commas; (3) the math equations are images or MathML, so sentences like "the equation for this process is:" end with nothing; (4) the page has no headings in the metadata, so all 132 Photosynthesis chunks have no section label.
 
 - **PPTX findings:** (1) many slides are only a title plus a picture ("EVA Operations", "Key Assumptions"), so they give empty or near-empty chunks; (2) a footer ("FOD EVA" and the slide number) is on every xEVA slide; (3) the Swift deck repeats the same titles for each subsystem, so a title alone does not say which subsystem a chunk is about; (4) speaker notes are read ("Notes: …") and often hold the full sentences that the slide only lists.
 
@@ -3145,7 +3148,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -15349,6 +15352,395 @@ telescopes.docx
       "evidence": "Enhancing WIND, ACE, and DSCOVR",
       "follows": "sw03",
       "slide": 4
+    }
+  ]
+}
+```
+
+### `eval/long_questions/html.json`
+
+```json
+{
+  "_about": "Long-document test set, HTML questions (2026-12-20): two Wikipedia articles pinned by revision; no page numbers. Grid per document as in pdf.json: 4 fact, 3 number, 3 paraphrase, 2 trap, 2 two_sections, 2 summary, 2 out_of_scope, 2 follow_up. Evidence phrases are copied from the EXTRACTED text. About 45% of each page's text is references, navigation boxes and category lists after the article body; no question targets them, so they only test that the noise does not crowd out real chunks.",
+  "format": "html",
+  "questions": [
+    {
+      "id": "lm01",
+      "file": "large_language_model.html",
+      "type": "fact",
+      "position": "start",
+      "question": "Who introduced the transformer architecture, and in which paper?",
+      "answer": "Google researchers, in 'Attention Is All You Need' at NeurIPS 2017",
+      "evidence": "Google researchers introduced the transformer architecture"
+    },
+    {
+      "id": "lm02",
+      "file": "large_language_model.html",
+      "type": "fact",
+      "position": "start",
+      "question": "What kind of model is BERT?",
+      "answer": "An encoder-only model",
+      "evidence": "BERT is an encoder-only model"
+    },
+    {
+      "id": "lm03",
+      "file": "large_language_model.html",
+      "type": "fact",
+      "position": "middle",
+      "question": "When did OpenAI introduce its o1 reasoning model?",
+      "answer": "September 2024 (followed by o3 in April 2025)",
+      "evidence": "OpenAI introduced this concept with their o1 model in September 2024"
+    },
+    {
+      "id": "lm04",
+      "file": "large_language_model.html",
+      "type": "fact",
+      "position": "end",
+      "question": "Which company fired Blake Lemoine, and why?",
+      "answer": "Google, after he claimed that its LaMDA model was conscious",
+      "evidence": "Google fired Blake Lemoine"
+    },
+    {
+      "id": "lm05",
+      "file": "large_language_model.html",
+      "type": "number",
+      "position": "start",
+      "question": "How much did it cost to train GPT-2 in 2019?",
+      "answer": "$50,000 (PaLM in 2022 cost $8 million)",
+      "evidence": "in 2019 cost $50,000"
+    },
+    {
+      "id": "lm06",
+      "file": "large_language_model.html",
+      "type": "number",
+      "position": "middle",
+      "question": "How many questions are in the TruthfulQA dataset?",
+      "answer": "817",
+      "evidence": "consisting of 817 questions"
+    },
+    {
+      "id": "lm07",
+      "file": "large_language_model.html",
+      "type": "number",
+      "position": "end",
+      "question": "How much energy does image generation use per prompt on average?",
+      "answer": "2.91 Wh per prompt (the least efficient model used 11.49 Wh per image)",
+      "evidence": "averaging 2.91 Wh per prompt"
+    },
+    {
+      "id": "lm08",
+      "file": "large_language_model.html",
+      "type": "paraphrase",
+      "position": "start",
+      "question": "How does a model turn written words into numbers it can work with?",
+      "answer": "Tokenization: a vocabulary is chosen, each entry gets an integer index, and an embedding is linked to each index",
+      "evidence": "the text must be converted to numbers"
+    },
+    {
+      "id": "lm09",
+      "file": "large_language_model.html",
+      "type": "paraphrase",
+      "position": "middle",
+      "question": "Why can a model make things up that sound true?",
+      "answer": "Hallucinations come partly from memorizing training data and extrapolating beyond factual boundaries",
+      "evidence": "Hallucinations represent a fundamental challenge"
+    },
+    {
+      "id": "lm10",
+      "file": "large_language_model.html",
+      "type": "paraphrase",
+      "position": "end",
+      "question": "Do AI web crawlers cause trouble for websites?",
+      "answer": "Yes: scraping for training data makes so much traffic that it causes denial-of-service problems, called 'a DDoS on the entire internet'",
+      "evidence": "Web scraping is used to gather training data for LLMs"
+    },
+    {
+      "id": "lm11",
+      "file": "large_language_model.html",
+      "type": "trap",
+      "position": "start",
+      "question": "How much memory do one billion parameters need?",
+      "answer": "2 gigabytes at float16 (2 bytes per parameter); the article does not give a float32 figure",
+      "evidence": "one billion parameters require 2 gigabytes"
+    },
+    {
+      "id": "lm12",
+      "file": "large_language_model.html",
+      "type": "trap",
+      "position": "middle",
+      "question": "On the Mathematics Olympiad qualifying problems, what accuracy did GPT-4o reach?",
+      "answer": "13% (o1 reached 83%)",
+      "evidence": "GPT-4o achieved 13% accuracy while o1 reached 83%"
+    },
+    {
+      "id": "lm13",
+      "file": "large_language_model.html",
+      "type": "two_sections",
+      "position": "middle",
+      "question": "How many parameters does DeepSeek R1 have, and how many does Kimi K3 have?",
+      "answer": "671 billion; 2.8 trillion",
+      "evidence_all": [
+        "a 671-billion-parameter open-weight",
+        "Kimi K3 is a 2.8 trillion parameter open weight model"
+      ]
+    },
+    {
+      "id": "lm14",
+      "file": "large_language_model.html",
+      "type": "two_sections",
+      "position": "middle",
+      "question": "What is prompt chaining, and what is chain-of-thought prompting?",
+      "answer": "Prompt chaining: a user breaks a problem into steps by hand; chain-of-thought: the model breaks the question down itself",
+      "evidence_all": [
+        "a user manually breaks a complex problem down into several steps",
+        "which makes the LLM break the question down autonomously"
+      ]
+    },
+    {
+      "id": "lm15",
+      "file": "large_language_model.html",
+      "type": "summary",
+      "position": "whole",
+      "question": "Summarize the article about large language models.",
+      "answer": "LLMs are transformer-based models trained on huge text; the article covers history, tokenization and data, training and fine-tuning, architecture, reasoning, multimodality, openness, evaluation, limits and biases, and societal concerns",
+      "route": "document"
+    },
+    {
+      "id": "lm16",
+      "file": "large_language_model.html",
+      "type": "summary",
+      "position": "middle",
+      "question": "Summarize the section on bias in large language models.",
+      "answer": "LLMs inherit biases from training data: gender, language, stereotyping, selection, political and conformity biases, plus speciesist bias",
+      "route": "document",
+      "evidence": "Algorithmic bias"
+    },
+    {
+      "id": "lm17",
+      "file": "large_language_model.html",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "How much does a ChatGPT Plus subscription cost per month?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "lm18",
+      "file": "large_language_model.html",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "Who is the current CEO of OpenAI?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "lm19",
+      "file": "large_language_model.html",
+      "type": "follow_up",
+      "position": "start",
+      "question": "And how much did PaLM cost?",
+      "answer": "$8 million in 2022",
+      "evidence": "PaLM (i.e. a 540-billion-parameter model) in 2022 cost $8 million",
+      "follows": "lm05"
+    },
+    {
+      "id": "lm20",
+      "file": "large_language_model.html",
+      "type": "follow_up",
+      "position": "middle",
+      "question": "Which company released it?",
+      "answer": "DeepSeek, a Chinese company, in January 2025",
+      "evidence": "the Chinese company DeepSeek released DeepSeek-R1",
+      "follows": "lm13"
+    },
+    {
+      "id": "ph01",
+      "file": "photosynthesis.html",
+      "type": "fact",
+      "position": "start",
+      "question": "Who discovered photosynthesis, and when?",
+      "answer": "Jan Ingenhousz, in 1779",
+      "evidence": "Photosynthesis was discovered in 1779 by Jan Ingenhousz"
+    },
+    {
+      "id": "ph02",
+      "file": "photosynthesis.html",
+      "type": "fact",
+      "position": "middle",
+      "question": "Which enzyme captures CO2 in the Calvin cycle?",
+      "answer": "RuBisCO",
+      "evidence": "the enzyme RuBisCO captures CO 2 from the atmosphere"
+    },
+    {
+      "id": "ph03",
+      "file": "photosynthesis.html",
+      "type": "fact",
+      "position": "middle",
+      "question": "Which important crop plants are C4 plants?",
+      "answer": "Maize, sorghum, sugarcane and millet",
+      "evidence": "including maize , sorghum , sugarcane , and millet"
+    },
+    {
+      "id": "ph04",
+      "file": "photosynthesis.html",
+      "type": "fact",
+      "position": "end",
+      "question": "Who worked out the path of carbon assimilation in plants?",
+      "answer": "Melvin Calvin and Andrew Benson, with James Bassham",
+      "evidence": "Melvin Calvin and Andrew Benson , along with James Bassham"
+    },
+    {
+      "id": "ph05",
+      "file": "photosynthesis.html",
+      "type": "number",
+      "position": "start",
+      "question": "What is the average rate of energy captured by global photosynthesis?",
+      "answer": "About 130 terawatts, about eight times human power consumption",
+      "evidence": "approximately 130 terawatts"
+    },
+    {
+      "id": "ph06",
+      "file": "photosynthesis.html",
+      "type": "number",
+      "position": "start",
+      "question": "How many chloroplasts can a square millimetre of leaf contain?",
+      "answer": "Between 450,000 and 800,000",
+      "evidence": "between 450,000 and 800,000 chloroplasts"
+    },
+    {
+      "id": "ph07",
+      "file": "photosynthesis.html",
+      "type": "number",
+      "position": "middle",
+      "question": "How many plant species use CAM?",
+      "answer": "16,000",
+      "evidence": "CAM is used by 16,000 species of plants"
+    },
+    {
+      "id": "ph08",
+      "file": "photosynthesis.html",
+      "type": "paraphrase",
+      "position": "start",
+      "question": "Why are most plants green?",
+      "answer": "Chlorophyll does not absorb the green part of the light spectrum; it reflects it",
+      "evidence": "The green part of the light spectrum is not absorbed but is reflected"
+    },
+    {
+      "id": "ph09",
+      "file": "photosynthesis.html",
+      "type": "paraphrase",
+      "position": "middle",
+      "question": "How do cacti take in carbon dioxide without losing water in the heat of the day?",
+      "answer": "CAM: they open their stomata and fix CO2 at night, store it as malic acid, and release it in the leaves during the day",
+      "evidence": "fix the CO 2 at night, when their stomata are open"
+    },
+    {
+      "id": "ph10",
+      "file": "photosynthesis.html",
+      "type": "paraphrase",
+      "position": "end",
+      "question": "What happens when there is too little carbon dioxide for the enzyme?",
+      "answer": "RuBisCO binds oxygen instead (photorespiration), which uses energy but makes no sugar",
+      "evidence": "RuBisCO will bind oxygen instead of carbon dioxide"
+    },
+    {
+      "id": "ph11",
+      "file": "photosynthesis.html",
+      "type": "trap",
+      "position": "middle",
+      "question": "What share of plants use C3 carbon fixation?",
+      "answer": "Over 90% (only 3% use C4)",
+      "evidence": "Over 90% of plants use C 3 carbon fixation"
+    },
+    {
+      "id": "ph12",
+      "file": "photosynthesis.html",
+      "type": "trap",
+      "position": "end",
+      "question": "In what year did Jan Ingenhousz show that sunlight lets a plant revive a mouse?",
+      "answer": "1779 (Priestley did the first jar experiments; Senebier followed in 1796)",
+      "evidence": "In 1779, Jan Ingenhousz repeated Priestley's experiments"
+    },
+    {
+      "id": "ph13",
+      "file": "photosynthesis.html",
+      "type": "two_sections",
+      "position": "end",
+      "question": "What did Robert Emerson find, and what did Ruben and Kamen show?",
+      "answer": "Two light reactions (photosystems PSII and PSI); that the oxygen from photosynthesis comes from water",
+      "evidence_all": [
+        "Robert Emerson discovered two light reactions",
+        "the oxygen liberated in photosynthesis came from the water"
+      ]
+    },
+    {
+      "id": "ph14",
+      "file": "photosynthesis.html",
+      "type": "two_sections",
+      "position": "middle",
+      "question": "What are the four main factors that affect photosynthesis, and how much of the carbon does glycolate salvage return?",
+      "answer": "Light, water, CO2 concentration and temperature; only 75% returns to the Calvin-Benson cycle",
+      "evidence_all": [
+        "There are four main factors influencing photosynthesis",
+        "only 75% of the carbon is returned to the Calvin-Benson cycle"
+      ]
+    },
+    {
+      "id": "ph15",
+      "file": "photosynthesis.html",
+      "type": "summary",
+      "position": "whole",
+      "question": "Summarize the Photosynthesis article.",
+      "answer": "How organisms turn light into chemical energy: oxygenic and anoxygenic types, chloroplasts and pigments, light-dependent reactions and the Calvin cycle, C4 and CAM, evolution and symbiosis, the history of discovery, and limiting factors",
+      "route": "document"
+    },
+    {
+      "id": "ph16",
+      "file": "photosynthesis.html",
+      "type": "summary",
+      "position": "middle",
+      "question": "Summarize how the light-independent reactions work.",
+      "answer": "RuBisCO fixes CO2 to ribulose bisphosphate, giving 3-phosphoglycerate, which ATP and NADPH reduce to triose phosphate; five of six molecules regenerate RuBP and the rest form sugars",
+      "route": "document",
+      "evidence": "Light-independent reactions"
+    },
+    {
+      "id": "ph17",
+      "file": "photosynthesis.html",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "How do I grow tomatoes indoors?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "ph18",
+      "file": "photosynthesis.html",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "What is the price of a solar panel?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "ph19",
+      "file": "photosynthesis.html",
+      "type": "follow_up",
+      "position": "middle",
+      "question": "And what share use C4?",
+      "answer": "3%",
+      "evidence": "compared to 3% that use C 4 carbon fixation",
+      "follows": "ph11"
+    },
+    {
+      "id": "ph20",
+      "file": "photosynthesis.html",
+      "type": "follow_up",
+      "position": "start",
+      "question": "How does that compare to what humans use?",
+      "answer": "About eight times the total power consumption of human civilization",
+      "evidence": "about eight times the total power consumption of human civilization",
+      "follows": "ph05"
     }
   ]
 }
