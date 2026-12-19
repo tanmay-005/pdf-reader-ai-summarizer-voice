@@ -2745,7 +2745,10 @@ The user's decision (2026-12-20): **write all the questions first, test later.**
 | DOCX | `eval/long_questions/docx.json` | 40 | Word tables: rows without their caption (total noise 5.34 vs CDS noise 13.86, wf11/wf12); a paper that gives two different values for the same 1994 limits (ac12) |
 | PPTX | `eval/long_questions/pptx.json` | 40 | repeated slide titles for every subsystem; a mass table with three spacecraft side by side in one row (sw11); speaker notes; `slide` instead of `page` |
 | HTML | `eval/long_questions/html.json` | 40 | citation marks split into the text ("[ 9 ]"); spaces before commas from the link markup ("maize , sorghum"); equations missing; no page numbers |
+| TXT | `eval/long_questions/txt.json` | 40 | hard line breaks inside sentences; the same saying twice in different forms (aw11); a commentary that quotes other people (aw12); 1859 edition while the file lists three editions (os11) |
 <!-- end of questions by format -->
+
+- **TXT findings:** (1) both Gutenberg files end with a 350-line licence, and Origin also has a 1,600-line index (lines 14618-16224), so the last 58 of Origin's 1,096 chunks (5.3%) are index and licence text, with entries like "Abyssinia, plants of, 375."; (2) Art of War is more commentary than Sun Tzu: the translator's notes in square brackets quote Wellington, Napoleon and Chinese commentators, so a search can find the commentary before the original line; (3) the text has no headings that the loader sees, so no chunk has a section label.
 
 - **HTML findings:** (1) about 45% of each Wikipedia page is references, navigation boxes and category lists after the article (LLM: 61,598 of 116,250 characters are the article; Photosynthesis: 51,855 of 92,430), and the loader indexes all of it; (2) citation marks stay in the text as "[ 9 ]" and links leave a space before commas; (3) the math equations are images or MathML, so sentences like "the equation for this process is:" end with nothing; (4) the page has no headings in the metadata, so all 132 Photosynthesis chunks have no section label.
 
@@ -3148,7 +3151,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -15741,6 +15744,395 @@ telescopes.docx
       "answer": "About eight times the total power consumption of human civilization",
       "evidence": "about eight times the total power consumption of human civilization",
       "follows": "ph05"
+    }
+  ]
+}
+```
+
+### `eval/long_questions/txt.json`
+
+```json
+{
+  "_about": "Long-document test set, TXT questions (2026-12-20): two Project Gutenberg books (Origin of Species, first edition 1859, 970 KB; The Art of War, Giles 1910, 342 KB); no page numbers. Grid per document as in pdf.json: 4 fact, 3 number, 3 paraphrase, 2 trap, 2 two_sections, 2 summary, 2 out_of_scope, 2 follow_up. Evidence phrases are copied from the EXTRACTED text. The text has hard line breaks inside sentences, and the Gutenberg licence (about 350 lines) is at the end of both files.",
+  "format": "txt",
+  "questions": [
+    {
+      "id": "os01",
+      "file": "origin_of_species.txt",
+      "type": "fact",
+      "position": "start",
+      "question": "Who wrote On the Origin of Species?",
+      "answer": "Charles Darwin",
+      "evidence": "By Charles Darwin, M.A."
+    },
+    {
+      "id": "os02",
+      "file": "origin_of_species.txt",
+      "type": "fact",
+      "position": "start",
+      "question": "From which bird did Darwin think all domestic pigeon breeds came?",
+      "answer": "The rock-pigeon (Columba livia)",
+      "evidence": "have descended from the rock-pigeon (Columba livia)"
+    },
+    {
+      "id": "os03",
+      "file": "origin_of_species.txt",
+      "type": "fact",
+      "position": "start",
+      "question": "Which naturalist reached almost the same conclusions as Darwin?",
+      "answer": "Mr. Wallace, who was studying the natural history of the Malay archipelago",
+      "evidence": "has arrived at almost exactly the same general conclusions"
+    },
+    {
+      "id": "os04",
+      "file": "origin_of_species.txt",
+      "type": "fact",
+      "position": "middle",
+      "question": "Who first discovered that Formica sanguinea is a slave-making ant?",
+      "answer": "P. Huber",
+      "evidence": "Formica sanguinea was likewise first discovered by P. Huber"
+    },
+    {
+      "id": "os05",
+      "file": "origin_of_species.txt",
+      "type": "number",
+      "position": "start",
+      "question": "At what age does Darwin assume the elephant starts to breed?",
+      "answer": "Thirty years old, breeding until ninety and bringing forth three pairs of young",
+      "evidence": "it breeds when thirty years old"
+    },
+    {
+      "id": "os06",
+      "file": "origin_of_species.txt",
+      "type": "number",
+      "position": "start",
+      "question": "How many little trees did Darwin count in one square yard of heath?",
+      "answer": "Thirty-two",
+      "evidence": "thirty-two little trees"
+    },
+    {
+      "id": "os07",
+      "file": "origin_of_species.txt",
+      "type": "number",
+      "position": "end",
+      "question": "How long did Darwin estimate the denudation of the Weald took?",
+      "answer": "306,662,400 years, or about three hundred million years",
+      "evidence": "must have required 306,662,400 years"
+    },
+    {
+      "id": "os08",
+      "file": "origin_of_species.txt",
+      "type": "paraphrase",
+      "position": "start",
+      "question": "What did Darwin call the process by which useful small differences are kept?",
+      "answer": "Natural Selection, to mark its relation to man's power of selection",
+      "evidence": "by the term of Natural Selection"
+    },
+    {
+      "id": "os09",
+      "file": "origin_of_species.txt",
+      "type": "paraphrase",
+      "position": "start",
+      "question": "Why would red clover become rare if bumblebees died out in England?",
+      "answer": "Only humble-bees visit the common red clover, because other bees cannot reach the nectar",
+      "evidence": "humble-bees alone visit the common red clover"
+    },
+    {
+      "id": "os10",
+      "file": "origin_of_species.txt",
+      "type": "paraphrase",
+      "position": "end",
+      "question": "How does the book end?",
+      "answer": "With the entangled bank and 'there is grandeur in this view of life': from a simple beginning endless forms most beautiful have been and are being evolved",
+      "evidence": "endless forms most beautiful and most wonderful"
+    },
+    {
+      "id": "os11",
+      "file": "origin_of_species.txt",
+      "type": "trap",
+      "position": "start",
+      "question": "In what year was this edition of the book published?",
+      "answer": "1859, the first edition (the file also lists the 1860 and 1872 editions)",
+      "evidence": "JOHN MURRAY, ALBEMARLE STREET. 1859."
+    },
+    {
+      "id": "os12",
+      "file": "origin_of_species.txt",
+      "type": "trap",
+      "position": "start",
+      "question": "Is the struggle for existence Darwin's own idea?",
+      "answer": "No: he calls it the doctrine of Malthus applied to the whole animal and vegetable kingdoms",
+      "evidence": "It is the doctrine of Malthus applied with manifold"
+    },
+    {
+      "id": "os13",
+      "file": "origin_of_species.txt",
+      "type": "two_sections",
+      "position": "start",
+      "question": "When did Darwin first start on the species question, and when did he enlarge his notes into a sketch?",
+      "answer": "1837; 1844",
+      "evidence_all": [
+        "in 1837, that something might perhaps be made out",
+        "I enlarged in 1844 into a sketch"
+      ]
+    },
+    {
+      "id": "os14",
+      "file": "origin_of_species.txt",
+      "type": "two_sections",
+      "position": "middle",
+      "question": "Where did comparing birds make Darwin doubt the line between species and varieties, and what do field-mice have to do with bees?",
+      "answer": "The Galapagos Archipelago; field-mice destroy humble-bee combs and nests, so they control the number of bees",
+      "evidence_all": [
+        "birds from the separate islands of the Galapagos Archipelago",
+        "depends in a great degree on the number of field-mice"
+      ]
+    },
+    {
+      "id": "os15",
+      "file": "origin_of_species.txt",
+      "type": "summary",
+      "position": "whole",
+      "question": "Summarize On the Origin of Species.",
+      "answer": "Darwin argues that species descend with modification through natural selection: variation under domestication and nature, the struggle for existence, natural selection, difficulties, instinct, hybridism, the geological record, geographical distribution, affinities, and a recapitulation",
+      "route": "document"
+    },
+    {
+      "id": "os16",
+      "file": "origin_of_species.txt",
+      "type": "summary",
+      "position": "start",
+      "question": "Summarize the chapter on the struggle for existence.",
+      "answer": "Every species makes far more offspring than can survive (Malthus); checks such as food, climate, enemies and other species keep numbers down, and the struggle is fiercest between close relatives",
+      "route": "document",
+      "evidence": "STRUGGLE FOR EXISTENCE."
+    },
+    {
+      "id": "os17",
+      "file": "origin_of_species.txt",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "What did Darwin say about DNA and genes?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "os18",
+      "file": "origin_of_species.txt",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "How many children did Charles Darwin have?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "os19",
+      "file": "origin_of_species.txt",
+      "type": "follow_up",
+      "position": "start",
+      "question": "How many elephants would there be after five centuries?",
+      "answer": "About fifteen million, descended from the first pair",
+      "evidence": "fifteen million elephants, descended from the first pair",
+      "follows": "os05"
+    },
+    {
+      "id": "os20",
+      "file": "origin_of_species.txt",
+      "type": "follow_up",
+      "position": "end",
+      "question": "What rate of cliff wear did he assume for that?",
+      "answer": "One inch per century for a cliff 500 feet high",
+      "evidence": "of one inch per century for the whole length",
+      "follows": "os07"
+    },
+    {
+      "id": "aw01",
+      "file": "art_of_war.txt",
+      "type": "fact",
+      "position": "start",
+      "question": "Who translated this edition of The Art of War?",
+      "answer": "Lionel Giles (1910)",
+      "evidence": "Translator: Lionel Giles"
+    },
+    {
+      "id": "aw02",
+      "file": "art_of_war.txt",
+      "type": "fact",
+      "position": "start",
+      "question": "To which king did Sun Tzu show his 13 chapters?",
+      "answer": "Ho Lu, King of Wu",
+      "evidence": "Ho Lu said to him"
+    },
+    {
+      "id": "aw03",
+      "file": "art_of_war.txt",
+      "type": "fact",
+      "position": "middle",
+      "question": "What are the five constant factors that govern the art of war?",
+      "answer": "The Moral Law, Heaven, Earth, the Commander, and Method and discipline",
+      "evidence": "(1) The Moral Law; (2) Heaven; (3) Earth; (4) The"
+    },
+    {
+      "id": "aw04",
+      "file": "art_of_war.txt",
+      "type": "fact",
+      "position": "end",
+      "question": "What are the five classes of spies?",
+      "answer": "Local, inward, converted, doomed and surviving spies",
+      "evidence": "(1) Local spies; (2) inward spies; (3) converted spies"
+    },
+    {
+      "id": "aw05",
+      "file": "art_of_war.txt",
+      "type": "number",
+      "position": "start",
+      "question": "How many palace ladies were brought out for Sun Tzu's test?",
+      "answer": "180",
+      "evidence": "bring 180 ladies out of the Palace"
+    },
+    {
+      "id": "aw06",
+      "file": "art_of_war.txt",
+      "type": "number",
+      "position": "end",
+      "question": "How many varieties of ground does the art of war recognise?",
+      "answer": "Nine",
+      "evidence": "recognises nine varieties of ground"
+    },
+    {
+      "id": "aw07",
+      "file": "art_of_war.txt",
+      "type": "number",
+      "position": "end",
+      "question": "What is the daily cost of raising a host of a hundred thousand men?",
+      "answer": "A thousand ounces of silver",
+      "evidence": "The daily expenditure will amount to a thousand ounces of silver"
+    },
+    {
+      "id": "aw08",
+      "file": "art_of_war.txt",
+      "type": "paraphrase",
+      "position": "middle",
+      "question": "What is the best way to win, according to Sun Tzu?",
+      "answer": "To break the enemy's resistance without fighting",
+      "evidence": "breaking the enemy’s resistance without fighting"
+    },
+    {
+      "id": "aw09",
+      "file": "art_of_war.txt",
+      "type": "paraphrase",
+      "position": "start",
+      "question": "Why did Sun Tzu have the two concubines executed?",
+      "answer": "His orders were clear and the soldiers still disobeyed, so the leaders were at fault; as general he would not accept the king's command to spare them",
+      "evidence": "he ordered the leaders of the two companies to be beheaded"
+    },
+    {
+      "id": "aw10",
+      "file": "art_of_war.txt",
+      "type": "paraphrase",
+      "position": "middle",
+      "question": "What qualities of character can ruin a general?",
+      "answer": "Five dangerous faults, the first being recklessness, which leads to destruction",
+      "evidence": "five dangerous faults which may affect a general"
+    },
+    {
+      "id": "aw11",
+      "file": "art_of_war.txt",
+      "type": "trap",
+      "position": "middle",
+      "question": "What happens if you know yourself but not the enemy?",
+      "answer": "For every victory gained you will also suffer a defeat (Chapter III; Chapter X has a different form of the saying)",
+      "evidence": "for every victory gained you will also suffer a defeat"
+    },
+    {
+      "id": "aw12",
+      "file": "art_of_war.txt",
+      "type": "trap",
+      "position": "middle",
+      "question": "Who said that all warfare is based on deception: Sun Tzu or Wellington?",
+      "answer": "Sun Tzu (Chapter I, §18); Wellington appears only in the commentary as an example",
+      "evidence": "All warfare is based on deception"
+    },
+    {
+      "id": "aw13",
+      "file": "art_of_war.txt",
+      "type": "two_sections",
+      "position": "end",
+      "question": "How many ways of attacking with fire are there, and how many classes of spies?",
+      "answer": "Five ways; five classes",
+      "evidence_all": [
+        "There are five ways of attacking with fire",
+        "of whom there are five classes"
+      ]
+    },
+    {
+      "id": "aw14",
+      "file": "art_of_war.txt",
+      "type": "two_sections",
+      "position": "middle",
+      "question": "What does Ts'ao Kung say the title of Chapter I means, and what does he note about Chapter II?",
+      "answer": "The deliberations in the temple chosen by the general (his tent); 'He who wishes to fight must first count the cost'",
+      "evidence_all": [
+        "it refers to the deliberations in the temple",
+        "He who wishes to fight must first count the"
+      ]
+    },
+    {
+      "id": "aw15",
+      "file": "art_of_war.txt",
+      "type": "summary",
+      "position": "whole",
+      "question": "Summarize The Art of War.",
+      "answer": "Lionel Giles's translation of Sun Tzu's 13 chapters with a long introduction and commentary: planning, the cost of war, strategy, tactics, energy, weak and strong points, manoeuvring, terrain, the nine situations, fire attacks and spies; it values deception, preparation and winning without fighting",
+      "route": "document"
+    },
+    {
+      "id": "aw16",
+      "file": "art_of_war.txt",
+      "type": "summary",
+      "position": "end",
+      "question": "Summarize the chapter on the use of spies.",
+      "answer": "War is very costly, so foreknowledge from spies is vital; there are five classes of spy, and the converted spy is the most important and must be treated generously",
+      "route": "document",
+      "evidence": "THE USE OF SPIES"
+    },
+    {
+      "id": "aw17",
+      "file": "art_of_war.txt",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "What does Sun Tzu say about nuclear weapons?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "aw18",
+      "file": "art_of_war.txt",
+      "type": "out_of_scope",
+      "position": "none",
+      "question": "Which modern companies use The Art of War for business training?",
+      "answer": null,
+      "match": "none"
+    },
+    {
+      "id": "aw19",
+      "file": "art_of_war.txt",
+      "type": "follow_up",
+      "position": "end",
+      "question": "Which one comes first in that list?",
+      "answer": "Local spies",
+      "evidence": "(1) Local spies",
+      "follows": "aw04"
+    },
+    {
+      "id": "aw20",
+      "file": "art_of_war.txt",
+      "type": "follow_up",
+      "position": "start",
+      "question": "How did the girls react to his first order?",
+      "answer": "They burst out laughing",
+      "evidence": "But the girls only burst out laughing",
+      "follows": "aw05"
     }
   ]
 }
