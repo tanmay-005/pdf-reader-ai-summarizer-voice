@@ -64,6 +64,12 @@ def to_number(value):
     if isinstance(value, (int, float)) or value is None:
         return value
     text = str(value).strip()
+    if text == "":
+        # Long-document fix (2026-12-21): an empty CSV cell is NULL, not ''.
+        # In SQLite any text sorts ABOVE every number, so a '' made
+        # MAX(pl_bmasse) return '' (exoplanets.csv has 31 empty masses).
+        # MAX, MIN, AVG and COUNT(column) all skip NULL.
+        return None
     for kind in (int, float):
         try:
             return kind(text)

@@ -2830,6 +2830,8 @@ Result with −5: 9 more questions found (sb02, sb04, ct09, ct14, d304, d308, sw
 
 Why not all 13: the 13 were rank 1–2 with NO filter at all, but some of them have a cross-encoder score under −5, and "no limit" would also let every unrelated chunk through to Gemini.
 
+**Fix 2: an empty table cell is NULL** (`rag/table_qa.py`, `to_number`). The CSV reader gives an empty cell as `''`, and we stored it as text. In SQLite, any text sorts ABOVE every number, so in `exoplanets.csv` (31 planets with no mass) `MAX(pl_bmasse)` returned `''`, and the answer to "Which planet is the heaviest?" listed 31 planets with no mass. Now `to_number('')` returns `None` (SQL NULL), which `MAX`, `MIN`, `AVG` and `COUNT(column)` skip. Check: `SELECT MAX(pl_bmasse), COUNT(pl_bmasse), COUNT(*)` → `9534.85, 6457, 6488` (before: `'', 6488, 6488`). Excel cells were not affected: openpyxl already gives `None` for an empty cell.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -3223,7 +3225,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); next: empty cells as NULL, Excel header row
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); fix 2 done (empty cells as NULL); next: Excel header row
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -6271,6 +6273,12 @@ def to_number(value):
     if isinstance(value, (int, float)) or value is None:
         return value
     text = str(value).strip()
+    if text == "":
+        # Long-document fix (2026-12-21): an empty CSV cell is NULL, not ''.
+        # In SQLite any text sorts ABOVE every number, so a '' made
+        # MAX(pl_bmasse) return '' (exoplanets.csv has 31 empty masses).
+        # MAX, MIN, AVG and COUNT(column) all skip NULL.
+        return None
     for kind in (int, float):
         try:
             return kind(text)
