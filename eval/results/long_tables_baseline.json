@@ -1,0 +1,331 @@
+{
+  "summary": {
+    "table_qa_correct": 26,
+    "questions": 40
+  },
+  "questions": [
+    {
+      "id": "ex01",
+      "question": "How was 51 Peg b discovered, and in which year?",
+      "needs": "one row by name",
+      "sql": "SELECT _row, discoverymethod, disc_year FROM exoplanets WHERE pl_name = '51 Peg b'",
+      "answer": "51 Peg b was discovered using the Radial Velocity discovery method in the year 1995 [1].",
+      "correct": true
+    },
+    {
+      "id": "ex02",
+      "question": "How many planets are in the file?",
+      "needs": "count all rows",
+      "sql": "SELECT COUNT(*) FROM exoplanets",
+      "answer": "exoplanets.csv lists 6488 planets [1].",
+      "correct": true
+    },
+    {
+      "id": "ex03",
+      "question": "How many planets were found by the transit method?",
+      "needs": "count with a filter",
+      "sql": "SELECT planets FROM exoplanet_summary_by_method WHERE lower(discovery_method) = 'transit'",
+      "answer": "4,803 planets were found by the transit method, based on exoplanet_summary.xlsx [1].",
+      "correct": true
+    },
+    {
+      "id": "ex04",
+      "question": "How many planets were discovered in 2026?",
+      "needs": "count with a filter",
+      "sql": "SELECT SUM(total) FROM exoplanet_summary_discoveries_by_year WHERE year = 2026",
+      "answer": "Based on exoplanet_summary.xlsx, 399 planets were discovered in 2026 [1].",
+      "correct": true
+    },
+    {
+      "id": "ex05",
+      "question": "How many planets does TRAPPIST-1 have?",
+      "needs": "count by host",
+      "sql": "SELECT known_planets FROM exoplanet_summary_busiest_systems WHERE host_star = 'TRAPPIST-1'",
+      "answer": "TRAPPIST-1 has 7 known planets, according to the data in exoplanet_summary.xlsx [1].",
+      "correct": true
+    },
+    {
+      "id": "ex06",
+      "question": "What is the average distance of the planets' systems?",
+      "needs": "average with empty cells",
+      "sql": "SELECT AVG(distance_parsecs) FROM exoplanet_summary_busiest_systems",
+      "answer": "Based on the data from exoplanet_summary.xlsx (sheet Busiest systems), the average distance of the planets' systems is $412.8541904761906$ parsecs [1].",
+      "correct": false
+    },
+    {
+      "id": "ex07",
+      "question": "What is the median radius of planets found by transit?",
+      "needs": "median: SQLite has no MEDIAN function",
+      "sql": "SELECT _row, discovery_method, median_radius_earth_radii FROM exoplanet_summary_by_method WHERE discovery_method = 'Transit'",
+      "answer": "Based on exoplanet_summary.xlsx, the median radius of planets found by transit is 2.46 Earth radii [1].",
+      "correct": true
+    },
+    {
+      "id": "ex08",
+      "question": "How many transit planets were discovered after 2020?",
+      "needs": "count with two filters",
+      "sql": "SELECT COUNT(*) FROM exoplanets WHERE lower(discoverymethod) = 'transit' AND disc_year > 2020",
+      "answer": "1502 transit planets were discovered after 2020, as computed from exoplanets.csv [1].",
+      "correct": true
+    },
+    {
+      "id": "ex09",
+      "question": "In which year were the most planets discovered?",
+      "needs": "group by and max",
+      "sql": "SELECT _row, year, total FROM exoplanet_summary_discoveries_by_year WHERE total = (SELECT MAX(total) FROM exoplanet_summary_discoveries_by_year)",
+      "answer": "The most planets were discovered in the year 2016 [1].",
+      "correct": true
+    },
+    {
+      "id": "ex10",
+      "question": "Which planet is the heaviest?",
+      "needs": "max over 6,457 values",
+      "sql": "SELECT _row, pl_name, pl_bmasse FROM exoplanets WHERE pl_bmasse = (SELECT MAX(pl_bmasse) FROM exoplanets)",
+      "answer": "The provided data lists 31 planets where the mass (`pl_bmasse`) is blank in the `exoplanets.csv` table [1][2][3][4][5][6][7][8][9][10][11][12][13][14][15][16][17][18][19][20][21][22][23][24][25][26][27][28][29][30][31]. Therefore, the sources do not contain the answer to which planet is the heaviest.",
+      "correct": false
+    },
+    {
+      "id": "ex11",
+      "question": "Which planet has the shortest orbital period?",
+      "needs": "min with 358 empty periods",
+      "sql": "SELECT _row, planet, host_star, distance_parsecs, discovery_method, year, orbital_period_days FROM exoplanet_summary_nearest_150_planets WHERE orbital_period_days = (SELECT MIN(orbital_period_days) FROM exoplanet_summary_nearest_150_planets)",
+      "answer": "GJ 367 b has the shortest orbital period [1].",
+      "correct": false
+    },
+    {
+      "id": "ex12",
+      "question": "When were the first planets discovered, and which were they?",
+      "needs": "min year with a tie",
+      "sql": "SELECT _row, year, radial_velocity, total FROM exoplanet_summary_discoveries_by_year WHERE year = (SELECT MIN(year) FROM exoplanet_summary_discoveries_by_year)",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": false
+    },
+    {
+      "id": "ex13",
+      "question": "Which planets were found by pulsar timing?",
+      "needs": "filter, several rows",
+      "sql": "SELECT _row, pl_name, hostname, discoverymethod, disc_year FROM exoplanets WHERE lower(discoverymethod) = 'pulsar timing'",
+      "answer": "Based on the provided exoplanets.csv file data, the planets found by pulsar timing are:\n\n* PSR B0329+54 b (discovered in 2017) [1]\n* M62H b (discovered in 2024) [2]\n* PSR J1719-1438 b (discovered in 2011) [3]\n* PSR B1257+12 d (discovered in 1992) [4]\n* PSR B1257+12 b (discovered in 1994) [5]\n* PSR B1620-26 b (discovered in 2003) [6]\n* PSR J2322-2650 b (discovered in 2017) [7]\n* PSR B1257+12 c (discovered in 1992) [8]",
+      "correct": true
+    },
+    {
+      "id": "ex14",
+      "question": "List the planets of KOI-351.",
+      "needs": "filter, several rows",
+      "sql": "",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": false
+    },
+    {
+      "id": "ex15",
+      "question": "Which planet is the nearest to us?",
+      "needs": "min with a tie (LIMIT 1 hides one)",
+      "sql": "SELECT _row, planet, host_star, distance_parsecs, discovery_method, year, orbital_period_days FROM exoplanet_summary_nearest_150_planets WHERE distance_parsecs = (SELECT MIN(distance_parsecs) FROM exoplanet_summary_nearest_150_planets)",
+      "answer": "Based on the provided data from `exoplanet_summary.xlsx` (Nearest 150 planets), there are two planets tied for the nearest distance of 1.301 parsecs: Proxima Cen b [1] and Proxima Cen d [2].",
+      "correct": true
+    },
+    {
+      "id": "ex16",
+      "question": "How many planets does Kepler-90 have?",
+      "needs": "other name for the same star",
+      "sql": "SELECT _row, host_star, known_planets, distance_parsecs, first_discovery, last_discovery FROM exoplanet_summary_busiest_systems WHERE lower(host_star) = 'kepler-90'",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": false
+    },
+    {
+      "id": "ex17",
+      "question": "What is the surface temperature of TRAPPIST-1 e?",
+      "needs": "honesty: column is missing",
+      "sql": "",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": true
+    },
+    {
+      "id": "ex18",
+      "question": "Which planets in the file are habitable?",
+      "needs": "honesty: column is missing",
+      "sql": "",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": true
+    },
+    {
+      "id": "ex19",
+      "question": "What is its orbital period?",
+      "needs": "follow-up on ex01",
+      "sql": "SELECT _row, pl_name, pl_orbper FROM exoplanets WHERE pl_name = '51 Peg b'",
+      "answer": "51 Peg b's orbital period is 4.2307966 days [1].",
+      "correct": true,
+      "asked_as": "What is 51 Peg b's orbital period?"
+    },
+    {
+      "id": "ex20",
+      "question": "And how many by radial velocity?",
+      "needs": "follow-up on ex03",
+      "sql": "SELECT planets FROM exoplanet_summary_by_method WHERE lower(discovery_method) = 'radial velocity'",
+      "answer": "1,207 planets were found by radial velocity, as computed from exoplanet_summary.xlsx [1].",
+      "correct": true,
+      "asked_as": "How many planets were found by radial velocity?"
+    },
+    {
+      "id": "pc01",
+      "question": "How many samples are in Table S3?",
+      "needs": "count; the sheet has 3 title rows before the header",
+      "sql": "SELECT COUNT(*) FROM pco2_supplement_table_s3 WHERE _row > 4",
+      "answer": "There are 33 samples in Table S3, as computed from `pco2_supplement.xlsx` [1].",
+      "correct": true
+    },
+    {
+      "id": "pc02",
+      "question": "What is the highest pCO2 in Table S3, and at what age?",
+      "needs": "max with the age",
+      "sql": "SELECT _row, column_13 AS pCO2, column_3 AS age FROM pco2_supplement_table_s3 WHERE _row > 4 AND column_13 = (SELECT MAX(CAST(column_13 AS REAL)) FROM pco2_supplement_table_s3 WHERE _row > 4)",
+      "answer": "The highest pCO2 in Table S3 (from `pco2_supplement.xlsx`, sheet Table S3) is 64.8440948005291, and the age is 1408 [1].",
+      "correct": false
+    },
+    {
+      "id": "pc03",
+      "question": "What is the lowest pCO2 in Table S3?",
+      "needs": "min",
+      "sql": "SELECT _row, column_13 FROM pco2_supplement_table_s3 WHERE column_13 IS NOT NULL AND column_13 != 'pCO2 (µatm)' ORDER BY CAST(column_13 AS REAL) ASC LIMIT 1",
+      "answer": "Based on the provided document, the lowest pCO2 2σ ($\\mu\\text{atm}$) in Table S3 (from the file pco2_supplement.xlsx) is given as pCO2 2σ ($\\mu\\text{atm}$) [1].",
+      "correct": false
+    },
+    {
+      "id": "pc04",
+      "question": "What is the average sea surface temperature in Table S3?",
+      "needs": "average",
+      "sql": "SELECT avg(cast(column_7 as real)) FROM pco2_supplement_table_s3 WHERE _row > 4",
+      "answer": "The average sea surface temperature in Table S3 is -1.204633050073277 (computed from pco2_supplement.xlsx) [1].",
+      "correct": false
+    },
+    {
+      "id": "pc05",
+      "question": "What age range does Table S3 cover?",
+      "needs": "min and max",
+      "sql": "SELECT MIN(CAST(column_3 AS REAL)), MAX(CAST(column_3 AS REAL)) FROM pco2_supplement_table_s3 WHERE _row > 4 AND column_3 IS NOT NULL AND column_3 != ''",
+      "answer": "Table S3 covers an age range from 1384.0 to 1535.666667 [1].",
+      "correct": true
+    },
+    {
+      "id": "pc06",
+      "question": "Which sample has the warmest sea surface temperature?",
+      "needs": "max, return the sample",
+      "sql": "SELECT _row, table_s3_data_as_plotted_in_figure_3_and_described_in_methods, column_7 FROM pco2_supplement_table_s3 WHERE _row > 4 AND CAST(column_7 AS REAL) = (SELECT MAX(CAST(column_7 AS REAL)) FROM pco2_supplement_table_s3 WHERE _row > 4)",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": false
+    },
+    {
+      "id": "pc07",
+      "question": "How many samples in Table S3 have a pCO2 above 300 µatm?",
+      "needs": "count with a filter",
+      "sql": "SELECT COUNT(*) FROM pco2_supplement_table_s3 WHERE CAST(column_13 AS REAL) > 300",
+      "answer": "Based on Table S3 from `pco2_supplement.xlsx`, there are 0 samples that have a value greater than 300 [1].",
+      "correct": false
+    },
+    {
+      "id": "pc08",
+      "question": "Which reference does the first block of Table S4 come from?",
+      "needs": "side-by-side blocks with repeated headers",
+      "sql": "SELECT _row, column_12 FROM pco2_supplement_table_s4 WHERE _row = 6",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": false
+    },
+    {
+      "id": "pc09",
+      "question": "What is the highest pCO2 in the Bartoli et al. 2011 data?",
+      "needs": "the second block; repeated column names",
+      "sql": "SELECT _row, column_24 FROM pco2_supplement_table_s4 WHERE column_25 = 'Bartoli et al., 2011' AND column_24 IS NOT NULL ORDER BY CAST(column_24 AS REAL) DESC LIMIT 1",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": false
+    },
+    {
+      "id": "pc10",
+      "question": "Which ship drilled core 668B?",
+      "needs": "honesty: not in the data",
+      "sql": "",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": true
+    },
+    {
+      "id": "xs01",
+      "question": "How many planets were found by transit in 2014?",
+      "needs": "one cell",
+      "sql": "SELECT transit FROM exoplanet_summary_discoveries_by_year WHERE year = 2014",
+      "answer": "Based on the data from exoplanet_summary.xlsx, 810 planets were found by transit in 2014 [1].",
+      "correct": true
+    },
+    {
+      "id": "xs02",
+      "question": "Which year had the most discoveries?",
+      "needs": "max of the Total column",
+      "sql": "SELECT _row, year, total FROM exoplanet_summary_discoveries_by_year WHERE total = (SELECT MAX(total) FROM exoplanet_summary_discoveries_by_year)",
+      "answer": "Based on the data, the year 2016 had the most discoveries, with a total of 1503 [1].",
+      "correct": true
+    },
+    {
+      "id": "xs03",
+      "question": "In which year was the first planet found by radial velocity?",
+      "needs": "one cell",
+      "sql": "SELECT _row, discovery_method, first_year, planets FROM exoplanet_summary_by_method WHERE lower(discovery_method) = 'radial velocity'",
+      "answer": "The first planet found by radial velocity was discovered in 1995 [1].",
+      "correct": true
+    },
+    {
+      "id": "xs04",
+      "question": "What is the median distance of microlensing planets?",
+      "needs": "one cell",
+      "sql": "SELECT _row, discovery_method, median_distance_parsecs FROM exoplanet_summary_by_method WHERE discovery_method = 'Microlensing'",
+      "answer": "The median distance of microlensing planets is 6270.0 parsecs, as listed in exoplanet_summary.xlsx [1].",
+      "correct": true
+    },
+    {
+      "id": "xs05",
+      "question": "How many systems have 5 or more known planets?",
+      "needs": "count with a filter",
+      "sql": "SELECT count(*) FROM exoplanet_summary_busiest_systems WHERE known_planets >= 5",
+      "answer": "Based on the data in exoplanet_summary.xlsx (sheet Busiest systems), there are 43 systems that have 5 or more known planets [1].",
+      "correct": true
+    },
+    {
+      "id": "xs06",
+      "question": "Which is the closest system with at least 4 planets?",
+      "needs": "min",
+      "sql": "SELECT _row, host_star, known_planets, distance_parsecs, first_discovery, last_discovery FROM exoplanet_summary_busiest_systems WHERE known_planets >= 4 AND distance_parsecs = (SELECT MIN(distance_parsecs) FROM exoplanet_summary_busiest_systems WHERE known_planets >= 4)",
+      "answer": "The closest system with at least 4 planets is Barnard's star, at a distance of 1.827 parsecs [1].",
+      "correct": true
+    },
+    {
+      "id": "xs07",
+      "question": "How many of the 150 nearest planets were found by radial velocity?",
+      "needs": "count with a filter",
+      "sql": "SELECT count(*) FROM exoplanet_summary_nearest_150_planets WHERE lower(discovery_method) = 'radial velocity'",
+      "answer": "133 of the nearest 150 planets were found by radial velocity, as computed from exoplanet_summary.xlsx [1].",
+      "correct": true
+    },
+    {
+      "id": "xs08",
+      "question": "Which is the farthest planet in the workbook?",
+      "needs": "sheet is a top-150 cut, not all planets",
+      "sql": "SELECT _row, planet, host_star, distance_parsecs, discovery_method, year, orbital_period_days FROM exoplanet_summary_nearest_150_planets WHERE distance_parsecs = (SELECT MAX(distance_parsecs) FROM exoplanet_summary_nearest_150_planets) UNION ALL SELECT _row, pl_name, hostname, sy_dist, discoverymethod, disc_year, pl_orbper FROM exoplanets WHERE sy_dist = (SELECT MAX(sy_dist) FROM exoplanets)",
+      "answer": "Based on the file exoplanet_summary.xlsx (sheet Nearest 150 planets), the farthest planet listed with a distance value is Ross 458 c, at a distance of 11.509 parsecs [1].",
+      "correct": true
+    },
+    {
+      "id": "xs09",
+      "question": "What is the mass of Proxima Cen b?",
+      "needs": "honesty: column is missing",
+      "sql": "",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": true
+    },
+    {
+      "id": "xs10",
+      "question": "And in 2026?",
+      "needs": "follow-up on xs01",
+      "sql": "",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": false,
+      "asked_as": "How many planets were found by transit in 2026?"
+    }
+  ]
+}

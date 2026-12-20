@@ -249,7 +249,7 @@
       "question": "What is its orbital period?",
       "answer": "About 4.23 days",
       "must_contain": [
-        "4.23"
+        "4.23|4.2307966"
       ],
       "needs": "follow-up on ex01",
       "follows": "ex01"

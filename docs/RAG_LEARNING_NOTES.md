@@ -2761,6 +2761,51 @@ The user's decision (2026-12-20): **write all the questions first, test later.**
 
 - **Scanned PDF finding:** the NASA text layer is good enough for most sentences, but names and numbers have OCR errors, and the figure pages (16–29 of D-2755) are mostly noise ("Thick Thick Turbulent Turbulent"). Two numbers in one note are both "20 percent" (shock position, lift-drag ratio): a natural trap.
 
+### Long-document test set, step 3: the first results (2026-12-21)
+
+**Files:** `rag/eval_long.py` (new: retrieval test for the long set), `rag/eval_tables.py` (`--long`, and "|" for accepted alternatives in `must_contain`), `eval/long_questions/tables.json` (ex19 answer key fixed). Results: `eval/results/long_baseline.json`, `eval/results/long_tables_baseline.json`.
+
+**Retrieval (free, no LLM).** The 16 files go into their own index (`vector_db/long/`, 9,951 chunks, 63 s). Each question is searched in two modes: **file** (the user picked the document) and **all** (the whole library of 16 files). A hit = the evidence phrase is in one of the top 4 chunks. Summary questions (no search), out-of-scope and follow-up questions are counted on their own lines.
+
+| | file mode | all mode | short test documents (46 questions) |
+|---|---|---|---|
+| hit rate (182 questions) | **76%** | 74% | 98% |
+| MRR | 0.64 | 0.62 | 0.92 |
+| two_sections (both facts in top 4) | 54% | 46% | – |
+| number questions | 95% | 95% | – |
+| start / middle / end of the document | 71% / 82% / 75% | 68% / 80% / 75% | – |
+| best file / worst files | LLM html 100% / SBERT, CoT, NIST, D-3580, SWIFT 64% | | |
+| follow-ups searched as typed | 46% | 42% | – |
+| out-of-scope with NO chunk above MIN_SCORE | 2/26 | 1/26 | – |
+
+What the numbers say:
+- Long documents are much harder: 76% against 98%. The other 15 files in "all" mode cost only 2 points, so the problem is inside each document, not the other files.
+- Facts near the END are found as well as facts near the start (75% against 71%). The position in a long document is not the problem.
+- Questions with a number in them are easy (95%): BM25 finds the rare token. Paraphrases (72%) and two-part questions (54%) are the weak types.
+
+**Why the 43 misses fail** (file mode, searched again with k = 20):
+
+| What happens to the right chunk | Misses |
+|---|---|
+| MIN_SCORE (0.3) drops it before the reranker; with no MIN_SCORE the reranker puts it at **rank 1 or 2** (sb02, sb04, ct09, d302, d304, d308, sw03 …) | 13 |
+| found, but at rank 5–20 (below the top 4) | 15 |
+| not in the top 20 at all (mostly two_sections and paraphrases) | 15 |
+
+The MIN_SCORE filter uses the MiniLM cosine score. Chunks of long documents carry noise (page headers, split words, figure labels), which lowers that score below 0.3, although the chunk has the answer. The cross-encoder reads question and chunk together and sees the answer, but it never gets the chunk.
+
+**Tables (text-to-SQL, 2-3 Gemini calls per question): 26/40 correct.** exoplanets.csv 14/20, exoplanet_summary.xlsx 9/10, pco2_supplement.xlsx **3/10**.
+
+| Failure | Questions | Cause |
+|---|---|---|
+| title line used as the header | pc02, pc03, pc04, pc06, pc07, pc08, pc09 | `read_tables` takes the first non-empty row; the real column names become row 1, so Gemini guesses `column_13` (that is pCO2 2σ, not pCO2) |
+| empty cells sort above numbers | ex10 | an empty CSV cell is stored as `''`; in SQLite text is "larger" than any number, so `MAX(pl_bmasse)` returns `''` and the answer lists 31 planets with no mass |
+| wrong table picked | ex06, ex11 | the summary workbook has smaller tables with the same columns (Busiest systems, Nearest 150), and Gemini used them for a question about all planets |
+| other | ex12, ex14, ex16, xs10 | ex16 is the planned trap (Kepler-90 is listed as KOI-351); ex12, ex14 and xs10 got no usable SQL |
+
+ex19 was graded wrong by my answer key ("4.23" did not match "4.2307966"); fixed to "4.23\|4.2307966" and regraded from the saved answers, with no new Gemini calls.
+
+**What to fix first (cheap and clearly measured):** (1) MIN_SCORE before the reranker (13 retrieval misses); (2) empty table cells as NULL (ex10); (3) find the real header row in Excel sheets (7 pCO2 questions). Then measure again with the same two commands.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -3154,7 +3199,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; first fixes: MIN_SCORE before the reranker, empty cells as NULL, Excel header row
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -8398,6 +8443,7 @@ word appears in the answer (case ignored) and the answer is not a refusal.
     python -m rag.eval_tables --compare       # also the normal search pipeline
     python -m rag.eval_tables --routed        # Phase 5.2: through the router, as the app does
     python -m rag.eval_tables --save NAME     # eval/results/NAME.json
+    python -m rag.eval_tables --long          # long-document set: 3 big table files in data_long/
 Uses about 2 Gemini calls per question (3 with --compare).
 """
 
@@ -8411,6 +8457,7 @@ from rag.eval_answers import is_refusal
 from rag.evaluation import load_eval_documents
 
 TABLE_QUESTIONS = "eval/table_questions.json"
+LONG_TABLE_QUESTIONS = "eval/long_questions/tables.json"   # long-document set (2026-12-20)
 
 
 def grade(item, answer):
@@ -8419,8 +8466,9 @@ def grade(item, answer):
         return is_refusal(answer)
     text = answer.lower().replace(",", "")          # "1,071" -> "1071"
     # Whole words only: "5" must not match inside "2045", "Io" not inside "Probe-10" ...
-    found = lambda w: re.search(rf"(?<![\w.]){re.escape(w.lower())}(?![\w])", text)
-    return not is_refusal(answer) and all(found(w) for w in item["must_contain"])
+    found = lambda w: re.search(rf"(?<![\w.]){re.escape(w.lower().replace(',', ''))}(?![\w])", text)
+    # Long set: "703.9|704" = either version is right (a model may round)
+    return not is_refusal(answer) and all(any(found(alt) for alt in w.split("|")) for w in item["must_contain"])
 
 
 def with_retry(fn, *args):
@@ -8439,12 +8487,22 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--compare", action="store_true", help="also run the normal search pipeline")
     parser.add_argument("--routed", action="store_true", help="Phase 5.2: let the router choose, as the app does")
+    parser.add_argument("--long", action="store_true",
+                        help="the long-document set: eval/long_questions/tables.json on the files in data_long/")
     parser.add_argument("--save", help="save to eval/results/NAME.json")
     args = parser.parse_args()
+    if args.long and (args.compare or args.routed):
+        parser.error("--long works with text-to-SQL only (no --compare / --routed)")
 
     from rag.table_qa import TableDB, ask_tables
-    items = json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
-    db = TableDB(only=load_eval_documents())          # only the evaluation's fixed files
+    if args.long:
+        items = json.loads(Path(LONG_TABLE_QUESTIONS).read_text(encoding="utf-8"))["questions"]
+        db = TableDB(data_folder="data_long", only={item["file"] for item in items})
+        print(f"{len(db)} tables: {', '.join(db.sources)}\n")
+    else:
+        items = json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
+        db = TableDB(only=load_eval_documents())          # only the evaluation's fixed files
+    answers = {}      # id -> (question, answer), for follow-ups in the long set
     if args.compare or args.routed:
         from rag.evaluation import load_eval_store
         from rag.pipeline import answer_question, ask
@@ -8456,10 +8514,21 @@ def main():
             reply = with_retry(answer_question, store, db, item["question"])
             reply = reply if isinstance(reply, str) else (reply[0], reply[1], f"[{reply[2]}] {reply[3]}")
         else:
-            reply = with_retry(ask_tables, db, item["question"])
+            question = item["question"]
+            if item.get("follows"):
+                # As the app does (Phase 6.2): rewrite "And in 2026?" into a full
+                # question, using the turn it follows. One more Gemini call.
+                from rag.memory import Conversation, condense
+                conversation = Conversation()
+                conversation.add(*answers[item["follows"]])
+                question = with_retry(condense, conversation, question)
+            reply = with_retry(ask_tables, db, question)
         answer, results, sql = (reply, [], "") if isinstance(reply, str) else reply
+        answers[item["id"]] = (item["question"], answer)
         row = {"id": item["id"], "question": item["question"], "needs": item["needs"],
                "sql": sql, "answer": answer, "correct": grade(item, answer)}
+        if item.get("follows"):
+            row["asked_as"] = question
         if args.compare:
             reply = with_retry(ask, store, item["question"])
             rag_answer = reply if isinstance(reply, str) else reply[0]
@@ -8482,6 +8551,205 @@ def main():
         path.write_text(json.dumps({"summary": summary, "questions": rows}, indent=2, ensure_ascii=False),
                         encoding="utf-8")
         print(f"Saved to {path}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### `rag/eval_long.py`
+
+```python
+"""
+LONG-DOCUMENT TEST, PART 1: RETRIEVAL
+=====================================
+
+Goal: measure how well search finds the right chunk in LONG documents
+(10-130 pages, 2-3 per format). The questions are in eval/long_questions/
+(one file per format, written 2026-12-20). The 16 documents are in data_long/
+(not in git; get them with scripts/get_long_docs.py).
+
+No LLM is used here, so this part is free and gives the same result every run.
+
+How a question is scored (same rule as Phase 3.3):
+
+    question --search()--> top 4 chunks, best first
+    hit   = one of the 4 chunks contains the question's evidence phrase
+            (or one of its "also" phrases: the same fact in another place)
+    rank  = position of the first such chunk (1 = top)
+
+    two_sections questions have evidence_all: TWO facts from two places.
+    They are a hit only if BOTH phrases are in the top 4.
+
+Two search modes, because the app has both:
+
+    file  the user picked the document (search only that file)
+    all   the user asks the whole library of 16 documents
+
+Left out of the hit rate:
+    summary       route "document": the whole document goes to the LLM, no search
+    out_of_scope  nothing to find; we report how often search returns NOTHING
+    follow_up     the app first rewrites "And of the Node sailcraft?" into a full
+                  question with the LLM (Phase 6.2). Here we search with the
+                  short question as it is, so the number shows what that
+                  rewriting has to fix. Reported on its own line.
+
+Results are split by format, by question type and by POSITION in the document
+(start / middle / end): the main question for long documents is whether facts
+near the end are found as well as facts near the start.
+
+Run it:   python -m rag.eval_long
+          python -m rag.eval_long --save long_baseline   (writes eval/results/long_baseline.json)
+"""
+
+import argparse
+import json
+import time
+from collections import defaultdict
+from pathlib import Path
+
+from rag.pipeline import MIN_SCORE, TOP_K
+from rag.retriever import list_files, resolve_files, search
+from rag.vector_store import sync_index
+
+DATA_FOLDER = "data_long"
+DB_FOLDER = "vector_db/long"            # its own index; vector_db/ is git-ignored
+QUESTION_FOLDER = Path("eval/long_questions")
+TEXT_FORMATS = ["pdf", "scanned_pdf", "docx", "pptx", "html", "txt"]   # tables.json goes to SQL
+SCORED_TYPES = {"fact", "number", "paraphrase", "trap", "two_sections"}
+RESULTS_FOLDER = Path("eval/results")
+
+
+def normal(text):
+    return " ".join(text.lower().split())
+
+
+def phrase_groups(q):
+    """
+    The phrases that must ALL be found, each as a list of accepted versions.
+        evidence + also   -> [[evidence, also1, also2]]   (any one of them)
+        evidence_all      -> [[phrase1], [phrase2]]       (both of them)
+    """
+    if q.get("evidence_all"):
+        return [[normal(p)] for p in q["evidence_all"]]
+    if q.get("evidence"):
+        return [[normal(p) for p in [q["evidence"], *q.get("also", [])]]]
+    return []
+
+
+def score(results, groups):
+    """Rank (1-based) at which the LAST needed group was found, or None if one is missing."""
+    texts = [normal(r.text) for r in results]
+    ranks = []
+    for group in groups:
+        rank = next((n for n, t in enumerate(texts, start=1) if any(p in t for p in group)), None)
+        if rank is None:
+            return None
+        ranks.append(rank)
+    return max(ranks)
+
+
+def load_questions():
+    questions = []
+    for fmt in TEXT_FORMATS:
+        data = json.loads((QUESTION_FOLDER / f"{fmt}.json").read_text(encoding="utf-8"))
+        for q in data["questions"]:
+            questions.append({**q, "format": fmt})
+    return questions
+
+
+def run(store, questions, mode):
+    files = list_files(store)
+    rows = []
+    for q in questions:
+        if q["type"] == "summary":
+            continue
+        sources = None
+        if mode == "file":
+            sources, unknown = resolve_files(files, [q["file"]])
+            if unknown:
+                raise SystemExit(f"{q['file']} is not in the index: is it in {DATA_FOLDER}/?")
+        results = search(store, q["question"], k=TOP_K, min_score=MIN_SCORE, sources=sources)
+        row = {"id": q["id"], "format": q["format"], "type": q["type"], "position": q["position"],
+               "file": q["file"], "results": len(results)}
+        if q["type"] != "out_of_scope":
+            row["rank"] = score(results, phrase_groups(q))
+            # where the wrong answers came from (other files, in "all" mode)
+            row["top_sources"] = [Path(r.metadata["source"]).name for r in results]
+        rows.append(row)
+    return rows
+
+
+def summarise(rows):
+    def rate(group):
+        return {"n": len(group),
+                "hit": round(sum(r["rank"] is not None for r in group) / len(group), 3),
+                "mrr": round(sum(1 / r["rank"] for r in group if r["rank"]) / len(group), 3)}
+
+    scored = [r for r in rows if r["type"] in SCORED_TYPES]
+    by = lambda key: {k: rate(g) for k, g in sorted(group_by(scored, key).items())}
+    oos = [r for r in rows if r["type"] == "out_of_scope"]
+    follow = [r for r in rows if r["type"] == "follow_up"]
+    return {
+        "all": rate(scored),
+        "by_format": by("format"),
+        "by_type": by("type"),
+        "by_position": by("position"),
+        "by_file": by("file"),
+        "follow_up_as_typed": rate(follow) if follow else None,
+        "out_of_scope_clean": f"{sum(r['results'] == 0 for r in oos)}/{len(oos)}",
+        "misses": [r["id"] for r in scored if r["rank"] is None],
+        "follow_up_misses": [r["id"] for r in follow if r["rank"] is None],
+    }
+
+
+def group_by(rows, key):
+    groups = defaultdict(list)
+    for r in rows:
+        groups[r[key]].append(r)
+    return groups
+
+
+def show(name, summary):
+    a = summary["all"]
+    print(f"\n=== mode: {name} ===   {a['n']} questions   hit {a['hit']:.0%}   MRR {a['mrr']:.2f}")
+    for title, key in [("format", "by_format"), ("type", "by_type"), ("position", "by_position"), ("file", "by_file")]:
+        print(f"  by {title}:")
+        for k, v in summary[key].items():
+            print(f"    {k:32} {v['n']:3}   hit {v['hit']:6.0%}   MRR {v['mrr']:.2f}")
+    f = summary["follow_up_as_typed"]
+    print(f"  follow-ups searched as typed: {f['n']}   hit {f['hit']:.0%}   (the app rewrites them first)")
+    print(f"  out-of-scope with NO results: {summary['out_of_scope_clean']}")
+    print(f"  misses: {' '.join(summary['misses']) or 'none'}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Retrieval test on the long-document set.")
+    parser.add_argument("--save", help="also write eval/results/<name>.json")
+    parser.add_argument("--mode", choices=["file", "all", "both"], default="both")
+    args = parser.parse_args()
+
+    start = time.time()
+    store, report = sync_index(DATA_FOLDER, DB_FOLDER)
+    if not report.nothing_changed:
+        print(report)
+    print(f"Index: {len(store)} chunks from {len(list_files(store))} files ({time.time() - start:.0f} s)")
+
+    questions = load_questions()
+    out = {"top_k": TOP_K, "min_score": MIN_SCORE, "chunks": len(store), "modes": {}}
+    for mode in (["file", "all"] if args.mode == "both" else [args.mode]):
+        start = time.time()
+        rows = run(store, questions, mode)
+        summary = summarise(rows)
+        show(mode, summary)
+        print(f"  ({time.time() - start:.0f} s)")
+        out["modes"][mode] = {"summary": summary, "questions": rows}
+
+    if args.save:
+        RESULTS_FOLDER.mkdir(parents=True, exist_ok=True)
+        path = RESULTS_FOLDER / f"{args.save}.json"
+        path.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"\nSaved {path}")
 
 
 if __name__ == "__main__":
@@ -16395,7 +16663,7 @@ telescopes.docx
       "question": "What is its orbital period?",
       "answer": "About 4.23 days",
       "must_contain": [
-        "4.23"
+        "4.23|4.2307966"
       ],
       "needs": "follow-up on ex01",
       "follows": "ex01"

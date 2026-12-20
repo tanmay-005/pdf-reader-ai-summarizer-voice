@@ -1,0 +1,6980 @@
+{
+  "top_k": 4,
+  "min_score": 0.3,
+  "chunks": 9951,
+  "modes": {
+    "file": {
+      "summary": {
+        "all": {
+          "n": 182,
+          "hit": 0.764,
+          "mrr": 0.644
+        },
+        "by_format": {
+          "docx": {
+            "n": 28,
+            "hit": 0.786,
+            "mrr": 0.622
+          },
+          "html": {
+            "n": 28,
+            "hit": 0.929,
+            "mrr": 0.824
+          },
+          "pdf": {
+            "n": 42,
+            "hit": 0.643,
+            "mrr": 0.552
+          },
+          "pptx": {
+            "n": 28,
+            "hit": 0.786,
+            "mrr": 0.649
+          },
+          "scanned_pdf": {
+            "n": 28,
+            "hit": 0.75,
+            "mrr": 0.625
+          },
+          "txt": {
+            "n": 28,
+            "hit": 0.75,
+            "mrr": 0.637
+          }
+        },
+        "by_type": {
+          "fact": {
+            "n": 52,
+            "hit": 0.731,
+            "mrr": 0.684
+          },
+          "number": {
+            "n": 39,
+            "hit": 0.949,
+            "mrr": 0.876
+          },
+          "paraphrase": {
+            "n": 39,
+            "hit": 0.718,
+            "mrr": 0.571
+          },
+          "trap": {
+            "n": 26,
+            "hit": 0.846,
+            "mrr": 0.769
+          },
+          "two_sections": {
+            "n": 26,
+            "hit": 0.538,
+            "mrr": 0.199
+          }
+        },
+        "by_position": {
+          "end": {
+            "n": 40,
+            "hit": 0.75,
+            "mrr": 0.621
+          },
+          "middle": {
+            "n": 73,
+            "hit": 0.822,
+            "mrr": 0.656
+          },
+          "start": {
+            "n": 69,
+            "hit": 0.71,
+            "mrr": 0.644
+          }
+        },
+        "by_file": {
+          "acetaldehyde_smac.docx": {
+            "n": 14,
+            "hit": 0.857,
+            "mrr": 0.696
+          },
+          "art_of_war.txt": {
+            "n": 14,
+            "hit": 0.714,
+            "mrr": 0.595
+          },
+          "chain_of_thought.pdf": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.512
+          },
+          "large_language_model.html": {
+            "n": 14,
+            "hit": 1.0,
+            "mrr": 0.863
+          },
+          "nasa_tn_d2755_scanned.pdf": {
+            "n": 14,
+            "hit": 0.857,
+            "mrr": 0.732
+          },
+          "nasa_tn_d3580_scanned.pdf": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.518
+          },
+          "nist_ai_rmf.pdf": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.589
+          },
+          "origin_of_species.txt": {
+            "n": 14,
+            "hit": 0.786,
+            "mrr": 0.679
+          },
+          "photosynthesis.html": {
+            "n": 14,
+            "hit": 0.857,
+            "mrr": 0.786
+          },
+          "sentence_bert.pdf": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.554
+          },
+          "swift_study.pptx": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.5
+          },
+          "wfirst_detector_report.docx": {
+            "n": 14,
+            "hit": 0.714,
+            "mrr": 0.548
+          },
+          "xeva_flight_operations.pptx": {
+            "n": 14,
+            "hit": 0.929,
+            "mrr": 0.798
+          }
+        },
+        "follow_up_as_typed": {
+          "n": 26,
+          "hit": 0.462,
+          "mrr": 0.417
+        },
+        "out_of_scope_clean": "2/26",
+        "misses": [
+          "sb02",
+          "sb04",
+          "sb07",
+          "sb09",
+          "sb13",
+          "ct01",
+          "ct06",
+          "ct09",
+          "ct13",
+          "ct14",
+          "nr01",
+          "nr02",
+          "nr08",
+          "nr09",
+          "nr13",
+          "d213",
+          "d214",
+          "d301",
+          "d302",
+          "d304",
+          "d308",
+          "d313",
+          "ac10",
+          "ac14",
+          "wf02",
+          "wf11",
+          "wf12",
+          "wf14",
+          "xe10",
+          "sw02",
+          "sw03",
+          "sw08",
+          "sw10",
+          "sw11",
+          "ph01",
+          "ph13",
+          "os03",
+          "os10",
+          "os12",
+          "aw02",
+          "aw08",
+          "aw13",
+          "aw14"
+        ],
+        "follow_up_misses": [
+          "sb19",
+          "ct20",
+          "nr19",
+          "d220",
+          "d319",
+          "ac20",
+          "wf19",
+          "xe20",
+          "sw20",
+          "lm19",
+          "lm20",
+          "ph19",
+          "ph20",
+          "aw19"
+        ]
+      },
+      "questions": [
+        {
+          "id": "sb01",
+          "format": "pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb02",
+          "format": "pdf",
+          "type": "fact",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb03",
+          "format": "pdf",
+          "type": "fact",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb04",
+          "format": "pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb05",
+          "format": "pdf",
+          "type": "number",
+          "position": "start",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb06",
+          "format": "pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb07",
+          "format": "pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb08",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb09",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb10",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb11",
+          "format": "pdf",
+          "type": "trap",
+          "position": "start",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb12",
+          "format": "pdf",
+          "type": "trap",
+          "position": "end",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb13",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb14",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb17",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "sentence_bert.pdf",
+          "results": 4
+        },
+        {
+          "id": "sb18",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "sentence_bert.pdf",
+          "results": 4
+        },
+        {
+          "id": "sb19",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "sb20",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "ct01",
+          "format": "pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct02",
+          "format": "pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct03",
+          "format": "pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct04",
+          "format": "pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct05",
+          "format": "pdf",
+          "type": "number",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct06",
+          "format": "pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct07",
+          "format": "pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct08",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct09",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 2,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct10",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct11",
+          "format": "pdf",
+          "type": "trap",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct12",
+          "format": "pdf",
+          "type": "trap",
+          "position": "middle",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct13",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct14",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct17",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "chain_of_thought.pdf",
+          "results": 4
+        },
+        {
+          "id": "ct18",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "chain_of_thought.pdf",
+          "results": 4
+        },
+        {
+          "id": "ct19",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct20",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "nr01",
+          "format": "pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr02",
+          "format": "pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr03",
+          "format": "pdf",
+          "type": "fact",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr04",
+          "format": "pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr05",
+          "format": "pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr06",
+          "format": "pdf",
+          "type": "number",
+          "position": "end",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr07",
+          "format": "pdf",
+          "type": "number",
+          "position": "end",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr08",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr09",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr10",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr11",
+          "format": "pdf",
+          "type": "trap",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr12",
+          "format": "pdf",
+          "type": "trap",
+          "position": "end",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr13",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr14",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "start",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr17",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4
+        },
+        {
+          "id": "nr18",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4
+        },
+        {
+          "id": "nr19",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "nr20",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "d201",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d202",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d203",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d204",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d205",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d206",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d207",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d208",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d209",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 1,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d210",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d211",
+          "format": "scanned_pdf",
+          "type": "trap",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d212",
+          "format": "scanned_pdf",
+          "type": "trap",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d213",
+          "format": "scanned_pdf",
+          "type": "two_sections",
+          "position": "end",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d214",
+          "format": "scanned_pdf",
+          "type": "two_sections",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d217",
+          "format": "scanned_pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4
+        },
+        {
+          "id": "d218",
+          "format": "scanned_pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4
+        },
+        {
+          "id": "d219",
+          "format": "scanned_pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d220",
+          "format": "scanned_pdf",
+          "type": "follow_up",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 1,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d301",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d302",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d303",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d304",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 1,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d305",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d306",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d307",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d308",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "d309",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d310",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d311",
+          "format": "scanned_pdf",
+          "type": "trap",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d312",
+          "format": "scanned_pdf",
+          "type": "trap",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d313",
+          "format": "scanned_pdf",
+          "type": "two_sections",
+          "position": "end",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 1,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d314",
+          "format": "scanned_pdf",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d317",
+          "format": "scanned_pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 3
+        },
+        {
+          "id": "d318",
+          "format": "scanned_pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 2
+        },
+        {
+          "id": "d319",
+          "format": "scanned_pdf",
+          "type": "follow_up",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 2,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d320",
+          "format": "scanned_pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "ac01",
+          "format": "docx",
+          "type": "fact",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac02",
+          "format": "docx",
+          "type": "fact",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac03",
+          "format": "docx",
+          "type": "fact",
+          "position": "middle",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac04",
+          "format": "docx",
+          "type": "fact",
+          "position": "end",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac05",
+          "format": "docx",
+          "type": "number",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac06",
+          "format": "docx",
+          "type": "number",
+          "position": "middle",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac07",
+          "format": "docx",
+          "type": "number",
+          "position": "end",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac08",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 3,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac09",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "acetaldehyde_smac.docx",
+          "results": 3,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac10",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "acetaldehyde_smac.docx",
+          "results": 2,
+          "rank": null,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac11",
+          "format": "docx",
+          "type": "trap",
+          "position": "middle",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac12",
+          "format": "docx",
+          "type": "trap",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac13",
+          "format": "docx",
+          "type": "two_sections",
+          "position": "end",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac14",
+          "format": "docx",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac17",
+          "format": "docx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4
+        },
+        {
+          "id": "ac18",
+          "format": "docx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4
+        },
+        {
+          "id": "ac19",
+          "format": "docx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 1,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac20",
+          "format": "docx",
+          "type": "follow_up",
+          "position": "end",
+          "file": "acetaldehyde_smac.docx",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "wf01",
+          "format": "docx",
+          "type": "fact",
+          "position": "start",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf02",
+          "format": "docx",
+          "type": "fact",
+          "position": "start",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf03",
+          "format": "docx",
+          "type": "fact",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf04",
+          "format": "docx",
+          "type": "fact",
+          "position": "end",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf05",
+          "format": "docx",
+          "type": "number",
+          "position": "start",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf06",
+          "format": "docx",
+          "type": "number",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf07",
+          "format": "docx",
+          "type": "number",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf08",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf09",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf10",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf11",
+          "format": "docx",
+          "type": "trap",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf12",
+          "format": "docx",
+          "type": "trap",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf13",
+          "format": "docx",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf14",
+          "format": "docx",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf17",
+          "format": "docx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "wfirst_detector_report.docx",
+          "results": 1
+        },
+        {
+          "id": "wf18",
+          "format": "docx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "wfirst_detector_report.docx",
+          "results": 4
+        },
+        {
+          "id": "wf19",
+          "format": "docx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf20",
+          "format": "docx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "xe01",
+          "format": "pptx",
+          "type": "fact",
+          "position": "start",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe02",
+          "format": "pptx",
+          "type": "fact",
+          "position": "start",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe03",
+          "format": "pptx",
+          "type": "fact",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe04",
+          "format": "pptx",
+          "type": "fact",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 2,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe05",
+          "format": "pptx",
+          "type": "number",
+          "position": "start",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe06",
+          "format": "pptx",
+          "type": "number",
+          "position": "middle",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe07",
+          "format": "pptx",
+          "type": "number",
+          "position": "middle",
+          "file": "xeva_flight_operations.pptx",
+          "results": 1,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe08",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "xeva_flight_operations.pptx",
+          "results": 3,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe09",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe10",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe11",
+          "format": "pptx",
+          "type": "trap",
+          "position": "middle",
+          "file": "xeva_flight_operations.pptx",
+          "results": 1,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe12",
+          "format": "pptx",
+          "type": "trap",
+          "position": "middle",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe13",
+          "format": "pptx",
+          "type": "two_sections",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe14",
+          "format": "pptx",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe17",
+          "format": "pptx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4
+        },
+        {
+          "id": "xe18",
+          "format": "pptx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "xeva_flight_operations.pptx",
+          "results": 3
+        },
+        {
+          "id": "xe19",
+          "format": "pptx",
+          "type": "follow_up",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 1,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe20",
+          "format": "pptx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "xeva_flight_operations.pptx",
+          "results": 1,
+          "rank": null,
+          "top_sources": [
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "sw01",
+          "format": "pptx",
+          "type": "fact",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw02",
+          "format": "pptx",
+          "type": "fact",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw03",
+          "format": "pptx",
+          "type": "fact",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw04",
+          "format": "pptx",
+          "type": "fact",
+          "position": "end",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw05",
+          "format": "pptx",
+          "type": "number",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw06",
+          "format": "pptx",
+          "type": "number",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw07",
+          "format": "pptx",
+          "type": "number",
+          "position": "middle",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw08",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw09",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw10",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw11",
+          "format": "pptx",
+          "type": "trap",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw12",
+          "format": "pptx",
+          "type": "trap",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw13",
+          "format": "pptx",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw14",
+          "format": "pptx",
+          "type": "two_sections",
+          "position": "end",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw17",
+          "format": "pptx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "swift_study.pptx",
+          "results": 4
+        },
+        {
+          "id": "sw18",
+          "format": "pptx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "swift_study.pptx",
+          "results": 4
+        },
+        {
+          "id": "sw19",
+          "format": "pptx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw20",
+          "format": "pptx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "lm01",
+          "format": "html",
+          "type": "fact",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm02",
+          "format": "html",
+          "type": "fact",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm03",
+          "format": "html",
+          "type": "fact",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm04",
+          "format": "html",
+          "type": "fact",
+          "position": "end",
+          "file": "large_language_model.html",
+          "results": 1,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm05",
+          "format": "html",
+          "type": "number",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm06",
+          "format": "html",
+          "type": "number",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm07",
+          "format": "html",
+          "type": "number",
+          "position": "end",
+          "file": "large_language_model.html",
+          "results": 3,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm08",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm09",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm10",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm11",
+          "format": "html",
+          "type": "trap",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm12",
+          "format": "html",
+          "type": "trap",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm13",
+          "format": "html",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm14",
+          "format": "html",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm17",
+          "format": "html",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "large_language_model.html",
+          "results": 0
+        },
+        {
+          "id": "lm18",
+          "format": "html",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "large_language_model.html",
+          "results": 4
+        },
+        {
+          "id": "lm19",
+          "format": "html",
+          "type": "follow_up",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "lm20",
+          "format": "html",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "ph01",
+          "format": "html",
+          "type": "fact",
+          "position": "start",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph02",
+          "format": "html",
+          "type": "fact",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph03",
+          "format": "html",
+          "type": "fact",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph04",
+          "format": "html",
+          "type": "fact",
+          "position": "end",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph05",
+          "format": "html",
+          "type": "number",
+          "position": "start",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph06",
+          "format": "html",
+          "type": "number",
+          "position": "start",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph07",
+          "format": "html",
+          "type": "number",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph08",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph09",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph10",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph11",
+          "format": "html",
+          "type": "trap",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph12",
+          "format": "html",
+          "type": "trap",
+          "position": "end",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph13",
+          "format": "html",
+          "type": "two_sections",
+          "position": "end",
+          "file": "photosynthesis.html",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "ph14",
+          "format": "html",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph17",
+          "format": "html",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "photosynthesis.html",
+          "results": 0
+        },
+        {
+          "id": "ph18",
+          "format": "html",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "photosynthesis.html",
+          "results": 2
+        },
+        {
+          "id": "ph19",
+          "format": "html",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "ph20",
+          "format": "html",
+          "type": "follow_up",
+          "position": "start",
+          "file": "photosynthesis.html",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "os01",
+          "format": "txt",
+          "type": "fact",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os02",
+          "format": "txt",
+          "type": "fact",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os03",
+          "format": "txt",
+          "type": "fact",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os04",
+          "format": "txt",
+          "type": "fact",
+          "position": "middle",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os05",
+          "format": "txt",
+          "type": "number",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os06",
+          "format": "txt",
+          "type": "number",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os07",
+          "format": "txt",
+          "type": "number",
+          "position": "end",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os08",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os09",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os10",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "origin_of_species.txt",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "os11",
+          "format": "txt",
+          "type": "trap",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os12",
+          "format": "txt",
+          "type": "trap",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os13",
+          "format": "txt",
+          "type": "two_sections",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os14",
+          "format": "txt",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os17",
+          "format": "txt",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "origin_of_species.txt",
+          "results": 4
+        },
+        {
+          "id": "os18",
+          "format": "txt",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "origin_of_species.txt",
+          "results": 4
+        },
+        {
+          "id": "os19",
+          "format": "txt",
+          "type": "follow_up",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os20",
+          "format": "txt",
+          "type": "follow_up",
+          "position": "end",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "aw01",
+          "format": "txt",
+          "type": "fact",
+          "position": "start",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw02",
+          "format": "txt",
+          "type": "fact",
+          "position": "start",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw03",
+          "format": "txt",
+          "type": "fact",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw04",
+          "format": "txt",
+          "type": "fact",
+          "position": "end",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw05",
+          "format": "txt",
+          "type": "number",
+          "position": "start",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw06",
+          "format": "txt",
+          "type": "number",
+          "position": "end",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw07",
+          "format": "txt",
+          "type": "number",
+          "position": "end",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw08",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw09",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw10",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw11",
+          "format": "txt",
+          "type": "trap",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw12",
+          "format": "txt",
+          "type": "trap",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw13",
+          "format": "txt",
+          "type": "two_sections",
+          "position": "end",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw14",
+          "format": "txt",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw17",
+          "format": "txt",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "art_of_war.txt",
+          "results": 4
+        },
+        {
+          "id": "aw18",
+          "format": "txt",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "art_of_war.txt",
+          "results": 4
+        },
+        {
+          "id": "aw19",
+          "format": "txt",
+          "type": "follow_up",
+          "position": "end",
+          "file": "art_of_war.txt",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "aw20",
+          "format": "txt",
+          "type": "follow_up",
+          "position": "start",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        }
+      ]
+    },
+    "all": {
+      "summary": {
+        "all": {
+          "n": 182,
+          "hit": 0.742,
+          "mrr": 0.62
+        },
+        "by_format": {
+          "docx": {
+            "n": 28,
+            "hit": 0.786,
+            "mrr": 0.622
+          },
+          "html": {
+            "n": 28,
+            "hit": 0.893,
+            "mrr": 0.762
+          },
+          "pdf": {
+            "n": 42,
+            "hit": 0.643,
+            "mrr": 0.552
+          },
+          "pptx": {
+            "n": 28,
+            "hit": 0.786,
+            "mrr": 0.646
+          },
+          "scanned_pdf": {
+            "n": 28,
+            "hit": 0.714,
+            "mrr": 0.607
+          },
+          "txt": {
+            "n": 28,
+            "hit": 0.679,
+            "mrr": 0.565
+          }
+        },
+        "by_type": {
+          "fact": {
+            "n": 52,
+            "hit": 0.731,
+            "mrr": 0.67
+          },
+          "number": {
+            "n": 39,
+            "hit": 0.949,
+            "mrr": 0.876
+          },
+          "paraphrase": {
+            "n": 39,
+            "hit": 0.667,
+            "mrr": 0.517
+          },
+          "trap": {
+            "n": 26,
+            "hit": 0.846,
+            "mrr": 0.769
+          },
+          "two_sections": {
+            "n": 26,
+            "hit": 0.462,
+            "mrr": 0.141
+          }
+        },
+        "by_position": {
+          "end": {
+            "n": 40,
+            "hit": 0.75,
+            "mrr": 0.619
+          },
+          "middle": {
+            "n": 73,
+            "hit": 0.795,
+            "mrr": 0.643
+          },
+          "start": {
+            "n": 69,
+            "hit": 0.681,
+            "mrr": 0.597
+          }
+        },
+        "by_file": {
+          "acetaldehyde_smac.docx": {
+            "n": 14,
+            "hit": 0.857,
+            "mrr": 0.696
+          },
+          "art_of_war.txt": {
+            "n": 14,
+            "hit": 0.714,
+            "mrr": 0.595
+          },
+          "chain_of_thought.pdf": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.512
+          },
+          "large_language_model.html": {
+            "n": 14,
+            "hit": 0.929,
+            "mrr": 0.738
+          },
+          "nasa_tn_d2755_scanned.pdf": {
+            "n": 14,
+            "hit": 0.786,
+            "mrr": 0.696
+          },
+          "nasa_tn_d3580_scanned.pdf": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.518
+          },
+          "nist_ai_rmf.pdf": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.589
+          },
+          "origin_of_species.txt": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.536
+          },
+          "photosynthesis.html": {
+            "n": 14,
+            "hit": 0.857,
+            "mrr": 0.786
+          },
+          "sentence_bert.pdf": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.554
+          },
+          "swift_study.pptx": {
+            "n": 14,
+            "hit": 0.643,
+            "mrr": 0.5
+          },
+          "wfirst_detector_report.docx": {
+            "n": 14,
+            "hit": 0.714,
+            "mrr": 0.548
+          },
+          "xeva_flight_operations.pptx": {
+            "n": 14,
+            "hit": 0.929,
+            "mrr": 0.792
+          }
+        },
+        "follow_up_as_typed": {
+          "n": 26,
+          "hit": 0.423,
+          "mrr": 0.378
+        },
+        "out_of_scope_clean": "1/26",
+        "misses": [
+          "sb02",
+          "sb04",
+          "sb07",
+          "sb09",
+          "sb13",
+          "ct01",
+          "ct06",
+          "ct09",
+          "ct13",
+          "ct14",
+          "nr01",
+          "nr02",
+          "nr08",
+          "nr09",
+          "nr13",
+          "d210",
+          "d213",
+          "d214",
+          "d301",
+          "d302",
+          "d304",
+          "d308",
+          "d313",
+          "ac10",
+          "ac14",
+          "wf02",
+          "wf11",
+          "wf12",
+          "wf14",
+          "xe10",
+          "sw02",
+          "sw03",
+          "sw08",
+          "sw10",
+          "sw11",
+          "lm14",
+          "ph01",
+          "ph13",
+          "os03",
+          "os08",
+          "os10",
+          "os12",
+          "os13",
+          "aw02",
+          "aw08",
+          "aw13",
+          "aw14"
+        ],
+        "follow_up_misses": [
+          "sb19",
+          "ct20",
+          "nr19",
+          "d220",
+          "d319",
+          "ac19",
+          "ac20",
+          "wf19",
+          "xe20",
+          "sw20",
+          "lm19",
+          "lm20",
+          "ph19",
+          "ph20",
+          "aw19"
+        ]
+      },
+      "questions": [
+        {
+          "id": "sb01",
+          "format": "pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb02",
+          "format": "pdf",
+          "type": "fact",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb03",
+          "format": "pdf",
+          "type": "fact",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb04",
+          "format": "pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb05",
+          "format": "pdf",
+          "type": "number",
+          "position": "start",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb06",
+          "format": "pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb07",
+          "format": "pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb08",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb09",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb10",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb11",
+          "format": "pdf",
+          "type": "trap",
+          "position": "start",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb12",
+          "format": "pdf",
+          "type": "trap",
+          "position": "end",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb13",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb14",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "sb17",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "sentence_bert.pdf",
+          "results": 4
+        },
+        {
+          "id": "sb18",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "sentence_bert.pdf",
+          "results": 4
+        },
+        {
+          "id": "sb19",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "origin_of_species.txt",
+            "exoplanet_summary.xlsx",
+            "exoplanet_summary.xlsx",
+            "exoplanet_summary.xlsx"
+          ]
+        },
+        {
+          "id": "sb20",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "sentence_bert.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "chain_of_thought.pdf",
+            "sentence_bert.pdf",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "ct01",
+          "format": "pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct02",
+          "format": "pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct03",
+          "format": "pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "large_language_model.html",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct04",
+          "format": "pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct05",
+          "format": "pdf",
+          "type": "number",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct06",
+          "format": "pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct07",
+          "format": "pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct08",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct09",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "large_language_model.html",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "sentence_bert.pdf"
+          ]
+        },
+        {
+          "id": "ct10",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "ct11",
+          "format": "pdf",
+          "type": "trap",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct12",
+          "format": "pdf",
+          "type": "trap",
+          "position": "middle",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct13",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct14",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct17",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "chain_of_thought.pdf",
+          "results": 4
+        },
+        {
+          "id": "ct18",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "chain_of_thought.pdf",
+          "results": 4
+        },
+        {
+          "id": "ct19",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ct20",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "start",
+          "file": "chain_of_thought.pdf",
+          "results": 2,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "nr01",
+          "format": "pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr02",
+          "format": "pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr03",
+          "format": "pdf",
+          "type": "fact",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr04",
+          "format": "pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr05",
+          "format": "pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr06",
+          "format": "pdf",
+          "type": "number",
+          "position": "end",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr07",
+          "format": "pdf",
+          "type": "number",
+          "position": "end",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr08",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr09",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr10",
+          "format": "pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr11",
+          "format": "pdf",
+          "type": "trap",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr12",
+          "format": "pdf",
+          "type": "trap",
+          "position": "end",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr13",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr14",
+          "format": "pdf",
+          "type": "two_sections",
+          "position": "start",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "nr17",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4
+        },
+        {
+          "id": "nr18",
+          "format": "pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4
+        },
+        {
+          "id": "nr19",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "nr20",
+          "format": "pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "nist_ai_rmf.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nist_ai_rmf.pdf",
+            "large_language_model.html",
+            "large_language_model.html",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "d201",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "acetaldehyde_smac.docx",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d202",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d203",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d204",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d205",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d206",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d207",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d208",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d209",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 2,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "d210",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "photosynthesis.html",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d211",
+          "format": "scanned_pdf",
+          "type": "trap",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d212",
+          "format": "scanned_pdf",
+          "type": "trap",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d213",
+          "format": "scanned_pdf",
+          "type": "two_sections",
+          "position": "end",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d214",
+          "format": "scanned_pdf",
+          "type": "two_sections",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d217",
+          "format": "scanned_pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4
+        },
+        {
+          "id": "d218",
+          "format": "scanned_pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4
+        },
+        {
+          "id": "d219",
+          "format": "scanned_pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d220",
+          "format": "scanned_pdf",
+          "type": "follow_up",
+          "position": "start",
+          "file": "nasa_tn_d2755_scanned.pdf",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "d301",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d302",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d303",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d304",
+          "format": "scanned_pdf",
+          "type": "fact",
+          "position": "end",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 2,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "d305",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d306",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d307",
+          "format": "scanned_pdf",
+          "type": "number",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d308",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "nist_ai_rmf.pdf",
+            "large_language_model.html",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "d309",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "d310",
+          "format": "scanned_pdf",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d311",
+          "format": "scanned_pdf",
+          "type": "trap",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d312",
+          "format": "scanned_pdf",
+          "type": "trap",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d313",
+          "format": "scanned_pdf",
+          "type": "two_sections",
+          "position": "end",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "d314",
+          "format": "scanned_pdf",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d317",
+          "format": "scanned_pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4
+        },
+        {
+          "id": "d318",
+          "format": "scanned_pdf",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4
+        },
+        {
+          "id": "d319",
+          "format": "scanned_pdf",
+          "type": "follow_up",
+          "position": "start",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "nasa_tn_d3580_scanned.pdf"
+          ]
+        },
+        {
+          "id": "d320",
+          "format": "scanned_pdf",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "nasa_tn_d3580_scanned.pdf",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d3580_scanned.pdf",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        },
+        {
+          "id": "ac01",
+          "format": "docx",
+          "type": "fact",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac02",
+          "format": "docx",
+          "type": "fact",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac03",
+          "format": "docx",
+          "type": "fact",
+          "position": "middle",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac04",
+          "format": "docx",
+          "type": "fact",
+          "position": "end",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac05",
+          "format": "docx",
+          "type": "number",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac06",
+          "format": "docx",
+          "type": "number",
+          "position": "middle",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac07",
+          "format": "docx",
+          "type": "number",
+          "position": "end",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac08",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 3,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac09",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "ac10",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "ac11",
+          "format": "docx",
+          "type": "trap",
+          "position": "middle",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac12",
+          "format": "docx",
+          "type": "trap",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "ac13",
+          "format": "docx",
+          "type": "two_sections",
+          "position": "end",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac14",
+          "format": "docx",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "ac17",
+          "format": "docx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4
+        },
+        {
+          "id": "ac18",
+          "format": "docx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4
+        },
+        {
+          "id": "ac19",
+          "format": "docx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "pco2_supplement.xlsx",
+            "pco2_supplement.xlsx",
+            "pco2_supplement.xlsx",
+            "pco2_supplement.xlsx"
+          ]
+        },
+        {
+          "id": "ac20",
+          "format": "docx",
+          "type": "follow_up",
+          "position": "end",
+          "file": "acetaldehyde_smac.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "large_language_model.html",
+            "chain_of_thought.pdf",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "wf01",
+          "format": "docx",
+          "type": "fact",
+          "position": "start",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf02",
+          "format": "docx",
+          "type": "fact",
+          "position": "start",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf03",
+          "format": "docx",
+          "type": "fact",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf04",
+          "format": "docx",
+          "type": "fact",
+          "position": "end",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf05",
+          "format": "docx",
+          "type": "number",
+          "position": "start",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf06",
+          "format": "docx",
+          "type": "number",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf07",
+          "format": "docx",
+          "type": "number",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf08",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "photosynthesis.html",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf09",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf10",
+          "format": "docx",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf11",
+          "format": "docx",
+          "type": "trap",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf12",
+          "format": "docx",
+          "type": "trap",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf13",
+          "format": "docx",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf14",
+          "format": "docx",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf17",
+          "format": "docx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "wfirst_detector_report.docx",
+          "results": 4
+        },
+        {
+          "id": "wf18",
+          "format": "docx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "wfirst_detector_report.docx",
+          "results": 4
+        },
+        {
+          "id": "wf19",
+          "format": "docx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx",
+            "wfirst_detector_report.docx"
+          ]
+        },
+        {
+          "id": "wf20",
+          "format": "docx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "wfirst_detector_report.docx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "wfirst_detector_report.docx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe01",
+          "format": "pptx",
+          "type": "fact",
+          "position": "start",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe02",
+          "format": "pptx",
+          "type": "fact",
+          "position": "start",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe03",
+          "format": "pptx",
+          "type": "fact",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe04",
+          "format": "pptx",
+          "type": "fact",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "swift_study.pptx",
+            "chain_of_thought.pdf",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "xe05",
+          "format": "pptx",
+          "type": "number",
+          "position": "start",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "exoplanet_summary.xlsx",
+            "exoplanet_summary.xlsx",
+            "exoplanet_summary.xlsx"
+          ]
+        },
+        {
+          "id": "xe06",
+          "format": "pptx",
+          "type": "number",
+          "position": "middle",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "xe07",
+          "format": "pptx",
+          "type": "number",
+          "position": "middle",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "xe08",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "acetaldehyde_smac.docx",
+            "xeva_flight_operations.pptx",
+            "acetaldehyde_smac.docx"
+          ]
+        },
+        {
+          "id": "xe09",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "nasa_tn_d3580_scanned.pdf",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe10",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe11",
+          "format": "pptx",
+          "type": "trap",
+          "position": "middle",
+          "file": "xeva_flight_operations.pptx",
+          "results": 1,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe12",
+          "format": "pptx",
+          "type": "trap",
+          "position": "middle",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "xe13",
+          "format": "pptx",
+          "type": "two_sections",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe14",
+          "format": "pptx",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx",
+            "xeva_flight_operations.pptx"
+          ]
+        },
+        {
+          "id": "xe17",
+          "format": "pptx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4
+        },
+        {
+          "id": "xe18",
+          "format": "pptx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "xeva_flight_operations.pptx",
+          "results": 3
+        },
+        {
+          "id": "xe19",
+          "format": "pptx",
+          "type": "follow_up",
+          "position": "end",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "xe20",
+          "format": "pptx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "xeva_flight_operations.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "xeva_flight_operations.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "exoplanets.csv"
+          ]
+        },
+        {
+          "id": "sw01",
+          "format": "pptx",
+          "type": "fact",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "nasa_tn_d3580_scanned.pdf",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw02",
+          "format": "pptx",
+          "type": "fact",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw03",
+          "format": "pptx",
+          "type": "fact",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw04",
+          "format": "pptx",
+          "type": "fact",
+          "position": "end",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw05",
+          "format": "pptx",
+          "type": "number",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw06",
+          "format": "pptx",
+          "type": "number",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw07",
+          "format": "pptx",
+          "type": "number",
+          "position": "middle",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw08",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw09",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw10",
+          "format": "pptx",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw11",
+          "format": "pptx",
+          "type": "trap",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw12",
+          "format": "pptx",
+          "type": "trap",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw13",
+          "format": "pptx",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw14",
+          "format": "pptx",
+          "type": "two_sections",
+          "position": "end",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw17",
+          "format": "pptx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "swift_study.pptx",
+          "results": 4
+        },
+        {
+          "id": "sw18",
+          "format": "pptx",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "swift_study.pptx",
+          "results": 4
+        },
+        {
+          "id": "sw19",
+          "format": "pptx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "sw20",
+          "format": "pptx",
+          "type": "follow_up",
+          "position": "start",
+          "file": "swift_study.pptx",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "lm01",
+          "format": "html",
+          "type": "fact",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm02",
+          "format": "html",
+          "type": "fact",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "sentence_bert.pdf",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm03",
+          "format": "html",
+          "type": "fact",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm04",
+          "format": "html",
+          "type": "fact",
+          "position": "end",
+          "file": "large_language_model.html",
+          "results": 1,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm05",
+          "format": "html",
+          "type": "number",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "lm06",
+          "format": "html",
+          "type": "number",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "lm07",
+          "format": "html",
+          "type": "number",
+          "position": "end",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "photosynthesis.html",
+            "wfirst_detector_report.docx",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "lm08",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm09",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "lm10",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "nist_ai_rmf.pdf"
+          ]
+        },
+        {
+          "id": "lm11",
+          "format": "html",
+          "type": "trap",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm12",
+          "format": "html",
+          "type": "trap",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "large_language_model.html",
+            "chain_of_thought.pdf",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm13",
+          "format": "html",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html",
+            "large_language_model.html"
+          ]
+        },
+        {
+          "id": "lm14",
+          "format": "html",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "large_language_model.html",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "lm17",
+          "format": "html",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "large_language_model.html",
+          "results": 1
+        },
+        {
+          "id": "lm18",
+          "format": "html",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "large_language_model.html",
+          "results": 4
+        },
+        {
+          "id": "lm19",
+          "format": "html",
+          "type": "follow_up",
+          "position": "start",
+          "file": "large_language_model.html",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf",
+            "swift_study.pptx"
+          ]
+        },
+        {
+          "id": "lm20",
+          "format": "html",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "large_language_model.html",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "ph01",
+          "format": "html",
+          "type": "fact",
+          "position": "start",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph02",
+          "format": "html",
+          "type": "fact",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph03",
+          "format": "html",
+          "type": "fact",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph04",
+          "format": "html",
+          "type": "fact",
+          "position": "end",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph05",
+          "format": "html",
+          "type": "number",
+          "position": "start",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph06",
+          "format": "html",
+          "type": "number",
+          "position": "start",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph07",
+          "format": "html",
+          "type": "number",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "ph08",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "ph09",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph10",
+          "format": "html",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph11",
+          "format": "html",
+          "type": "trap",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph12",
+          "format": "html",
+          "type": "trap",
+          "position": "end",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph13",
+          "format": "html",
+          "type": "two_sections",
+          "position": "end",
+          "file": "photosynthesis.html",
+          "results": 0,
+          "rank": null,
+          "top_sources": []
+        },
+        {
+          "id": "ph14",
+          "format": "html",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html",
+            "photosynthesis.html"
+          ]
+        },
+        {
+          "id": "ph17",
+          "format": "html",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "photosynthesis.html",
+          "results": 0
+        },
+        {
+          "id": "ph18",
+          "format": "html",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "photosynthesis.html",
+          "results": 4
+        },
+        {
+          "id": "ph19",
+          "format": "html",
+          "type": "follow_up",
+          "position": "middle",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "exoplanets.csv",
+            "exoplanets.csv",
+            "exoplanets.csv",
+            "exoplanets.csv"
+          ]
+        },
+        {
+          "id": "ph20",
+          "format": "html",
+          "type": "follow_up",
+          "position": "start",
+          "file": "photosynthesis.html",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os01",
+          "format": "txt",
+          "type": "fact",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os02",
+          "format": "txt",
+          "type": "fact",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os03",
+          "format": "txt",
+          "type": "fact",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os04",
+          "format": "txt",
+          "type": "fact",
+          "position": "middle",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os05",
+          "format": "txt",
+          "type": "number",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os06",
+          "format": "txt",
+          "type": "number",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os07",
+          "format": "txt",
+          "type": "number",
+          "position": "end",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os08",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os09",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os10",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "end",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "nasa_tn_d2755_scanned.pdf",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "os11",
+          "format": "txt",
+          "type": "trap",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "art_of_war.txt",
+            "nasa_tn_d3580_scanned.pdf",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "os12",
+          "format": "txt",
+          "type": "trap",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os13",
+          "format": "txt",
+          "type": "two_sections",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os14",
+          "format": "txt",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 4,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os17",
+          "format": "txt",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "origin_of_species.txt",
+          "results": 4
+        },
+        {
+          "id": "os18",
+          "format": "txt",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "origin_of_species.txt",
+          "results": 4
+        },
+        {
+          "id": "os19",
+          "format": "txt",
+          "type": "follow_up",
+          "position": "start",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "os20",
+          "format": "txt",
+          "type": "follow_up",
+          "position": "end",
+          "file": "origin_of_species.txt",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt",
+            "origin_of_species.txt"
+          ]
+        },
+        {
+          "id": "aw01",
+          "format": "txt",
+          "type": "fact",
+          "position": "start",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 3,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw02",
+          "format": "txt",
+          "type": "fact",
+          "position": "start",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw03",
+          "format": "txt",
+          "type": "fact",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw04",
+          "format": "txt",
+          "type": "fact",
+          "position": "end",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw05",
+          "format": "txt",
+          "type": "number",
+          "position": "start",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw06",
+          "format": "txt",
+          "type": "number",
+          "position": "end",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw07",
+          "format": "txt",
+          "type": "number",
+          "position": "end",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "chain_of_thought.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "aw08",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw09",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "start",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw10",
+          "format": "txt",
+          "type": "paraphrase",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw11",
+          "format": "txt",
+          "type": "trap",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 2,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw12",
+          "format": "txt",
+          "type": "trap",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw13",
+          "format": "txt",
+          "type": "two_sections",
+          "position": "end",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw14",
+          "format": "txt",
+          "type": "two_sections",
+          "position": "middle",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt"
+          ]
+        },
+        {
+          "id": "aw17",
+          "format": "txt",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "art_of_war.txt",
+          "results": 4
+        },
+        {
+          "id": "aw18",
+          "format": "txt",
+          "type": "out_of_scope",
+          "position": "none",
+          "file": "art_of_war.txt",
+          "results": 4
+        },
+        {
+          "id": "aw19",
+          "format": "txt",
+          "type": "follow_up",
+          "position": "end",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": null,
+          "top_sources": [
+            "origin_of_species.txt",
+            "nist_ai_rmf.pdf",
+            "nist_ai_rmf.pdf",
+            "chain_of_thought.pdf"
+          ]
+        },
+        {
+          "id": "aw20",
+          "format": "txt",
+          "type": "follow_up",
+          "position": "start",
+          "file": "art_of_war.txt",
+          "results": 4,
+          "rank": 1,
+          "top_sources": [
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "art_of_war.txt",
+            "nasa_tn_d2755_scanned.pdf"
+          ]
+        }
+      ]
+    }
+  }
+}
