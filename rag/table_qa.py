@@ -88,6 +88,27 @@ def column_type(values):
     return "TEXT"
 
 
+def header_position(rows):
+    """
+    Long-document fix (2026-12-21): which of a sheet's non-empty rows holds the
+    column names. Scientific sheets often start with a title or a note:
+        row 1   Table S3: Data as plotted in Figure 3 and described in Methods.
+        row 4   Sample ID | Depth in core (cm) | Age (ka) | ...      <- header
+        row 5   668B 3H-6 92-94 | 2063 | 1384 | ...
+    The header is the first row that fills at least half of the table's width
+    (a title fills one cell) and holds mostly text (a data row holds numbers).
+    Looks at the first 10 rows; if no row fits, the first row is the header.
+    """
+    filled = lambda r: [c for c in r if c not in (None, "")]
+    width = max(len(filled(r)) for r in rows[:20])
+    for i, r in enumerate(rows[:10]):
+        cells = filled(r)
+        texts = [c for c in cells if isinstance(c, str) and not isinstance(to_number(c), (int, float))]
+        if len(cells) >= max(2, width / 2) and len(texts) > len(cells) / 2:
+            return i
+    return 0
+
+
 def read_tables(data_folder="data", only=None):
     """
     Every table in data/ as (table name, source metadata, column names, rows).
@@ -112,10 +133,15 @@ def read_tables(data_folder="data", only=None):
                 numbered = [(n, list(r)) for n, r in enumerate(sheet.iter_rows(values_only=True), start=1)
                             if any(c not in (None, "") for c in r)]
                 if numbered:
-                    header = [h if h not in (None, "") else f"column_{i}" for i, h in enumerate(numbered[0][1], 1)]
-                    rows = [(n, [to_number(v) for v in r]) for n, r in numbered[1:]]
-                    tables.append((sql_name(f"{path.stem}_{sheet.title}"),
-                                   {"source": str(path), "type": "xlsx", "sheet": sheet.title}, header, rows))
+                    top = header_position([r for _, r in numbered])
+                    header = [h if h not in (None, "") else f"column_{i}" for i, h in enumerate(numbered[top][1], 1)]
+                    rows = [(n, [to_number(v) for v in r]) for n, r in numbered[top + 1:]]
+                    metadata = {"source": str(path), "type": "xlsx", "sheet": sheet.title}
+                    # The title and notes above the header tell the LLM what the table is.
+                    note = " ".join(str(c) for _, r in numbered[:top] for c in r if c not in (None, ""))
+                    if note:
+                        metadata["note"] = note
+                    tables.append((sql_name(f"{path.stem}_{sheet.title}"), metadata, header, rows))
             workbook.close()
     return tables
 
@@ -161,9 +187,15 @@ class TableDB:
         blocks = []
         for name, columns in self.columns.items():
             example = run_sql(self, f'SELECT * FROM "{name}" LIMIT {SAMPLE_ROWS}')[1]
-            column_text = ", ".join(["_row INTEGER"] + [f"{c} {t}" for c, _, t in columns])
+            # Long-document fix (2026-12-21): show the original name when the SQL
+            # name lost information ('pCO2 2σ (µatm)' -> pco2_2_atm, 'δ18O (‰)' -> t_18o).
+            column_text = ", ".join(["_row INTEGER"] + [
+                f"{c} {t}" + (f' ("{o}")' if sql_name(str(o)) != str(o) and not str(o).startswith("column_") else "")
+                for c, o, t in columns])
+            note = self.sources[name].get("note")
             blocks.append(f"TABLE {name}  (from {format_source(self.sources[name])})\n"
-                          f"  columns: {column_text}\n"
+                          + (f"  note: {note}\n" if note else "")
+                          + f"  columns: {column_text}\n"
                           f"  example rows: {'; '.join(map(str, example))}")
         return "\n\n".join(blocks)
 

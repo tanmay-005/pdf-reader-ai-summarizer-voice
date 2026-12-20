@@ -2832,6 +2832,13 @@ Why not all 13: the 13 were rank 1–2 with NO filter at all, but some of them h
 
 **Fix 2: an empty table cell is NULL** (`rag/table_qa.py`, `to_number`). The CSV reader gives an empty cell as `''`, and we stored it as text. In SQLite, any text sorts ABOVE every number, so in `exoplanets.csv` (31 planets with no mass) `MAX(pl_bmasse)` returned `''`, and the answer to "Which planet is the heaviest?" listed 31 planets with no mass. Now `to_number('')` returns `None` (SQL NULL), which `MAX`, `MIN`, `AVG` and `COUNT(column)` skip. Check: `SELECT MAX(pl_bmasse), COUNT(pl_bmasse), COUNT(*)` → `9534.85, 6457, 6488` (before: `'', 6488, 6488`). Excel cells were not affected: openpyxl already gives `None` for an empty cell.
 
+**Fix 3: find the real header row of an Excel sheet** (`rag/table_qa.py`, `header_position`). Scientific sheets often start with a title or a note above the table. `read_tables` took the first non-empty row as the header, so in `pco2_supplement.xlsx` the columns were named after the title ("Table S3: Data as plotted…", `column_2` …) and the real names became a data row; Gemini then guessed `column_13`, which is pCO2 2σ, not pCO2. Now the header is the first of the first 10 rows that fills at least half of the table's width (a title fills one cell) and holds mostly text (a data row holds numbers). The rows above it become a `note` that the schema shows. Two more details:
+
+- the schema shows the ORIGINAL column name when the SQL name lost something: `pco2_2_atm REAL ("pCO2 2σ (µatm)")`, `t_11b REAL ("δ11B (‰)")`;
+- sheets whose first row is the header (all our short test files) are unchanged: same columns, no note.
+
+Check: Table S3 → 33 rows, `MAX(pco2_atm)` = 326.8, `AVG(sst_c)` = 26.39 (the answer key's values). Table S4 has its header at row 4 (after a title and a note). Its six side-by-side blocks still share one table with numbered column copies; that is not fixed.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -3225,7 +3232,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); fix 2 done (empty cells as NULL); next: Excel header row
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); fix 2 done (empty cells as NULL); fix 3 done (Excel header row, original column names in the schema); next: run the tests again
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -6297,6 +6304,27 @@ def column_type(values):
     return "TEXT"
 
 
+def header_position(rows):
+    """
+    Long-document fix (2026-12-21): which of a sheet's non-empty rows holds the
+    column names. Scientific sheets often start with a title or a note:
+        row 1   Table S3: Data as plotted in Figure 3 and described in Methods.
+        row 4   Sample ID | Depth in core (cm) | Age (ka) | ...      <- header
+        row 5   668B 3H-6 92-94 | 2063 | 1384 | ...
+    The header is the first row that fills at least half of the table's width
+    (a title fills one cell) and holds mostly text (a data row holds numbers).
+    Looks at the first 10 rows; if no row fits, the first row is the header.
+    """
+    filled = lambda r: [c for c in r if c not in (None, "")]
+    width = max(len(filled(r)) for r in rows[:20])
+    for i, r in enumerate(rows[:10]):
+        cells = filled(r)
+        texts = [c for c in cells if isinstance(c, str) and not isinstance(to_number(c), (int, float))]
+        if len(cells) >= max(2, width / 2) and len(texts) > len(cells) / 2:
+            return i
+    return 0
+
+
 def read_tables(data_folder="data", only=None):
     """
     Every table in data/ as (table name, source metadata, column names, rows).
@@ -6321,10 +6349,15 @@ def read_tables(data_folder="data", only=None):
                 numbered = [(n, list(r)) for n, r in enumerate(sheet.iter_rows(values_only=True), start=1)
                             if any(c not in (None, "") for c in r)]
                 if numbered:
-                    header = [h if h not in (None, "") else f"column_{i}" for i, h in enumerate(numbered[0][1], 1)]
-                    rows = [(n, [to_number(v) for v in r]) for n, r in numbered[1:]]
-                    tables.append((sql_name(f"{path.stem}_{sheet.title}"),
-                                   {"source": str(path), "type": "xlsx", "sheet": sheet.title}, header, rows))
+                    top = header_position([r for _, r in numbered])
+                    header = [h if h not in (None, "") else f"column_{i}" for i, h in enumerate(numbered[top][1], 1)]
+                    rows = [(n, [to_number(v) for v in r]) for n, r in numbered[top + 1:]]
+                    metadata = {"source": str(path), "type": "xlsx", "sheet": sheet.title}
+                    # The title and notes above the header tell the LLM what the table is.
+                    note = " ".join(str(c) for _, r in numbered[:top] for c in r if c not in (None, ""))
+                    if note:
+                        metadata["note"] = note
+                    tables.append((sql_name(f"{path.stem}_{sheet.title}"), metadata, header, rows))
             workbook.close()
     return tables
 
@@ -6370,9 +6403,15 @@ class TableDB:
         blocks = []
         for name, columns in self.columns.items():
             example = run_sql(self, f'SELECT * FROM "{name}" LIMIT {SAMPLE_ROWS}')[1]
-            column_text = ", ".join(["_row INTEGER"] + [f"{c} {t}" for c, _, t in columns])
+            # Long-document fix (2026-12-21): show the original name when the SQL
+            # name lost information ('pCO2 2σ (µatm)' -> pco2_2_atm, 'δ18O (‰)' -> t_18o).
+            column_text = ", ".join(["_row INTEGER"] + [
+                f"{c} {t}" + (f' ("{o}")' if sql_name(str(o)) != str(o) and not str(o).startswith("column_") else "")
+                for c, o, t in columns])
+            note = self.sources[name].get("note")
             blocks.append(f"TABLE {name}  (from {format_source(self.sources[name])})\n"
-                          f"  columns: {column_text}\n"
+                          + (f"  note: {note}\n" if note else "")
+                          + f"  columns: {column_text}\n"
                           f"  example rows: {'; '.join(map(str, example))}")
         return "\n\n".join(blocks)
 
