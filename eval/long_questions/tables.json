@@ -316,7 +316,7 @@
       "question": "What is the average sea surface temperature in Table S3?",
       "answer": "About 26.39 °C",
       "must_contain": [
-        "26.4|26.39"
+        "26.38|26.39|26.4"
       ],
       "needs": "average"
     },
@@ -382,7 +382,7 @@
       "question": "What is the highest pCO2 in the Bartoli et al. 2011 data?",
       "answer": "About 355.6 µatm, at about 4580 ka (core 999A)",
       "must_contain": [
-        "355.6|356"
+        "355.57|355.6|356"
       ],
       "needs": "the second block; repeated column names"
     },

@@ -37,7 +37,10 @@ def grade(item, answer):
         return is_refusal(answer)
     text = answer.lower().replace(",", "")          # "1,071" -> "1071"
     # Whole words only: "5" must not match inside "2045", "Io" not inside "Probe-10" ...
-    found = lambda w: re.search(rf"(?<![\w.]){re.escape(w.lower().replace(',', ''))}(?![\w])", text)
+    # A key with a decimal point also matches more digits: "326.8" is in "326.843"
+    # (the answer gives the full SQL value; the key is rounded). "5" stays strict.
+    more = lambda w: r"\d*" if re.fullmatch(r"\d+\.\d+", w) else ""
+    found = lambda w: re.search(rf"(?<![\w.]){re.escape(w.lower().replace(',', ''))}{more(w)}(?![\w])", text)
     # Long set: "703.9|704" = either version is right (a model may round)
     return not is_refusal(answer) and all(any(found(alt) for alt in w.split("|")) for w in item["must_contain"])
 

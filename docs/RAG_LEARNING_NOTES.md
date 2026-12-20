@@ -2839,6 +2839,23 @@ Why not all 13: the 13 were rank 1–2 with NO filter at all, but some of them h
 
 Check: Table S3 → 33 rows, `MAX(pco2_atm)` = 326.8, `AVG(sst_c)` = 26.39 (the answer key's values). Table S4 has its header at row 4 (after a title and a note). Its six side-by-side blocks still share one table with numbered column copies; that is not fixed.
 
+**A regression from fix 3, found by the retest.** The first table run after the fixes lost ex07 ("median radius of transit planets"), which had passed before. The schema showed every original column name in double quotes, and Gemini copied `"Median radius (Earth radii)"` into its SQL. SQLite reads a double-quoted name that is not a column as a TEXT VALUE, so the query ran with no error and matched no rows. Now the original name is shown only when the SQL name lost symbols (`lost_symbols()`: σ, δ, µ, ‰, º), and as `[label: pCO2 2σ (µatm)]`, not in quotes. ex07 passes again.
+
+**Grading: rounded keys.** The answers give the full SQL value ("326.843"), but the keys were rounded ("326.8"), so 5 right answers were marked wrong (pc02, pc03, pc04, pc09, and ex19 earlier). `grade()` now lets a key with a decimal point match more digits ("326.8" in "326.843"); a key without one stays a whole word ("5" is still not in "2045"). Where the rounding changes the digits (26.3859 → "26.39", 355.574 → "355.6"), the key also lists the cut value ("26.38", "355.57"). The baseline was regraded with the same rules (still 26/40), so the comparison is fair.
+
+**The results after the three fixes:**
+
+| Test | Before | After |
+|---|---|---|
+| retrieval, long set, file mode | 76% | **81%** |
+| retrieval, long set, all 16 files | 74% | **78%** |
+| retrieval, short set | 98.1% | 98.1% |
+| tables, long set (40) | 26/40 | **34/40** |
+| — exoplanets.csv / exoplanet_summary.xlsx / pco2_supplement.xlsx | 14/20, 9/10, 3/10 | 16/20, 9/10, **9/10** |
+| tables, short set (13) | 13/13 | 13/13 |
+
+Still wrong: ex06, ex11, ex12 (Gemini uses a smaller summary sheet, such as "Nearest 150 planets", for a question about all planets); ex16 (the planned trap: Kepler-90 is listed as KOI-351); pc09 (Bartoli's data is in the SECOND side-by-side block of Table S4, with other column copies); xs10 (a follow-up for which Gemini wrote no SQL; ex14 and xs10 change between runs). Results: `eval/results/long_tables_fixes.json`, `eval/results/tables_after_long_fixes.json`.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -3232,7 +3249,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); fix 2 done (empty cells as NULL); fix 3 done (Excel header row, original column names in the schema); next: run the tests again
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); fix 2 done (empty cells as NULL); fix 3 done (Excel header row, original column names in the schema); retest: retrieval 81%/78%, tables 34/40, short sets unchanged; open: summary-sheet confusion (ex06/11/12), side-by-side blocks (pc09), the other text findings
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -6304,6 +6321,11 @@ def column_type(values):
     return "TEXT"
 
 
+def lost_symbols(name):
+    """True if a column name has symbols that its SQL name drops (σ, δ, µ, ‰, º ...)."""
+    return any(not (ch.isascii() and (ch.isalnum() or ch in " _-()/,.%")) for ch in name)
+
+
 def header_position(rows):
     """
     Long-document fix (2026-12-21): which of a sheet's non-empty rows holds the
@@ -6404,9 +6426,12 @@ class TableDB:
         for name, columns in self.columns.items():
             example = run_sql(self, f'SELECT * FROM "{name}" LIMIT {SAMPLE_ROWS}')[1]
             # Long-document fix (2026-12-21): show the original name when the SQL
-            # name lost information ('pCO2 2σ (µatm)' -> pco2_2_atm, 'δ18O (‰)' -> t_18o).
+            # name lost symbols ('pCO2 2σ (µatm)' -> pco2_2_atm, 'δ18O (‰)' -> t_18o).
+            # Only then, and in [label: ...] form: shown in double quotes for every
+            # column, Gemini used "Median radius (Earth radii)" as a column name, and
+            # SQLite reads an unknown double-quoted name as a TEXT VALUE (no error, no rows).
             column_text = ", ".join(["_row INTEGER"] + [
-                f"{c} {t}" + (f' ("{o}")' if sql_name(str(o)) != str(o) and not str(o).startswith("column_") else "")
+                f"{c} {t}" + (f" [label: {o}]" if lost_symbols(str(o)) else "")
                 for c, o, t in columns])
             note = self.sources[name].get("note")
             blocks.append(f"TABLE {name}  (from {format_source(self.sources[name])})\n"
@@ -8559,7 +8584,10 @@ def grade(item, answer):
         return is_refusal(answer)
     text = answer.lower().replace(",", "")          # "1,071" -> "1071"
     # Whole words only: "5" must not match inside "2045", "Io" not inside "Probe-10" ...
-    found = lambda w: re.search(rf"(?<![\w.]){re.escape(w.lower().replace(',', ''))}(?![\w])", text)
+    # A key with a decimal point also matches more digits: "326.8" is in "326.843"
+    # (the answer gives the full SQL value; the key is rounded). "5" stays strict.
+    more = lambda w: r"\d*" if re.fullmatch(r"\d+\.\d+", w) else ""
+    found = lambda w: re.search(rf"(?<![\w.]){re.escape(w.lower().replace(',', ''))}{more(w)}(?![\w])", text)
     # Long set: "703.9|704" = either version is right (a model may round)
     return not is_refusal(answer) and all(any(found(alt) for alt in w.split("|")) for w in item["must_contain"])
 
@@ -16823,7 +16851,7 @@ telescopes.docx
       "question": "What is the average sea surface temperature in Table S3?",
       "answer": "About 26.39 °C",
       "must_contain": [
-        "26.4|26.39"
+        "26.38|26.39|26.4"
       ],
       "needs": "average"
     },
@@ -16889,7 +16917,7 @@ telescopes.docx
       "question": "What is the highest pCO2 in the Bartoli et al. 2011 data?",
       "answer": "About 355.6 µatm, at about 4580 ka (core 999A)",
       "must_contain": [
-        "355.6|356"
+        "355.57|355.6|356"
       ],
       "needs": "the second block; repeated column names"
     },

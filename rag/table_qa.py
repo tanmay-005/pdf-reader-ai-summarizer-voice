@@ -88,6 +88,11 @@ def column_type(values):
     return "TEXT"
 
 
+def lost_symbols(name):
+    """True if a column name has symbols that its SQL name drops (σ, δ, µ, ‰, º ...)."""
+    return any(not (ch.isascii() and (ch.isalnum() or ch in " _-()/,.%")) for ch in name)
+
+
 def header_position(rows):
     """
     Long-document fix (2026-12-21): which of a sheet's non-empty rows holds the
@@ -188,9 +193,12 @@ class TableDB:
         for name, columns in self.columns.items():
             example = run_sql(self, f'SELECT * FROM "{name}" LIMIT {SAMPLE_ROWS}')[1]
             # Long-document fix (2026-12-21): show the original name when the SQL
-            # name lost information ('pCO2 2σ (µatm)' -> pco2_2_atm, 'δ18O (‰)' -> t_18o).
+            # name lost symbols ('pCO2 2σ (µatm)' -> pco2_2_atm, 'δ18O (‰)' -> t_18o).
+            # Only then, and in [label: ...] form: shown in double quotes for every
+            # column, Gemini used "Median radius (Earth radii)" as a column name, and
+            # SQLite reads an unknown double-quoted name as a TEXT VALUE (no error, no rows).
             column_text = ", ".join(["_row INTEGER"] + [
-                f"{c} {t}" + (f' ("{o}")' if sql_name(str(o)) != str(o) and not str(o).startswith("column_") else "")
+                f"{c} {t}" + (f" [label: {o}]" if lost_symbols(str(o)) else "")
                 for c, o, t in columns])
             note = self.sources[name].get("note")
             blocks.append(f"TABLE {name}  (from {format_source(self.sources[name])})\n"
