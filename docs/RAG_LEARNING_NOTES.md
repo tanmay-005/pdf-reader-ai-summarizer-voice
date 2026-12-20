@@ -2806,6 +2806,30 @@ ex19 was graded wrong by my answer key ("4.23" did not match "4.2307966"); fixed
 
 **What to fix first (cheap and clearly measured):** (1) MIN_SCORE before the reranker (13 retrieval misses); (2) empty table cells as NULL (ex10); (3) find the real header row in Excel sheets (7 pCO2 questions). Then measure again with the same two commands.
 
+### Long-document test set, step 4: the fixes (2026-12-21)
+
+**Fix 1: the reranker may rescue a chunk below MIN_SCORE** (`rag/retriever.py`, `RESCUE_SCORE`). Before, `search()` dropped every chunk with a cosine score under `MIN_SCORE` (0.3) *before* the cross-encoder. Now, when the reranker is on, such a chunk stays a candidate (marked `weak`) and is kept only if the cross-encoder gives it at least `RESCUE_SCORE`. With the reranker off, nothing changes.
+
+```
+before:  20 candidates -> drop cosine < 0.3 -> rerank the rest -> top 4
+after:   20 candidates -> rerank all -> drop (cosine < 0.3 AND rerank < -5) -> top 4
+```
+
+Choosing the value (the cross-encoder gives about −11 for unrelated text, +1 or more for a good match):
+
+| RESCUE_SCORE | long, file mode | long, all files | short set | out-of-scope with no chunk (long / short) |
+|---|---|---|---|---|
+| no rescue (old) | 76.4% | 74.2% | 98.1% | 2/26, 1/2 |
+| +2 | 78.6% | 76.4% | 98.1% | 2/26, 1/2 |
+| 0 and −2 | 79.1% | 76.9% | 98.1% | 2/26, 1/2 |
+| **−5 (chosen)** | **81.3%** | **78.0%** | **98.1%** | **2/26, 1/2** |
+| −8 | 81.3% | 78.0% | 98.1% | 1/26, 1/2 |
+| no limit | 81.9% | 77.5% | 98.1% | 0/26, 0/2 |
+
+Result with −5: 9 more questions found (sb02, sb04, ct09, ct14, d304, d308, sw03, ph13, aw14), none lost; two-part questions 54% → 65%; follow-ups searched as typed 46% → 65%. On the 54 short questions only one top-4 list changed (q26 gets a 4th chunk; the right one is still there), so the earlier answer tests stay valid. Results: `eval/results/long_fix1_rescue.json`.
+
+Why not all 13: the 13 were rank 1–2 with NO filter at all, but some of them have a cross-encoder score under −5, and "no limit" would also let every unrelated chunk through to Gemini.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -3199,7 +3223,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; first fixes: MIN_SCORE before the reranker, empty cells as NULL, Excel header row
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); next: empty cells as NULL, Excel header row
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -5529,6 +5553,20 @@ class SearchResult:
     metadata: dict
     score: float  # cosine similarity: higher = closer in meaning
     rerank_score: float | None = None   # Phase 4.3: the cross-encoder's score (None if not reranked)
+    weak: bool = False    # cosine below min_score; kept only if the reranker rescues it
+
+
+# Long-document fix (2026-12-21): a chunk whose cosine score is below MIN_SCORE
+# stays a CANDIDATE when the reranker is on, and is kept if the cross-encoder
+# gives it at least this score (its logits: about -11 unrelated, +1 or more a
+# good match). Noise in long documents (page headers, split words, figure
+# labels) pulls the cosine of a good chunk under 0.3; the cross-encoder reads
+# the question and the chunk together and still sees the answer.
+# Measured on the long set (182 questions, file mode) and the short set:
+#   no rescue 76.4%   +2: 78.6%   0 and -2: 79.1%   -5: 81.3%   -8: 81.3%   no limit: 81.9%
+#   short set 98.1% for every value. -8 and "no limit" lose the out-of-scope
+#   questions that get NO chunk (2/26 -> 1/26 -> 0/26), so -5.
+RESCUE_SCORE = -5.0
 
 
 def search(store, question, k=3, min_score=0.0, sources=None):
@@ -5566,21 +5604,29 @@ def search(store, question, k=3, min_score=0.0, sources=None):
             #    order comes from fusion, so a weak chunk can sit above a stronger one.
             #    Phase 4.2b: keep a DISTINCTIVE keyword match even below min_score
             #    (the question has a rare word only this chunk contains).
-            if score < min_score and not keyword_match:
+            #    With reranking, a weak chunk is NOT dropped here: it waits for the
+            #    cross-encoder (RESCUE_SCORE, below).
+            weak = score < min_score and not keyword_match
+            if weak and not reranking:
                 continue
             # Keep the chunk's best score, and its best (rank, query number)
             # for the order without reranking: the question's own list first.
             order = (rank, queries.index(query))
             if key not in best:
-                best[key] = [SearchResult(text=text, metadata=metadata, score=score), order]
+                best[key] = [SearchResult(text=text, metadata=metadata, score=score, weak=weak), order]
             else:
                 best[key][0].score = max(best[key][0].score, score)
+                best[key][0].weak = best[key][0].weak and weak    # strong for one query = strong
                 best[key][1] = min(best[key][1], order)
     results = [r for r, _ in sorted(best.values(), key=lambda pair: pair[1])]
+    if not reranking:
+        return results[:k]
 
     # 4. Phase 4.3: the cross-encoder reads (ORIGINAL question, chunk) together
-    #    and re-sorts all the candidates; keep the best k.
-    return rerank(question, results, k) if reranking else results[:k]
+    #    and re-sorts all the candidates. A weak chunk stays only if the
+    #    cross-encoder is sure of it; then keep the best k.
+    ranked = rerank(question, results, len(results))
+    return [r for r in ranked if not r.weak or r.rerank_score >= RESCUE_SCORE][:k]
 
 
 def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True, backend=None):

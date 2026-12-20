@@ -34,6 +34,20 @@ class SearchResult:
     metadata: dict
     score: float  # cosine similarity: higher = closer in meaning
     rerank_score: float | None = None   # Phase 4.3: the cross-encoder's score (None if not reranked)
+    weak: bool = False    # cosine below min_score; kept only if the reranker rescues it
+
+
+# Long-document fix (2026-12-21): a chunk whose cosine score is below MIN_SCORE
+# stays a CANDIDATE when the reranker is on, and is kept if the cross-encoder
+# gives it at least this score (its logits: about -11 unrelated, +1 or more a
+# good match). Noise in long documents (page headers, split words, figure
+# labels) pulls the cosine of a good chunk under 0.3; the cross-encoder reads
+# the question and the chunk together and still sees the answer.
+# Measured on the long set (182 questions, file mode) and the short set:
+#   no rescue 76.4%   +2: 78.6%   0 and -2: 79.1%   -5: 81.3%   -8: 81.3%   no limit: 81.9%
+#   short set 98.1% for every value. -8 and "no limit" lose the out-of-scope
+#   questions that get NO chunk (2/26 -> 1/26 -> 0/26), so -5.
+RESCUE_SCORE = -5.0
 
 
 def search(store, question, k=3, min_score=0.0, sources=None):
@@ -71,21 +85,29 @@ def search(store, question, k=3, min_score=0.0, sources=None):
             #    order comes from fusion, so a weak chunk can sit above a stronger one.
             #    Phase 4.2b: keep a DISTINCTIVE keyword match even below min_score
             #    (the question has a rare word only this chunk contains).
-            if score < min_score and not keyword_match:
+            #    With reranking, a weak chunk is NOT dropped here: it waits for the
+            #    cross-encoder (RESCUE_SCORE, below).
+            weak = score < min_score and not keyword_match
+            if weak and not reranking:
                 continue
             # Keep the chunk's best score, and its best (rank, query number)
             # for the order without reranking: the question's own list first.
             order = (rank, queries.index(query))
             if key not in best:
-                best[key] = [SearchResult(text=text, metadata=metadata, score=score), order]
+                best[key] = [SearchResult(text=text, metadata=metadata, score=score, weak=weak), order]
             else:
                 best[key][0].score = max(best[key][0].score, score)
+                best[key][0].weak = best[key][0].weak and weak    # strong for one query = strong
                 best[key][1] = min(best[key][1], order)
     results = [r for r, _ in sorted(best.values(), key=lambda pair: pair[1])]
+    if not reranking:
+        return results[:k]
 
     # 4. Phase 4.3: the cross-encoder reads (ORIGINAL question, chunk) together
-    #    and re-sorts all the candidates; keep the best k.
-    return rerank(question, results, k) if reranking else results[:k]
+    #    and re-sorts all the candidates. A weak chunk stays only if the
+    #    cross-encoder is sure of it; then keep the best k.
+    ranked = rerank(question, results, len(results))
+    return [r for r in ranked if not r.weak or r.rerank_score >= RESCUE_SCORE][:k]
 
 
 def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True, backend=None):
