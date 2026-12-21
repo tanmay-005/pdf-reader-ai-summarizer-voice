@@ -258,3 +258,12 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | Wikipedia source lists and link boxes were 38–44% of the HTML text | The loader removed noise by tag (`<nav>`, `<footer>`); Wikipedia marks it by class | Measured the share of the text for each class; checked that every answer phrase is still there after the removal | `HTML_NOISE_MARKS` (roles and classes). File mode 27 → **28 of 28**; all files 26 of 28, unchanged (two gained, two lost by moved chunk borders). Questions about a web page's sources cannot be answered any more |
 | A scratch script could not import `html.entities` | I had named another scratch script `html.py`, and it hid Python's own `html` module | Read the traceback: the import went to my file | Renamed it. Lesson: never name a script like a standard module |
 | **Result of the text cleanup** | | The full long test, before and after | File mode 81% → **84%**, all files 78% → **80%**, short set 98% unchanged. Still open: Gutenberg licence, repeated slide titles, 30 misses |
+
+### 10.7 The right table (21 December, third part)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| Questions about all planets were answered from a small summary sheet (ex06, ex11, ex12) | The schema did not show how big a table is, or that it is a part of another one | Asked each question 3 times per version. Tried prompt rules first: each wording repaired one question and broke another | `find_parts()` proves by the names which table is `ONLY A PART`; the schema shows row counts, file kind and value ranges; Gemini writes a `plan` before the SQL. Long set 33 → **38 of 40**, short set 13/13; the five hard questions through the router 3 → **13 of 15** |
+| "How many transit planets in 2026?" got no SQL (xs10) | Gemini could not see that the sheet has a row for 2026, and it had to write `can_answer` first, before any thought | Compared the schema with and without value ranges | Value ranges and the `plan` field: 3 of 3 |
+| xs09 was marked wrong for a right answer | My key expected "not found", but the CSV file in the same test has the value | Looked up the value in the file | Key corrected; all earlier runs graded again (26 → 25, 34 → 33) |
+| Still open | | | ex16 (one star, two names); xs08 with `/table`; ex06 and ex11 are wrong about 1 time in 3 through the router |

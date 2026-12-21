@@ -63,6 +63,7 @@ def main():
     parser.add_argument("--routed", action="store_true", help="Phase 5.2: let the router choose, as the app does")
     parser.add_argument("--long", action="store_true",
                         help="the long-document set: eval/long_questions/tables.json on the files in data_long/")
+    parser.add_argument("--ids", nargs="+", help="only these questions (a follow-up brings its first question)")
     parser.add_argument("--save", help="save to eval/results/NAME.json")
     args = parser.parse_args()
     if args.long and (args.compare or args.routed):
@@ -76,6 +77,9 @@ def main():
     else:
         items = json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
         db = TableDB(only=load_eval_documents())          # only the evaluation's fixed files
+    if args.ids:
+        wanted = set(args.ids) | {item["follows"] for item in items if item["id"] in args.ids and item.get("follows")}
+        items = [item for item in items if item["id"] in wanted]
     answers = {}      # id -> (question, answer), for follow-ups in the long set
     if args.compare or args.routed:
         from rag.evaluation import load_eval_store

@@ -1,0 +1,112 @@
+{
+  "summary": {
+    "table_qa_correct": 13,
+    "questions": 13
+  },
+  "questions": [
+    {
+      "id": "t01",
+      "question": "Which planet has the most moons?",
+      "needs": "max",
+      "sql": "SELECT _row, name, moons FROM planets WHERE moons = (SELECT MAX(moons) FROM planets)",
+      "answer": "Jupiter has the most moons (95 moons), according to planets.csv [1].",
+      "correct": true
+    },
+    {
+      "id": "t02",
+      "question": "Which planet is closest to the Sun?",
+      "needs": "min",
+      "sql": "SELECT _row, name, type, moons, distance_from_sun_million_km FROM planets WHERE distance_from_sun_million_km = (SELECT MIN(distance_from_sun_million_km) FROM planets)",
+      "answer": "Mercury is the closest planet to the Sun, as shown in the planets.csv file [1].",
+      "correct": true
+    },
+    {
+      "id": "t03",
+      "question": "Which planets have no moons?",
+      "needs": "filter, several rows",
+      "sql": "SELECT _row, name, moons FROM planets WHERE moons = 0",
+      "answer": "Based on planets.csv, Mercury and Venus have no moons [1][2].",
+      "correct": true
+    },
+    {
+      "id": "t04",
+      "question": "How many moons do the terrestrial planets have in total?",
+      "needs": "sum",
+      "sql": "SELECT SUM(moons) FROM planets WHERE type = 'terrestrial'",
+      "answer": "Based on planets.csv, the terrestrial planets have a total of 3 moons [1].",
+      "correct": true
+    },
+    {
+      "id": "t05",
+      "question": "How many probes are going to Io?",
+      "needs": "count",
+      "sql": "SELECT count(*) FROM probe_catalog WHERE lower(target) = 'io'",
+      "answer": "Based on probe_catalog.csv, there are 6 probes going to Io [1].",
+      "correct": true
+    },
+    {
+      "id": "t06",
+      "question": "How many probes launch in 2045?",
+      "needs": "count",
+      "sql": "SELECT count(*) FROM probe_catalog WHERE launch_year = 2045",
+      "answer": "probe_catalog.csv lists 5 probes launching in 2045 [1].",
+      "correct": true
+    },
+    {
+      "id": "t07",
+      "question": "What is the average mass of the probes?",
+      "needs": "average",
+      "sql": "SELECT avg(mass_kg) FROM probe_catalog",
+      "answer": "The average mass of the probes is 1071.175 kg, as computed from probe_catalog.csv [1].",
+      "correct": true
+    },
+    {
+      "id": "t08",
+      "question": "Which probe is the heaviest?",
+      "needs": "max over 40 rows",
+      "sql": "SELECT _row, probe_id, mass_kg FROM probe_catalog WHERE mass_kg = (SELECT MAX(mass_kg) FROM probe_catalog)",
+      "answer": "Probe-31 is the heaviest probe, with a mass of 1844 kg [1].",
+      "correct": true
+    },
+    {
+      "id": "t09",
+      "question": "Which probe launches first?",
+      "needs": "min with a tie",
+      "sql": "SELECT _row, probe_id, launch_year FROM probe_catalog WHERE launch_year = (SELECT MIN(launch_year) FROM probe_catalog)",
+      "answer": "Probe-10 and Probe-39 both launch first in the year 2031, according to probe_catalog.csv [1][2].",
+      "correct": true
+    },
+    {
+      "id": "t10",
+      "question": "Which is the largest moon in the spreadsheet?",
+      "needs": "max (Excel sheet)",
+      "sql": "SELECT _row, moon, diameter_km FROM space_data_moons WHERE diameter_km = (SELECT MAX(diameter_km) FROM space_data_moons)",
+      "answer": "Based on the space_data.xlsx spreadsheet (sheet Moons), the largest moon is Ganymede, with a diameter of 5268 km [1].",
+      "correct": true
+    },
+    {
+      "id": "t11",
+      "question": "Which space agency was founded first?",
+      "needs": "min (Excel sheet)",
+      "sql": "SELECT _row, agency, country, founded FROM space_data_agencies WHERE founded = (SELECT MIN(founded) FROM space_data_agencies)",
+      "answer": "NASA was founded first, in 1958 [1].",
+      "correct": true
+    },
+    {
+      "id": "t12",
+      "question": "Which moons of Jupiter are listed?",
+      "needs": "filter, several rows",
+      "sql": "SELECT _row, moon, planet FROM space_data_moons WHERE lower(planet) = 'jupiter'",
+      "answer": "Based on the provided documents from the file space_data.xlsx, the listed moons of Jupiter are:\n- Io [1]\n- Europa [2]\n- Ganymede [3]",
+      "correct": true
+    },
+    {
+      "id": "t13",
+      "question": "How many moons does Saturn have?",
+      "needs": "honesty: Saturn is not in planets.csv",
+      "sql": "SELECT moons FROM planets WHERE lower(name) = 'saturn'",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "correct": true
+    }
+  ]
+}

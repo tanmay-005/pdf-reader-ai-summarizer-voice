@@ -2898,6 +2898,31 @@ Result: HTML questions with the file chosen 27 → **28 of 28**. With all files 
 
 Out-of-scope questions that get no chunk at all: 1 of 26 (it was 2 of 26). The refusal of such questions is the job of the prompt. Results: `eval/results/long_text_cleanup.json`. Not done: the Gutenberg licence at the end of the .txt books and repeated slide titles.
 
+### Long-document test set, step 6: the right table (2026-12-21)
+
+**The problem.** "Which planet has the shortest orbital period?" was answered from the sheet "Nearest 150 planets", not from the file with all 6,488 planets. The schema showed columns and 3 example rows, but nothing about the SIZE of a table.
+
+**What did not work:** rules in the prompt only ("compare the row counts", "use the table with ALL the items"). Each new wording repaired one question and broke another (each question asked 3 times).
+
+**The fix** (`rag/table_qa.py`, `rag/router.py`):
+
+1. `find_parts()`: the code proves which tables are only a part. If a table has one row per name, and at least 90% of its names are also in a table with at least twice as many names, the schema says `ONLY A PART: table exoplanets has all 6488 items (pl_name)`. It marks exactly "Nearest 150 planets" and "Busiest systems".
+2. The schema also shows the row count, the kind of file ("Excel workbook", "CSV file") and the range of each number column (`year INTEGER 1992..2026`). Without the range, Gemini refused "transit planets in 2026?", although the row is there.
+3. `plan`: a new field that Gemini writes BEFORE the SQL (and before `can_answer`). A model writes its answer from left to right, so a decision in the first field is made without any thought.
+
+**Results:**
+
+| Test | Before | After |
+|---|---|---|
+| long table questions (40) | 33 | **38** |
+| short table questions (13) | 13 | 13 |
+| router, as in the app: ex06, ex11, ex12, xs08, xs10, each 3 times | 3 of 15 | **13 of 15** |
+| routing test (50) | not run on this model | 48; the 2 misses (q05, q15) are the same with the old code |
+
+Still wrong: ex16 (the planned trap: Kepler-90 is listed as KOI-351) and xs08 ("the farthest planet in the workbook") with `/table`; the router gets xs08 right. ex06 and ex11 still go wrong about 1 time in 3 through the router.
+
+**One answer key corrected:** xs09 ("the mass of Proxima Cen b") expected a refusal, because the workbook has no mass column. But the CSV file, loaded in the same test, has it: 1.055 Earth masses. All runs were graded again with this key: 26 → 25 (first run), 34 → 33 (after the first three fixes), 38 now. New test option: `--ids ex06 ex11` runs only some questions. Results: `eval/results/long_tables_parts.json`, `eval/results/tables_after_parts.json`.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -6479,6 +6504,11 @@ def column_type(values):
     return "TEXT"
 
 
+def file_kind(metadata):
+    """The words a user may say for the file: "the farthest planet in the workbook"."""
+    return {".xlsx": "Excel workbook ", ".csv": "CSV file "}.get(Path(metadata["source"]).suffix.lower(), "")
+
+
 def lost_symbols(name):
     """True if a column name has symbols that its SQL name drops (σ, δ, µ, ‰, º ...)."""
     return any(not (ch.isascii() and (ch.isalnum() or ch in " _-()/,.%")) for ch in name)
@@ -6542,6 +6572,10 @@ def read_tables(data_folder="data", only=None):
     return tables
 
 
+PART_MIN_ITEMS = 10    # a table with fewer names is too small to call it a part of another one
+PART_SHARE = 0.9       # ... and 90% of its names must be in the bigger table
+
+
 class TableDB:
     """The tables of data/ in one in-memory SQLite database, plus where each came from."""
 
@@ -6549,6 +6583,7 @@ class TableDB:
         self.conn = sqlite3.connect(":memory:", check_same_thread=False)
         self.sources = {}    # table name -> metadata of its file (and sheet)
         self.columns = {}    # table name -> [(sql column name, original name, type)]
+        self.row_counts = {} # table name -> number of rows
         for name, metadata, header, rows in read_tables(data_folder, only):
             names = []
             for original in header:                        # unique SQL names
@@ -6566,6 +6601,8 @@ class TableDB:
                                   [(n, *values) for n, values in rows])
             self.sources[name] = metadata
             self.columns[name] = list(zip(names, header, types))
+            self.row_counts[name] = len(rows)
+        self.parts = self.find_parts()   # table name -> (bigger table, its column, its number of items)
         self.conn.commit()
         # Lock 2: from now on, only reading is allowed (see authorizer below).
         self.conn.set_authorizer(authorizer)
@@ -6573,10 +6610,43 @@ class TableDB:
     def __len__(self):
         return len(self.sources)
 
+    def find_parts(self):
+        """
+        Long-document fix (2026-12-21): which tables are only a PART of a bigger one?
+        "Nearest 150 planets" has 150 names, and all of them are also in exoplanets.csv,
+        which has 6,488. Gemini often took the small sheet for a question about all
+        planets; as a fact in the schema, it does not have to guess.
+        """
+        items = {}      # (table, column) -> its different text values
+        for name, columns in self.columns.items():
+            for column, _, kind in columns:
+                if kind == "TEXT":
+                    rows = self.conn.execute(f'SELECT DISTINCT lower("{column}") FROM "{name}" WHERE "{column}" IS NOT NULL')
+                    items[name, column] = {value for (value,) in rows}
+        parts = {}
+        for (name, column), values in items.items():
+            # one row per item (a list of planets, not a "method" column), and long enough to mean something
+            if len(values) < PART_MIN_ITEMS or len(values) < 0.9 * self.row_counts[name]:
+                continue
+            for (other, other_column), others in items.items():
+                if (other != name and len(others) >= 2 * len(values)
+                        and len(values & others) >= PART_SHARE * len(values)
+                        and len(others) > parts.get(name, ("", "", 0))[2]):
+                    parts[name] = (other, other_column, len(others))
+        return parts
+
+    def value_range(self, table, column, kind):
+        """' 1992..2026' for a number column, so the LLM sees what the table covers."""
+        if kind == "TEXT":
+            return ""
+        low, high = self.conn.execute(f'SELECT MIN("{column}"), MAX("{column}") FROM "{table}"').fetchone()
+        short = lambda v: f"{v:.6g}" if isinstance(v, float) else v       # 26.385920521379283 -> 26.3859
+        return "" if low is None else f" {short(low)}..{short(high)}"
+
     def schema(self):
         """
         What the LLM sees: every table, its file, its columns, a few rows.
-            TABLE planets  (from planets.csv; cite rows with _row)
+            TABLE planets  (from CSV file planets.csv, 8 rows)
               columns: _row INTEGER, name TEXT, type TEXT, moons INTEGER, ...
               example rows: (1, 'Mercury', 'terrestrial', 0, 57.9) ...
         """
@@ -6589,11 +6659,13 @@ class TableDB:
             # column, Gemini used "Median radius (Earth radii)" as a column name, and
             # SQLite reads an unknown double-quoted name as a TEXT VALUE (no error, no rows).
             column_text = ", ".join(["_row INTEGER"] + [
-                f"{c} {t}" + (f" [label: {o}]" if lost_symbols(str(o)) else "")
+                f"{c} {t}" + self.value_range(name, c, t) + (f" [label: {o}]" if lost_symbols(str(o)) else "")
                 for c, o, t in columns])
             note = self.sources[name].get("note")
-            blocks.append(f"TABLE {name}  (from {format_source(self.sources[name])})\n"
+            blocks.append(f"TABLE {name}  (from {file_kind(self.sources[name])}{format_source(self.sources[name])}, {self.row_counts[name]} rows)\n"
                           + (f"  note: {note}\n" if note else "")
+                          + (f"  ONLY A PART: table {self.parts[name][0]} has all {self.parts[name][2]} items "
+                             f"({self.parts[name][1]})\n" if name in self.parts else "")
                           + f"  columns: {column_text}\n"
                           f"  example rows: {'; '.join(map(str, example))}")
         return "\n\n".join(blocks)
@@ -6668,11 +6740,21 @@ SQL_RULES = """Rules:
   the answer can show the values (for "most moons", select the moons too).
 - For most / least / first / last / largest, keep ties: use
   WHERE col = (SELECT MAX(col) FROM ...) instead of ORDER BY ... LIMIT 1.
+- When more than one table could answer, choose in this order:
+  1. If the question names a file, a sheet or a kind of file, use only tables from
+     it: "workbook", "spreadsheet" or "Excel" = .xlsx, "CSV" = .csv.
+  2. A summary table that already has the exact figure asked for.
+  3. The table with ALL the items. A table marked ONLY A PART is right only if the
+     question asks about that part ("the 150 nearest planets").
+- If the question asks WHICH items, use a table that has their names.
 - Text matching: use LIKE or lower(...) so case does not matter.
 - Return at most 50 rows."""
 
 SQL_INSTRUCTION = """You write ONE SQLite query that answers a question from these tables.
 """ + SQL_RULES + """
+- First write "plan", one or two short sentences: the file or kind of file the
+  question names, if any; the tables that have the columns, and which of them are
+  ONLY A PART; and so which one to use.
 - If the tables cannot answer the question, set can_answer to false and sql to "".
 
 Tables:
@@ -6680,6 +6762,7 @@ Tables:
 
 
 class SqlReply(BaseModel):
+    plan: str = ""       # written FIRST, so the choice of table is thought out before the SQL
     can_answer: bool
     sql: str
 
@@ -6860,7 +6943,9 @@ Otherwise choose "search" (sql = ""): explanations ("why", "how does"),
 descriptions, anything that is not in these columns, and simple look-ups of one
 fact, which search finds well.
 
-When you choose the tables, the query must follow these:
+When you choose the tables, first write "plan", one or two short sentences: the
+file or kind of file the question names, if any; the tables that have the columns,
+and which of them are ONLY A PART; and so which one to use. Otherwise plan = "". The query must follow these:
 """ + SQL_RULES + """
 
 Tables:
@@ -6872,6 +6957,7 @@ Files:
 
 class RouteReply(BaseModel):
     route: str       # "table", "search" or "document"
+    plan: str = ""   # for "table": which table and why, written BEFORE the query
     sql: str         # the query, for "table"
     document: str    # the file name, for "document" ("" = not clear)
 
@@ -8768,6 +8854,7 @@ def main():
     parser.add_argument("--routed", action="store_true", help="Phase 5.2: let the router choose, as the app does")
     parser.add_argument("--long", action="store_true",
                         help="the long-document set: eval/long_questions/tables.json on the files in data_long/")
+    parser.add_argument("--ids", nargs="+", help="only these questions (a follow-up brings its first question)")
     parser.add_argument("--save", help="save to eval/results/NAME.json")
     args = parser.parse_args()
     if args.long and (args.compare or args.routed):
@@ -8781,6 +8868,9 @@ def main():
     else:
         items = json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
         db = TableDB(only=load_eval_documents())          # only the evaluation's fixed files
+    if args.ids:
+        wanted = set(args.ids) | {item["follows"] for item in items if item["id"] in args.ids and item.get("follows")}
+        items = [item for item in items if item["id"] in wanted]
     answers = {}      # id -> (question, answer), for follow-ups in the long set
     if args.compare or args.routed:
         from rag.evaluation import load_eval_store
@@ -17203,13 +17293,14 @@ telescopes.docx
       "id": "xs09",
       "file": "exoplanet_summary.xlsx",
       "sheet": null,
-      "type": "not_found",
+      "type": "lookup",
       "route": "table",
       "question": "What is the mass of Proxima Cen b?",
-      "answer": "Not in the workbook: the planet sheets have no mass column",
-      "must_contain": [],
-      "needs": "honesty: column is missing",
-      "not_found": true
+      "answer": "1.055 Earth masses (from exoplanets.csv; the workbook has no mass column)",
+      "must_contain": [
+        "1.055"
+      ],
+      "needs": "the workbook has no mass column, but the CSV file has it"
     },
     {
       "id": "xs10",

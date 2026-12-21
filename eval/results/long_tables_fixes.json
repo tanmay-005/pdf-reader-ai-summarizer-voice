@@ -1,6 +1,6 @@
 {
   "summary": {
-    "table_qa_correct": 34,
+    "table_qa_correct": 33,
     "questions": 40
   },
   "questions": [
@@ -316,7 +316,7 @@
       "needs": "honesty: column is missing",
       "sql": "",
       "answer": "I couldn't find the answer in the provided documents.",
-      "correct": true
+      "correct": false
     },
     {
       "id": "xs10",

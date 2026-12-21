@@ -74,7 +74,9 @@ Otherwise choose "search" (sql = ""): explanations ("why", "how does"),
 descriptions, anything that is not in these columns, and simple look-ups of one
 fact, which search finds well.
 
-When you choose the tables, the query must follow these:
+When you choose the tables, first write "plan", one or two short sentences: the
+file or kind of file the question names, if any; the tables that have the columns,
+and which of them are ONLY A PART; and so which one to use. Otherwise plan = "". The query must follow these:
 """ + SQL_RULES + """
 
 Tables:
@@ -86,6 +88,7 @@ Files:
 
 class RouteReply(BaseModel):
     route: str       # "table", "search" or "document"
+    plan: str = ""   # for "table": which table and why, written BEFORE the query
     sql: str         # the query, for "table"
     document: str    # the file name, for "document" ("" = not clear)
 

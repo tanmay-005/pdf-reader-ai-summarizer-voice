@@ -506,13 +506,14 @@
       "id": "xs09",
       "file": "exoplanet_summary.xlsx",
       "sheet": null,
-      "type": "not_found",
+      "type": "lookup",
       "route": "table",
       "question": "What is the mass of Proxima Cen b?",
-      "answer": "Not in the workbook: the planet sheets have no mass column",
-      "must_contain": [],
-      "needs": "honesty: column is missing",
-      "not_found": true
+      "answer": "1.055 Earth masses (from exoplanets.csv; the workbook has no mass column)",
+      "must_contain": [
+        "1.055"
+      ],
+      "needs": "the workbook has no mass column, but the CSV file has it"
     },
     {
       "id": "xs10",

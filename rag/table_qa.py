@@ -88,6 +88,11 @@ def column_type(values):
     return "TEXT"
 
 
+def file_kind(metadata):
+    """The words a user may say for the file: "the farthest planet in the workbook"."""
+    return {".xlsx": "Excel workbook ", ".csv": "CSV file "}.get(Path(metadata["source"]).suffix.lower(), "")
+
+
 def lost_symbols(name):
     """True if a column name has symbols that its SQL name drops (σ, δ, µ, ‰, º ...)."""
     return any(not (ch.isascii() and (ch.isalnum() or ch in " _-()/,.%")) for ch in name)
@@ -151,6 +156,10 @@ def read_tables(data_folder="data", only=None):
     return tables
 
 
+PART_MIN_ITEMS = 10    # a table with fewer names is too small to call it a part of another one
+PART_SHARE = 0.9       # ... and 90% of its names must be in the bigger table
+
+
 class TableDB:
     """The tables of data/ in one in-memory SQLite database, plus where each came from."""
 
@@ -158,6 +167,7 @@ class TableDB:
         self.conn = sqlite3.connect(":memory:", check_same_thread=False)
         self.sources = {}    # table name -> metadata of its file (and sheet)
         self.columns = {}    # table name -> [(sql column name, original name, type)]
+        self.row_counts = {} # table name -> number of rows
         for name, metadata, header, rows in read_tables(data_folder, only):
             names = []
             for original in header:                        # unique SQL names
@@ -175,6 +185,8 @@ class TableDB:
                                   [(n, *values) for n, values in rows])
             self.sources[name] = metadata
             self.columns[name] = list(zip(names, header, types))
+            self.row_counts[name] = len(rows)
+        self.parts = self.find_parts()   # table name -> (bigger table, its column, its number of items)
         self.conn.commit()
         # Lock 2: from now on, only reading is allowed (see authorizer below).
         self.conn.set_authorizer(authorizer)
@@ -182,10 +194,43 @@ class TableDB:
     def __len__(self):
         return len(self.sources)
 
+    def find_parts(self):
+        """
+        Long-document fix (2026-12-21): which tables are only a PART of a bigger one?
+        "Nearest 150 planets" has 150 names, and all of them are also in exoplanets.csv,
+        which has 6,488. Gemini often took the small sheet for a question about all
+        planets; as a fact in the schema, it does not have to guess.
+        """
+        items = {}      # (table, column) -> its different text values
+        for name, columns in self.columns.items():
+            for column, _, kind in columns:
+                if kind == "TEXT":
+                    rows = self.conn.execute(f'SELECT DISTINCT lower("{column}") FROM "{name}" WHERE "{column}" IS NOT NULL')
+                    items[name, column] = {value for (value,) in rows}
+        parts = {}
+        for (name, column), values in items.items():
+            # one row per item (a list of planets, not a "method" column), and long enough to mean something
+            if len(values) < PART_MIN_ITEMS or len(values) < 0.9 * self.row_counts[name]:
+                continue
+            for (other, other_column), others in items.items():
+                if (other != name and len(others) >= 2 * len(values)
+                        and len(values & others) >= PART_SHARE * len(values)
+                        and len(others) > parts.get(name, ("", "", 0))[2]):
+                    parts[name] = (other, other_column, len(others))
+        return parts
+
+    def value_range(self, table, column, kind):
+        """' 1992..2026' for a number column, so the LLM sees what the table covers."""
+        if kind == "TEXT":
+            return ""
+        low, high = self.conn.execute(f'SELECT MIN("{column}"), MAX("{column}") FROM "{table}"').fetchone()
+        short = lambda v: f"{v:.6g}" if isinstance(v, float) else v       # 26.385920521379283 -> 26.3859
+        return "" if low is None else f" {short(low)}..{short(high)}"
+
     def schema(self):
         """
         What the LLM sees: every table, its file, its columns, a few rows.
-            TABLE planets  (from planets.csv; cite rows with _row)
+            TABLE planets  (from CSV file planets.csv, 8 rows)
               columns: _row INTEGER, name TEXT, type TEXT, moons INTEGER, ...
               example rows: (1, 'Mercury', 'terrestrial', 0, 57.9) ...
         """
@@ -198,11 +243,13 @@ class TableDB:
             # column, Gemini used "Median radius (Earth radii)" as a column name, and
             # SQLite reads an unknown double-quoted name as a TEXT VALUE (no error, no rows).
             column_text = ", ".join(["_row INTEGER"] + [
-                f"{c} {t}" + (f" [label: {o}]" if lost_symbols(str(o)) else "")
+                f"{c} {t}" + self.value_range(name, c, t) + (f" [label: {o}]" if lost_symbols(str(o)) else "")
                 for c, o, t in columns])
             note = self.sources[name].get("note")
-            blocks.append(f"TABLE {name}  (from {format_source(self.sources[name])})\n"
+            blocks.append(f"TABLE {name}  (from {file_kind(self.sources[name])}{format_source(self.sources[name])}, {self.row_counts[name]} rows)\n"
                           + (f"  note: {note}\n" if note else "")
+                          + (f"  ONLY A PART: table {self.parts[name][0]} has all {self.parts[name][2]} items "
+                             f"({self.parts[name][1]})\n" if name in self.parts else "")
                           + f"  columns: {column_text}\n"
                           f"  example rows: {'; '.join(map(str, example))}")
         return "\n\n".join(blocks)
@@ -277,11 +324,21 @@ SQL_RULES = """Rules:
   the answer can show the values (for "most moons", select the moons too).
 - For most / least / first / last / largest, keep ties: use
   WHERE col = (SELECT MAX(col) FROM ...) instead of ORDER BY ... LIMIT 1.
+- When more than one table could answer, choose in this order:
+  1. If the question names a file, a sheet or a kind of file, use only tables from
+     it: "workbook", "spreadsheet" or "Excel" = .xlsx, "CSV" = .csv.
+  2. A summary table that already has the exact figure asked for.
+  3. The table with ALL the items. A table marked ONLY A PART is right only if the
+     question asks about that part ("the 150 nearest planets").
+- If the question asks WHICH items, use a table that has their names.
 - Text matching: use LIKE or lower(...) so case does not matter.
 - Return at most 50 rows."""
 
 SQL_INSTRUCTION = """You write ONE SQLite query that answers a question from these tables.
 """ + SQL_RULES + """
+- First write "plan", one or two short sentences: the file or kind of file the
+  question names, if any; the tables that have the columns, and which of them are
+  ONLY A PART; and so which one to use.
 - If the tables cannot answer the question, set can_answer to false and sql to "".
 
 Tables:
@@ -289,6 +346,7 @@ Tables:
 
 
 class SqlReply(BaseModel):
+    plan: str = ""       # written FIRST, so the choice of table is thought out before the SQL
     can_answer: bool
     sql: str
 
