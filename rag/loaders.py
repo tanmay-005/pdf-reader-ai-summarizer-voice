@@ -684,6 +684,15 @@ def load_pptx(path):
 
 # Tags that hold page "furniture", not content: menus, scripts, styling, footers.
 HTML_NOISE = ["script", "style", "noscript", "nav", "header", "footer", "aside", "form"]
+# Long-document fix (2026-12-21): the same furniture, marked by role or class.
+# On a Wikipedia page the source list is about 30% of the text and the link
+# boxes 10%; their titles matched questions better than the article did.
+HTML_NOISE_MARKS = ", ".join([
+    "[role=navigation]", ".navbox", ".sidebar",              # boxes with links to other pages
+    ".references", "[role=doc-bibliography]", "[role=doc-endnotes]",   # the list of sources
+    ".catlinks",                                             # the page categories at the end
+    "sup.reference", ".mw-editsection",                      # "[12]" and "[edit]" in the text
+])
 # Tags that hold one block of readable content each.
 HTML_BLOCKS = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "td", "th", "pre", "blockquote"]
 
@@ -695,8 +704,9 @@ def load_html(path):
     """
     soup = BeautifulSoup(Path(path).read_text(encoding="utf-8", errors="ignore"), "html.parser")
     title = soup.title.get_text(strip=True) if soup.title else ""
-    for tag in soup(HTML_NOISE):
-        tag.decompose()                          # delete the tag and everything inside it
+    for tag in soup(HTML_NOISE) + soup.select(HTML_NOISE_MARKS):
+        if not tag.decomposed:                   # already gone with its parent?
+            tag.decompose()                      # delete the tag and everything inside it
 
     lines = []
     for block in soup.find_all(HTML_BLOCKS):

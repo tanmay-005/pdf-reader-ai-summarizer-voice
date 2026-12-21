@@ -2881,6 +2881,23 @@ The test had to change too: some answer keys were copied WITH the bad hyphens ("
 
 Result: PDF questions **53 → 57 of 70** in the top 4, MRR 0.657 → 0.690 (nr01, nr02, sb09, d301 are found now; none is lost). Short set 98%, unchanged. I listed every removed line of all six PDFs: only headers, "Page N" and page numbers.
 
+**5c: source lists and link boxes in web pages** (`rag/loaders.py`, `HTML_NOISE_MARKS`; `INDEX_VERSION` 6). The loader removed `<nav>` and `<footer>`, but Wikipedia marks most of its furniture with a class, not a tag: `.references` (28–34% of the text), `.navbox` (about 10%), `.sidebar`, `.catlinks`, and the `[12]` marks in sentences. They are removed now, and so are the standard roles `navigation`, `doc-bibliography` and `doc-endnotes`, which other sites use. The two articles are 43–49% shorter, and no answer phrase of the test is lost. The price: a question about the SOURCES of a web page ("which paper is cited for …?") cannot be answered any more.
+
+Result: HTML questions with the file chosen 27 → **28 of 28**. With all files searched it stays at 26 of 28: ph01 and lm14 are found now, but lm09 (rank 5 now) and ph07 drop out, because the chunk borders moved.
+
+**The text cleanup (5a + 5b + 5c) together**, against the result after the search fix of step 4:
+
+| Long set | Before | After |
+|---|---|---|
+| file mode: hits, MRR | 148 of 182 (81%), 0.685 | **152 of 182 (84%)**, 0.703 |
+| all files: hits, MRR | 142 of 182 (78%), 0.653 | **146 of 182 (80%)**, 0.666 |
+| PDF / scanned PDF / HTML (file mode) | 31/42, 23/28, 27/28 | 33/42, 24/28, 28/28 |
+| Word, PowerPoint, text (loaders not changed) | 22/28, 23/28, 22/28 | the same |
+| chunks in the index | 9,951 | 9,771 |
+| short set | 98% | 98% |
+
+Out-of-scope questions that get no chunk at all: 1 of 26 (it was 2 of 26). The refusal of such questions is the job of the prompt. Results: `eval/results/long_text_cleanup.json`. Not done: the Gutenberg licence at the end of the .txt books and repeated slide titles.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -3274,7 +3291,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**Read aloud (text to speech, voiceover), Phase 7.3:**~~ done (section 37). Decision of 2026-12-18: **the browser's voices, the most natural one first** (`speechSynthesis`, no server call, no extra service). `edge-tts` from the original app was the first plan; not used, because it sends the answer text to Microsoft and it is not an official API (it copies the Edge browser's Read Aloud service, so it can stop working and it is not for production). Not now: a paid service (you said no on 2026-12-18 because of the cost). If ever needed: a server voice through a `/speak` endpoint (the API key stays on the server), with an official service. Candidates: ElevenLabs (the most natural voices, paid per character) or a Gemini TTS model (the same API key and the same company that already gets the text). Before that: cache the audio of each answer, limit the text length, and check the price and the data terms.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
-- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); fix 2 done (empty cells as NULL); fix 3 done (Excel header row, original column names in the schema); retest: retrieval 81%/78%, tables 34/40, short sets unchanged; open: summary-sheet confusion (ex06/11/12), side-by-side blocks (pc09), the other text findings
+- **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); fix 2 done (empty cells as NULL); fix 3 done (Excel header row, original column names in the schema); retest: retrieval 81%/78%, tables 34/40, short sets unchanged; open: summary-sheet confusion (ex06/11/12), side-by-side blocks (pc09); text cleanup done (hyphens, page headers and footers, HTML source lists): retrieval 84%/80%
 - **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
@@ -3981,6 +3998,15 @@ def load_pptx(path):
 
 # Tags that hold page "furniture", not content: menus, scripts, styling, footers.
 HTML_NOISE = ["script", "style", "noscript", "nav", "header", "footer", "aside", "form"]
+# Long-document fix (2026-12-21): the same furniture, marked by role or class.
+# On a Wikipedia page the source list is about 30% of the text and the link
+# boxes 10%; their titles matched questions better than the article did.
+HTML_NOISE_MARKS = ", ".join([
+    "[role=navigation]", ".navbox", ".sidebar",              # boxes with links to other pages
+    ".references", "[role=doc-bibliography]", "[role=doc-endnotes]",   # the list of sources
+    ".catlinks",                                             # the page categories at the end
+    "sup.reference", ".mw-editsection",                      # "[12]" and "[edit]" in the text
+])
 # Tags that hold one block of readable content each.
 HTML_BLOCKS = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "td", "th", "pre", "blockquote"]
 
@@ -3992,8 +4018,9 @@ def load_html(path):
     """
     soup = BeautifulSoup(Path(path).read_text(encoding="utf-8", errors="ignore"), "html.parser")
     title = soup.title.get_text(strip=True) if soup.title else ""
-    for tag in soup(HTML_NOISE):
-        tag.decompose()                          # delete the tag and everything inside it
+    for tag in soup(HTML_NOISE) + soup.select(HTML_NOISE_MARKS):
+        if not tag.decomposed:                   # already gone with its parent?
+            tag.decompose()                      # delete the tag and everything inside it
 
     lines = []
     for block in soup.find_all(HTML_BLOCKS):
@@ -4752,10 +4779,11 @@ def open_store(backend, folder):
 # Bump this when loaders or chunking change the TEXT they produce: file hashes
 # can't see code changes, so the version is part of the settings (any settings
 # change = rebuild everything).
-INDEX_VERSION = 5   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
+INDEX_VERSION = 6   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
                     # 3 = 2026-12-20: PDF words split by a font change are joined ("28.4", not "28 . 4")
                     # 4 = 2026-12-21: PDF words split at a line end are joined ("computations")
                     # 5 = 2026-12-21: PDF running headers, footers and page numbers are removed
+                    # 6 = 2026-12-21: HTML source lists, link boxes and [12] marks are removed
 
 
 def file_hash(path):
