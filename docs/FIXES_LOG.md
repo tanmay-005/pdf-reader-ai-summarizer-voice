@@ -267,3 +267,10 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | "How many transit planets in 2026?" got no SQL (xs10) | Gemini could not see that the sheet has a row for 2026, and it had to write `can_answer` first, before any thought | Compared the schema with and without value ranges | Value ranges and the `plan` field: 3 of 3 |
 | xs09 was marked wrong for a right answer | My key expected "not found", but the CSV file in the same test has the value | Looked up the value in the file | Key corrected; all earlier runs graded again (26 → 25, 34 → 33) |
 | Still open | | | ex16 (one star, two names); xs08 with `/table`; ex06 and ex11 are wrong about 1 time in 3 through the router |
+
+### 10.8 The answer test on long documents (started 21 December, not finished)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| The test stopped after 27 of 60 questions | The free daily limit of Gemini was used up (the table tests of the same day had used a large part) | The test saves after every question and knows the daily limit from the per-minute limit | Nothing is lost: the same command goes on. A failed call is never counted as a wrong answer |
+| 4 of 27 answers are "I couldn't find the answer", 1 is partial | In all 5 the evidence was not in the 4 chunks that Gemini got. With the evidence, 17 of 17 are correct | Searched the 5 questions again with 60 results and no limits | NOT fixed yet: ct14 needs more candidates for the reranker; wf11 needs the table's title in its chunks; d319 needs a shorter rewritten question; wf02 and d302 name things that their chunks do not say |

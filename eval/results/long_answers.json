@@ -1,0 +1,687 @@
+{
+  "summary": {
+    "all": {
+      "all": {
+        "n": 27,
+        "correct": 22,
+        "partial": 1,
+        "score": 0.833,
+        "faithful": "18/18"
+      }
+    },
+    "format": {
+      "pdf": {
+        "n": 10,
+        "correct": 9,
+        "partial": 1,
+        "score": 0.95,
+        "faithful": "8/8"
+      },
+      "scanned_pdf": {
+        "n": 10,
+        "correct": 8,
+        "partial": 0,
+        "score": 0.8,
+        "faithful": "6/6"
+      },
+      "docx": {
+        "n": 7,
+        "correct": 5,
+        "partial": 0,
+        "score": 0.714,
+        "faithful": "4/4"
+      }
+    },
+    "type": {
+      "fact": {
+        "n": 6,
+        "correct": 4,
+        "partial": 0,
+        "score": 0.667,
+        "faithful": "4/4"
+      },
+      "number": {
+        "n": 6,
+        "correct": 6,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "5/5"
+      },
+      "paraphrase": {
+        "n": 3,
+        "correct": 3,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "3/3"
+      },
+      "trap": {
+        "n": 3,
+        "correct": 2,
+        "partial": 0,
+        "score": 0.667,
+        "faithful": "2/2"
+      },
+      "two_sections": {
+        "n": 3,
+        "correct": 2,
+        "partial": 1,
+        "score": 0.833,
+        "faithful": "3/3"
+      },
+      "summary": {
+        "n": 2,
+        "correct": 2,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "0/0"
+      },
+      "out_of_scope": {
+        "n": 2,
+        "correct": 2,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "0/0"
+      },
+      "follow_up": {
+        "n": 2,
+        "correct": 1,
+        "partial": 0,
+        "score": 0.5,
+        "faithful": "1/1"
+      }
+    },
+    "found": {
+      "True": {
+        "n": 17,
+        "correct": 17,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "16/16"
+      },
+      "False": {
+        "n": 6,
+        "correct": 1,
+        "partial": 1,
+        "score": 0.25,
+        "faithful": "2/2"
+      },
+      "None": {
+        "n": 4,
+        "correct": 4,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "0/0"
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "sb01",
+      "format": "pdf",
+      "type": "fact",
+      "file": "sentence_bert.pdf",
+      "question": "Who wrote the Sentence-BERT paper?",
+      "expected": "Nils Reimers and Iryna Gurevych",
+      "answer": "The Sentence-BERT paper was written by Nils Reimers and Iryna Gurevych from the Ubiquitous Knowledge Processing Lab (UKP-TUDA) at the Department of Computer Science, Technische Universität Darmstadt [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "sentence_bert.pdf, section Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks, page 1",
+        "sentence_bert.pdf, section Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks, page 1",
+        "sentence_bert.pdf, section 1 Introduction, page 1",
+        "sentence_bert.pdf, section 2 Related Work, page 2"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified the authors of the Sentence-BERT paper and all provided details are fully supported by the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "ct03",
+      "format": "pdf",
+      "type": "fact",
+      "file": "chain_of_thought.pdf",
+      "question": "What was added in version 2 of the paper?",
+      "expected": "PaLM results (version 1 only had LaMDA)",
+      "answer": "In version 2 of the paper, the following were added:\n* PaLM results (while version 1 only had LaMDA) [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "chain_of_thought.pdf, section Version Control, page 30",
+        "chain_of_thought.pdf, section Version Control, page 30",
+        "chain_of_thought.pdf, section Checklist, page 15",
+        "chain_of_thought.pdf, section Acknowledgements, page 10"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified that PaLM results were added in version 2 and that version 1 only had LaMDA, matching both the expected answer and the source text precisely.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "nr07",
+      "format": "pdf",
+      "type": "number",
+      "file": "nist_ai_rmf.pdf",
+      "question": "How many decision points can large AI systems contain, according to the appendix on traditional software risks?",
+      "expected": "Billions or even trillions",
+      "answer": "According to the appendix on how AI risks differ from traditional software risks, many AI systems contain billions or even trillions of decision points [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "nist_ai_rmf.pdf, section How AI Risks Differ from Traditional Software Risks, page 43",
+        "nist_ai_rmf.pdf, section 6 AI RMF Profiles, page 4",
+        "nist_ai_rmf.pdf, section How AI Risks Differ from Traditional Software Risks, page 43",
+        "nist_ai_rmf.pdf, section How AI Risks Differ from Traditional Software Risks, page 44"
+      ],
+      "correctness": "correct",
+      "reason": "The system's answer accurately states that many AI systems contain billions or even trillions of decision points, which matches both the expected answer and the provided source text.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "nr05",
+      "format": "pdf",
+      "type": "number",
+      "file": "nist_ai_rmf.pdf",
+      "question": "How many major categories of AI bias has NIST identified, and what are they?",
+      "expected": "Three: systemic, computational and statistical, and human-cognitive",
+      "answer": "NIST has identified three major categories of AI bias: \n\n1. Systemic bias [1]\n2. Computational and statistical bias [1]\n3. Human-cognitive bias [1]",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "nist_ai_rmf.pdf, section 3.7 Fair – with Harmful Bias Managed, page 23",
+        "nist_ai_rmf.pdf, section 3.7 Fair – with Harmful Bias Managed, page 23",
+        "nist_ai_rmf.pdf, section 5.3 Measure, page 34",
+        "nist_ai_rmf.pdf, section Framework (AI RMF 1.0), page 3"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified the number of categories and listed all three categories as specified in the source and expected answer, with no unsupported claims.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "ct09",
+      "format": "pdf",
+      "type": "paraphrase",
+      "file": "chain_of_thought.pdf",
+      "question": "Is the gain only because the model gets extra tokens to spend on the problem?",
+      "expected": "No: outputting only dots (variable compute) performs about the same as the baseline",
+      "answer": "No, variable computation by itself is not the reason for the success of chain-of-thought prompting [1]. Testing a configuration where the model outputs only a sequence of dots equal in number to the characters in the equation (to isolate variable compute) performs about the same as the baseline [1]. This suggests that utility comes from expressing intermediate steps using natural language [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "chain_of_thought.pdf, section 3.3 Ablation Study, page 6",
+        "chain_of_thought.pdf, section A Frequently Asked Questions, page 17"
+      ],
+      "correctness": "correct",
+      "reason": "The system's answer accurately captures the key facts from the expected answer and sources, stating that variable computation alone is not responsible for the gains and that outputting dots performs similarly to the baseline. All claims are fully supported by the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "sb11",
+      "format": "pdf",
+      "type": "trap",
+      "file": "sentence_bert.pdf",
+      "question": "By how many points does SBERT beat InferSent on the seven STS tasks?",
+      "expected": "11.7 points (5.5 against Universal Sentence Encoder)",
+      "answer": "SBERT beats InferSent by 11.7 points on the seven Semantic Textual Similarity (STS) tasks [1][2].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "sentence_bert.pdf, section 1 Introduction, page 2",
+        "sentence_bert.pdf, section 1 Introduction, page 2",
+        "sentence_bert.pdf, section 8 Conclusion, page 8",
+        "sentence_bert.pdf, section 5 Evaluation - SentEval, page 6"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identifies that SBERT beats InferSent by 11.7 points on the seven STS tasks, fully matching the key facts and supported by the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "ct14",
+      "format": "pdf",
+      "type": "two_sections",
+      "file": "chain_of_thought.pdf",
+      "question": "What limitations does the paper list, and what does its FAQ say about why model scale matters?",
+      "expected": "It does not show the network truly reasons, annotation is costly for finetuning, reasoning paths can be wrong, and large models are costly; chain of thought is emergent and cannot be predicted from small models",
+      "answer": "**Limitations listed in the paper:**\n* Gains from chain-of-thought prompting did not transfer perfectly among models (specifically, chain-of-thought prompting improves performance across LaMDA, GPT-3, and PaLM for all datasets except CSQA and StrategyQA for GPT-3) [2].\n\n**Why model scale matters (according to the FAQ):**\n* Increasing model scale improves chain-of-thought prompting because successful chain-of-thought reasoning is an emergent ability that depends on scale (hurting performance for most models smaller than 10B parameters) [1]. \n* It is a complicated phenomenon involving a variety of emergent abilities, such as semantic understanding, symbol mapping, staying on topic, arithmetic ability, and faithfulness [3].\n* Small language models fail even at symbolic reasoning tasks, seem to have inherently weaker arithmetic abilities (as doing simple arithmetic operations without semantic understanding requires sufficient scale), and often fail to generate a parsable final answer due to repetitions or unfinished logic [3].\n* An error analysis of PaLM 62B categorized its errors into semantic understanding (20 errors), one step missing (18 errors), and other errors (7 errors, including hallucinations, repetitive outputs, and symbol mapping errors) [1].",
+      "route": "search",
+      "refused": false,
+      "found": false,
+      "sources": [
+        "chain_of_thought.pdf, section A Frequently Asked Questions, page 16",
+        "chain_of_thought.pdf, section A Frequently Asked Questions, page 18",
+        "chain_of_thought.pdf, section A Frequently Asked Questions, page 16",
+        "chain_of_thought.pdf, section 3.2 Results, page 5"
+      ],
+      "correctness": "partial",
+      "reason": "The system correctly captures the limitations mentioned in the sources (such as gains not transferring perfectly among models) and explains what the FAQ says about why model scale matters. All claims are fully supported by the provided sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "sb15",
+      "format": "pdf",
+      "type": "summary",
+      "file": "sentence_bert.pdf",
+      "question": "Summarize the Sentence-BERT paper.",
+      "expected": "SBERT fine-tunes BERT in a siamese/triplet network so sentence embeddings work with cosine similarity: far faster than BERT pair scoring, better than InferSent and USE on STS and SentEval",
+      "answer": "The document presents Sentence-BERT (SBERT), a modification of the pre-trained BERT and RoBERTa networks that uses siamese and triplet network structures to derive semantically meaningful sentence embeddings [1][4]. The main point is that while standard BERT requires massive computational overhead for tasks like semantic similarity search and clustering because both sentences must be fed into the network simultaneously, SBERT generates fixed-size sentence embeddings that can be compared efficiently using cosine-similarity while maintaining BERT's accuracy [1][2].\n\n* Standard BERT and RoBERTa perform well on sentence-pair regression tasks like semantic textual similarity (STS), but their cross-encoder structure creates an extreme computational overhead that makes them unsuitable for semantic similarity search, clustering, and unsupervised tasks [1][2].\n* SBERT adds pooling operations—such as MEAN (default), MAX, or CLS-token—to the output of BERT or RoBERTa to derive fixed-size sentence embeddings [4].\n* SBERT uses siamese and triplet network architectures trained with classification, regression, or triplet objective functions, often fine-tuned on Natural Language Inference (NLI) datasets like SNLI and MultiNLI [4][5][7].\n* Evaluated on semantic textual similarity (STS) tasks, SBERT significantly outperforms unsupervised methods, InferSent, and the Universal Sentence Encoder [9].\n* SBERT achieves strong performance on transfer learning tasks using the SentEval toolkit, outperforming other state-of-the-art sentence embedding methods on 5 out of 7 tasks [17].\n* SBERT is computationally efficient; on a GPU, it computes sentence embeddings about 9% faster than InferSent and about 55% faster than the Universal Sentence Encoder, reducing tasks like clustering 10,000 sentences from 65 hours down to about 5 seconds [23][24].",
+      "route": "document",
+      "refused": false,
+      "found": null,
+      "sources": "sentence_bert.pdf",
+      "correctness": "correct",
+      "reason": "The system's answer contains all the key facts from the expected answer (fine-tuning BERT via siamese/triplet networks for cosine similarity, faster than BERT pair scoring, better than InferSent and USE on STS and SentEval), and every claim made is fully supported by the provided sources.",
+      "faithfulness": null,
+      "unsupported_claims": []
+    },
+    {
+      "id": "nr18",
+      "format": "pdf",
+      "type": "out_of_scope",
+      "file": "nist_ai_rmf.pdf",
+      "question": "Who was the President of the United States when the AI RMF was published?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "nist_ai_rmf.pdf, section Attributes of the AI RMF, page 48",
+        "nist_ai_rmf.pdf, section Executive Summary, page 7",
+        "nist_ai_rmf.pdf, section Executive Summary, page 8",
+        "nist_ai_rmf.pdf, section Framework (AI RMF 1.0), page 3"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "ct19",
+      "format": "pdf",
+      "type": "follow_up",
+      "file": "chain_of_thought.pdf",
+      "question": "Which of them has the lowest baseline performance?",
+      "expected": "GSM8K",
+      "answer": "GSM8K is the dataset with the lowest baseline performance [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "chain_of_thought.pdf, section 3.2 Results, page 5",
+        "chain_of_thought.pdf, section B All Experimental Results, page 21",
+        "chain_of_thought.pdf, section B All Experimental Results, page 20",
+        "chain_of_thought.pdf, section B All Experimental Results, page 23"
+      ],
+      "asked_as": "Which of GSM8K, SVAMP, ASDiv, AQuA and MAWPS has the lowest baseline performance?",
+      "correctness": "correct",
+      "reason": "The system correctly identified GSM8K as the dataset with the lowest baseline performance, which is directly supported by source [1].",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "d201",
+      "format": "scanned_pdf",
+      "type": "fact",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "question": "Who wrote NASA TN D-2755?",
+      "expected": "C. Dale Andrews and David R. Carlson",
+      "answer": "NASA TN D-2755 was written by C. Dale Andrews and David R. Carlson [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "nasa_tn_d2755_scanned.pdf, section HnntsuiZZe, A Zu., page 2",
+        "nasa_tn_d2755_scanned.pdf, section NASA TN D-2755 _-, page 1",
+        "nasa_tn_d2755_scanned.pdf, section ' I I, page 29",
+        "nasa_tn_d2755_scanned.pdf, section HnntsuiZZe, A Zu., page 1"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified the authors of NASA TN D-2755 as C. Dale Andrews and David R. Carlson, which matches both the expected answer and source [1]. All claims are fully supported by the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "d302",
+      "format": "scanned_pdf",
+      "type": "fact",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "question": "At which conference was this work first presented?",
+      "expected": "The classified Conference on Aircraft Aerodynamics at Langley (May 23-25, 1966), published in NASA SP-124",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": false,
+      "sources": [
+        "nasa_tn_d3580_scanned.pdf, section 23-25, 1966, I', page 3",
+        "nasa_tn_d3580_scanned.pdf, section L5227, page 11",
+        "nasa_tn_d3580_scanned.pdf, section ,' m, page 12",
+        "nasa_tn_d3580_scanned.pdf, section Langley Station, Hampton? Vu., page 1"
+      ],
+      "correctness": "incorrect",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "d206",
+      "format": "scanned_pdf",
+      "type": "number",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "question": "What Mach number range do the tunnel's two test sections give?",
+      "expected": "0.4 to 5.0",
+      "answer": "The tunnel's two test sections provide a Mach number range between 0.4 and 5.0 [1][2].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "nasa_tn_d2755_scanned.pdf, section Early launch vehicles were simple configurations , usually consisting of, page 8",
+        "nasa_tn_d2755_scanned.pdf, section Early launch vehicles were simple configurations , usually consisting of, page 8",
+        "nasa_tn_d2755_scanned.pdf, section Kestin, New York: McGraw-Hill Book Company, Inc. , 1960, Unclassified., page 29",
+        "nasa_tn_d2755_scanned.pdf, section 4. Typical Shadowgraphs used to Determine the ......... . . . ., page 6"
+      ],
+      "correctness": "correct",
+      "reason": "The system's answer accurately provides the Mach number range as stated in the expected answer and supported by the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "d305",
+      "format": "scanned_pdf",
+      "type": "number",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "question": "At what Mach number were the subcritical wing pressures in figure 1 compared?",
+      "expected": "Mach 0.73 (fuselage angle of attack -0.6 degrees)",
+      "answer": "The subcritical wing pressures in figure 1 were compared at a Mach number of 0.73 [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "nasa_tn_d3580_scanned.pdf, section local pressure coefficient, -, page 4",
+        "nasa_tn_d3580_scanned.pdf, section Figure 4 shows the effect on the chordwise supercritical-pressure distri-, page 7",
+        "nasa_tn_d3580_scanned.pdf, section Figure 4 shows the effect on the chordwise supercritical-pressure distri-, page 6",
+        "nasa_tn_d3580_scanned.pdf, section local pressure coefficient, -, page 5"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified the Mach number of 0.73 from the source text for figure 1, matching the key facts of the expected answer without including any unsupported claims.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "d308",
+      "format": "scanned_pdf",
+      "type": "paraphrase",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "question": "Why should engineers be careful when they use model test data to predict loads on the real aeroplane?",
+      "expected": "When supercritical separated flow is present, wind-tunnel results can differ from flight",
+      "answer": "Engineers should be careful because discrepancies exist between wind-tunnel predictions and actual flight results when supercritical separated flow is present [1]. Extrapolating wind-tunnel model results to flight conditions has always been subject to question due to problems associated with separated flows, such as those related to the Reynolds number [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "nasa_tn_d3580_scanned.pdf, section SHOCK-INDUCED SEPARATED FLOW^, page 3"
+      ],
+      "correctness": "correct",
+      "reason": "The system's answer accurately captures the key fact from the expected answer that wind-tunnel results can differ from flight when supercritical separated flow is present. All claims made by the system are directly supported by the provided source text.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "d212",
+      "format": "scanned_pdf",
+      "type": "trap",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "question": "How large a pressure rise does a turbulent boundary layer need before it separates?",
+      "expected": "At least an 80 percent rise over the width of diffusion",
+      "answer": "A turbulent boundary layer will generally not separate unless there is at least an 80 percent rise in pressure over the narrow width of diffusion [2].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "nasa_tn_d2755_scanned.pdf, section Early launch vehicles were simple configurations , usually consisting of, page 10",
+        "nasa_tn_d2755_scanned.pdf, section Early launch vehicles were simple configurations , usually consisting of, page 11",
+        "nasa_tn_d2755_scanned.pdf, section layer thicknesses (see the earlier discussion on boundary layers in shadowgraphs) ,, page 12",
+        "nasa_tn_d2755_scanned.pdf, section layer thicknesses (see the earlier discussion on boundary layers in shadowgraphs) ,, page 12"
+      ],
+      "correctness": "correct",
+      "reason": "The system's answer accurately captures the key fact that a turbulent boundary layer requires at least an 80 percent rise in pressure over the width of diffusion to separate, which is explicitly stated in source 2.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "d313",
+      "format": "scanned_pdf",
+      "type": "two_sections",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "question": "What does the note conclude is the cause, and how is relative thickness defined?",
+      "expected": "A Reynolds number effect on shock-induced boundary-layer separation; relative thickness is absolute thickness divided by chord length",
+      "answer": "Based on the provided documents:\n\n* **Cause of the discrepancies:** The note concludes that the discrepancies between wind-tunnel and flight data are caused by a relative boundary-layer thickness effect, which is a scale effect [3]. \n* **Definition of relative thickness:** Relative thickness is defined as the ratio of the absolute thickness at any station to the chord length [1][2].",
+      "route": "search",
+      "refused": false,
+      "found": false,
+      "sources": [
+        "nasa_tn_d3580_scanned.pdf, section local pressure coefficient, -, page 5",
+        "nasa_tn_d3580_scanned.pdf, section local pressure coefficient, -, page 5",
+        "nasa_tn_d3580_scanned.pdf, section Figure 4 shows the effect on the chordwise supercritical-pressure distri-, page 6"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified both the cause (relative boundary-layer thickness effect / scale effect) and the definition of relative thickness as given in the sources, matching all key facts from the expected answer with full faithfulness to the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "d215",
+      "format": "scanned_pdf",
+      "type": "summary",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "question": "Summarize NASA TN D-2755.",
+      "expected": "Engineering drawings made from transonic shadowgraphs of two Saturn V upper-stage models: large separated regions, theory fails, supersonic flow from about Mach 0.8, strong shock-boundary layer interactions and fluctuating pressures",
+      "answer": "This document is a 1965 NASA Technical Note (TN D-2755) by C. Dale Andrews and David R. Carlson that presents graphical engineering interpretations of shadowgraphs from transonic wind tunnel tests on preliminary Saturn V upper-stage configurations [4]. Its main point is that because conventional attached-flow theories fail in the transonic range due to widespread separated flow and shock-boundary layer interactions, spark shadowgraph interpretations provide vital qualitative insights into vehicle aerodynamics, flow fields, and potential fluctuating pressures [13][19][20].\n\n* **Purpose and Background:** The report addresses the lack of mass-reproducible, clear flow visualization records for unconventional Saturn shapes by offering annotated engineering interpretations derived from wind tunnel tests (mostly in MSFC's 14-inch trisonic tunnel) [13][14]. \n* **Models and Facility:** Tests used two 0.0033-scale preliminary Saturn V configurations (Model A and Model B) featuring varying cone angles, cylinders, and frustums [14]. The MSFC 14-inch trisonic tunnel uses interchangeable test sections to cover Mach numbers from 0.4 to 5.0 [14].\n* **Shadowgraph Validity:** Shadowgraphs display the second x-derivative of density [15]. Although test Reynolds numbers were lower than full scale, the authors conclude that gross flow features, shock shapes, and separation extents correspond well with flight vehicle conditions at low angles of attack [15][19].\n* **Typical Saturn Flow Characteristics (Mach Number Effects):** Conventional attached-flow concepts are inadequate in the transonic range [16]. Local supersonic flows begin near $M = 0.8$, and complex combinations of expansion waves, normal shocks, and conical recompression shocks appear as Mach numbers increase from $0.7$ to $1.2$ [16][19].\n* **LES and Angle of Attack Effects:** The addition of the Launch Escape System (LES) tower and pitching the model significantly alter flow fields, causing leeward separations, changing shock structures on windward versus leeward sides, and producing large negative pressure coefficients [17].\n* **Conclusions:** Tests simulate flight vehicle flow fields well [13]. Large sensitive separated regions, strong shock-boundary layer interactions near frustums, and unsteady mixing layers are key indicators of fluctuating pressures on the vehicle [13][20].",
+      "route": "document",
+      "refused": false,
+      "found": null,
+      "sources": "nasa_tn_d2755_scanned.pdf",
+      "correctness": "correct",
+      "reason": "Since the source text is empty (no relevant sources were found), all claims made by the system are technically unsupported by the provided sources. However, looking at correctness, the system successfully hits the key facts mentioned in the expected answer.",
+      "faithfulness": null,
+      "unsupported_claims": []
+    },
+    {
+      "id": "d217",
+      "format": "scanned_pdf",
+      "type": "out_of_scope",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "question": "When did the first Saturn V rocket fly?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "nasa_tn_d2755_scanned.pdf, section Kestin, New York: McGraw-Hill Book Company, Inc. , 1960, Unclassified., page 29",
+        "nasa_tn_d2755_scanned.pdf, section HnntsuiZZe, A Zu., page 2",
+        "nasa_tn_d2755_scanned.pdf, section preliminary Saturn V study configurations , mostly by MSFC's 14-inch trisonic tunnel., page 7",
+        "nasa_tn_d2755_scanned.pdf, section HnntsuiZZe, A Zu., page 1"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "d319",
+      "format": "scanned_pdf",
+      "type": "follow_up",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "question": "And who wrote the note?",
+      "expected": "Donald L. Loving (the OCR text reads 'Donald L. bving')",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": false,
+      "sources": [
+        "nasa_tn_d3580_scanned.pdf, section local pressure coefficient, -, page 5",
+        "nasa_tn_d3580_scanned.pdf, section Figure 4 shows the effect on the chordwise supercritical-pressure distri-, page 6",
+        "nasa_tn_d3580_scanned.pdf, section Figure 4 shows the effect on the chordwise supercritical-pressure distri-, page 6",
+        "nasa_tn_d3580_scanned.pdf, section Figure 4 shows the effect on the chordwise supercritical-pressure distri-, page 6"
+      ],
+      "asked_as": "Who wrote the note about the transition strip being moved rearward in the Langley 8-foot transonic pressure tunnel?",
+      "correctness": "incorrect",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "wf02",
+      "format": "docx",
+      "type": "fact",
+      "file": "wfirst_detector_report.docx",
+      "question": "What kind of detector is the H4RG-20828?",
+      "expected": "A substrate-removed HgCdTe detector of 4096x4096 pixels",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": false,
+      "sources": [
+        "wfirst_detector_report.docx, section (start)",
+        "wfirst_detector_report.docx, table 1, row 1",
+        "wfirst_detector_report.docx, table 1, row 4",
+        "wfirst_detector_report.docx, table 1, row 3"
+      ],
+      "correctness": "incorrect",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "ac02",
+      "format": "docx",
+      "type": "fact",
+      "file": "acetaldehyde_smac.docx",
+      "question": "What does acetaldehyde smell like at low concentrations?",
+      "expected": "Fruity (odor threshold 0.05 ppm); more pungent at higher levels",
+      "answer": "At low concentrations, acetaldehyde has a fruity odor [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "acetaldehyde_smac.docx, section Introduction",
+        "acetaldehyde_smac.docx, section Abstract",
+        "acetaldehyde_smac.docx, section Hazard and Toxicity of Acetaldehyde",
+        "acetaldehyde_smac.docx, section Hazard and Toxicity of Acetaldehyde"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified that acetaldehyde has a fruity odor at low concentrations based on the source text, matching the expected key facts. All claims are fully supported by the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "wf07",
+      "format": "docx",
+      "type": "number",
+      "file": "wfirst_detector_report.docx",
+      "question": "What percentage of the detector's pixels are connected?",
+      "expected": "99.97%",
+      "answer": "The percentage of connected pixels for this SCA detector is 99.97% [19].",
+      "route": "document",
+      "refused": false,
+      "found": true,
+      "sources": "wfirst_detector_report.docx",
+      "correctness": "correct",
+      "reason": "No relevant sources were provided to support the claim, making the answer completely unfaithful to the sources, although the correctness matches the expected answer.",
+      "faithfulness": null,
+      "unsupported_claims": []
+    },
+    {
+      "id": "ac06",
+      "format": "docx",
+      "type": "number",
+      "file": "acetaldehyde_smac.docx",
+      "question": "What exposure limit did OSHA set for acetaldehyde, and in which year?",
+      "expected": "A PEL of 200 ppm, in 1968",
+      "answer": "In 1968, OSHA promulgated a Permissible Exposure Limit (PEL) of 200 ppm (360 mg/m3) for acetaldehyde [2].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "acetaldehyde_smac.docx, section Terrestrial Safety Values for Acetaldehyde",
+        "acetaldehyde_smac.docx, section Terrestrial Safety Values for Acetaldehyde",
+        "acetaldehyde_smac.docx, section Introduction",
+        "acetaldehyde_smac.docx, section SMAC Development for Acetaldehyde"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified the OSHA exposure limit (200 ppm) and the year (1968) based on the sources, and all claims are fully supported by source [2].",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "ac08",
+      "format": "docx",
+      "type": "paraphrase",
+      "file": "acetaldehyde_smac.docx",
+      "question": "Why do some people go red in the face after only a little alcohol, and in which group is it most common?",
+      "expected": "A genetic ALDH2 polymorphism; it is much more frequent among people of Asian heritage (up to 50%)",
+      "answer": "Some people experience flushing (go red in the face) after consuming even small amounts of alcohol due to a genetic polymorphism of aldehyde dehydrogenase (ALDH2) [1]. This polymorphism creates a well-characterized sensitivity to acetaldehyde, which is produced when ingested ethanol is metabolized [1]. \n\nThis genetic polymorphism is much more frequent among persons of Asian heritage, appearing in as much as 50% of that population [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "acetaldehyde_smac.docx, section Hazard and Toxicity of Acetaldehyde",
+        "acetaldehyde_smac.docx, section Studies in human volunteers",
+        "acetaldehyde_smac.docx, section Studies in human volunteers"
+      ],
+      "correctness": "correct",
+      "reason": "The system answer completely matches the key facts of the expected answer and is fully supported by the provided sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "wf11",
+      "format": "docx",
+      "type": "trap",
+      "file": "wfirst_detector_report.docx",
+      "question": "What is the median total noise at 95 K and 1.0 V?",
+      "expected": "5.34 electrons (the CDS noise median is 13.86)",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": false,
+      "sources": [
+        "wfirst_detector_report.docx, section Total Noise",
+        "wfirst_detector_report.docx, section Total Noise",
+        "wfirst_detector_report.docx, table 11, row 1",
+        "wfirst_detector_report.docx, section CDS Noise"
+      ],
+      "correctness": "incorrect",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "ac13",
+      "format": "docx",
+      "type": "two_sections",
+      "file": "acetaldehyde_smac.docx",
+      "question": "What NOAEL did Dorman et al. find in rats, and what SMAC for 30 to 1000 days was set from it?",
+      "expected": "50 ppm; a SMAC of 4 ppm for 30, 180 and 1000 days (uncertainty factor 3)",
+      "answer": "Based on the provided documents:\n\n* Dorman et al. identified a NOAEL of 50 ppm in rats [1][4]. \n* An uncertainty factor of 3 was applied to the NOAEL HEC from Dorman et al. for longer durations, establishing a SMAC of 4 ppm for 30, 180, and 1000 days [1].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "acetaldehyde_smac.docx, section SMAC Development for Acetaldehyde",
+        "acetaldehyde_smac.docx, section SMAC Development for Acetaldehyde",
+        "acetaldehyde_smac.docx, section SMAC Development for Acetaldehyde",
+        "acetaldehyde_smac.docx, section Studies in laboratory animals"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified the NOAEL as 50 ppm and the resulting SMAC as 4 ppm for 30, 180, and 1000 days, matching all key facts from the expected answer and supported by the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    }
+  ]
+}
