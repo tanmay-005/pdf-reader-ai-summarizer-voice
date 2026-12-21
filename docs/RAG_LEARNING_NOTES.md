@@ -2872,6 +2872,15 @@ Result: **the text is right, but search does not get better**: 54 → 53 of 70 P
 
 The test had to change too: some answer keys were copied WITH the bad hyphens ("config-uration"), so `normal()` in `rag/eval_long.py` now removes hyphens on both sides. New option `--formats pdf scanned_pdf` tests only some formats.
 
+**5b: running headers, footers and page numbers** (`rag/loaders.py`, `drop_page_furniture`, `without_sideways`; `INDEX_VERSION` 5). "NIST AI 100-1 AI RMF 1.0" and "Page 7" were on 42 of 48 pages, and they landed in the middle of a sentence that runs over two pages. One page alone cannot show what is furniture, so `load_pdf()` now reads all pages first and makes the sections after that. A line goes only if it is in the top or bottom 12% of the page AND:
+
+- the same text (digits ignored) is on at least 3 pages and a quarter of all pages; or
+- it is a number alone that counts with the pages: (number − page) is the same on that many pages. A lone number from a table does not count with the pages, so it stays.
+
+"Categories Subcategories" is on 8 of 48 pages. It is a real table header, and it stays (under a quarter). The few sideways characters of a page (arXiv stamp, chart axis labels) also go, but a page that is mostly sideways (NIST page 16, a rotated table) is kept.
+
+Result: PDF questions **53 → 57 of 70** in the top 4, MRR 0.657 → 0.690 (nr01, nr02, sb09, d301 are found now; none is lost). Short set 98%, unchanged. I listed every removed line of all six PDFs: only headers, "Page N" and page numbers.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -3617,6 +3626,50 @@ def extract_page_words(page):
     return join_touching(words)
 
 
+EDGE = 0.12              # page furniture is in the top or bottom 12% of a page
+MIN_REPEATS = 3          # ... on at least 3 pages
+MIN_REPEAT_SHARE = 0.25  # ... and on at least a quarter of the pages
+MAX_SIDEWAYS = 0.10      # sideways characters: noise if they are under 10% of the page
+
+
+def without_sideways(page):
+    """Drop the few sideways characters of a normal page (the arXiv stamp in the
+    margin, axis labels of a chart). A page that is mostly sideways is kept."""
+    sideways = sum(not c.get("upright", True) for c in page.chars)
+    if not 0 < sideways < MAX_SIDEWAYS * len(page.chars):
+        return page
+    return page.filter(lambda o: o["object_type"] != "char" or o.get("upright", True))
+
+
+def drop_page_furniture(pages):
+    """
+    Long-document fix (2026-12-21): remove running headers, footers and page
+    numbers. pages = [(page number, page height, words), ...]; returns the
+    words of each page without them. Only lines at a page edge can go:
+      - the same text on many pages, digits ignored: "Page 7", "NIST AI 100-1"
+      - a number alone that counts with the pages (number - page is the same
+        on many pages), so a lone number from a table or a chart stays
+    """
+    needed = max(MIN_REPEATS, MIN_REPEAT_SHARE * len(pages))
+    edge_lines, seen = [], Counter()
+    for number, height, words in pages:
+        found = []
+        for line in group_into_lines(words):
+            if EDGE * height < line[0]["top"] < (1 - EDGE) * height:
+                continue
+            text = " ".join(w["text"] for w in line)
+            key = int(text) - number if re.fullmatch(r"[0-9]{1,4}", text) else re.sub(r"\d+", "#", text)
+            found.append((key, line))
+        seen.update({key for key, _ in found})           # count each page once
+        edge_lines.append(found)
+
+    cleaned = []
+    for (_, _, words), found in zip(pages, edge_lines):
+        drop = {id(w) for key, line in found if seen[key] >= needed for w in line}
+        cleaned.append([w for w in words if id(w) not in drop])
+    return cleaned
+
+
 def load_pdf(path):
     """
     Phase 2.2: a smarter PDF loader.
@@ -3631,10 +3684,9 @@ def load_pdf(path):
     Phase 2.3: a page with no text layer but an image (a scan) is read with
     OCR, then goes through the same column/heading steps.
     """
-    docs = []
+    docs, pages = [], []        # pages: what we read first; sections are made after the last page
     with pdfplumber.open(path) as pdf:
         body_size = body_font_size(pdf)
-        section = None                                  # carries over to the next page
         carried_header = None                           # column names of a table cut off by a page end
 
         for page_number, page in enumerate(pdf.pages, start=1):
@@ -3645,16 +3697,14 @@ def load_pdf(path):
                 from rag.ocr import ocr_image             # only loaded when a scan appears
                 image = page.to_image(resolution=OCR_DPI).original
                 words, confidence = ocr_image(image, scale=OCR_DPI / 72)   # back to PDF points
-                if words:
-                    page_docs, section = ocr_words_to_docs(words, page.width, section,
-                                                           {**base, **ocr_metadata(confidence)})
-                    docs.extend(page_docs)
+                pages.append((page, words, [], {**base, **ocr_metadata(confidence)} if words else None))
                 carried_header = None
                 continue
             # 1. Tables: one Document per row, then hide them from the text below.
-            text_page = page
+            text_page = without_sideways(page)
             tables = page.find_tables()
             header = None
+            table_docs = []
             for table_number, table in enumerate(tables, start=1):
                 rows = [[cell or "" for cell in row] for row in table.extract()]
                 if not rows:
@@ -3668,16 +3718,26 @@ def load_pdf(path):
                 if is_continuation:
                     rows = [carried_header] + rows
                 header = rows[0]
-                docs.extend(table_rows_to_docs(enumerate(rows, start=0), path, "pdf",
-                                               {"page": page_number, "table": table_number}))
+                table_docs.extend(table_rows_to_docs(enumerate(rows, start=0), path, "pdf",
+                                                     {"page": page_number, "table": table_number}))
                 text_page = text_page.outside_bbox(table.bbox)
             # If the last table reaches the bottom of the page, it may continue on the next one.
             reaches_bottom = tables and tables[-1].bbox[3] > page.height * 0.75
             carried_header = header if reaches_bottom else None
 
-            # 2-3. Words -> lines in reading order -> sections at headings.
-            words = extract_page_words(text_page)   # Phase 3.2: repairs joined words
-            page_docs, section = words_to_docs(words, page.width, body_size, section, base)
+            pages.append((page, extract_page_words(text_page), table_docs, base))   # Phase 3.2: repairs joined words
+
+        # 2-3. Without page furniture: words -> lines in reading order -> sections at headings.
+        cleaned = drop_page_furniture([(p.page_number, p.height, words) for p, words, _, _ in pages])
+        section = None                                  # carries over to the next page
+        for (page, _, table_docs, metadata), words in zip(pages, cleaned):
+            docs.extend(table_docs)
+            if not words:
+                continue
+            if metadata.get("ocr"):
+                page_docs, section = ocr_words_to_docs(words, page.width, section, metadata)
+            else:
+                page_docs, section = words_to_docs(words, page.width, body_size, section, metadata)
             docs.extend(page_docs)
     return repair_hyphens(docs)
 
@@ -4692,9 +4752,10 @@ def open_store(backend, folder):
 # Bump this when loaders or chunking change the TEXT they produce: file hashes
 # can't see code changes, so the version is part of the settings (any settings
 # change = rebuild everything).
-INDEX_VERSION = 4   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
+INDEX_VERSION = 5   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
                     # 3 = 2026-12-20: PDF words split by a font change are joined ("28.4", not "28 . 4")
                     # 4 = 2026-12-21: PDF words split at a line end are joined ("computations")
+                    # 5 = 2026-12-21: PDF running headers, footers and page numbers are removed
 
 
 def file_hash(path):

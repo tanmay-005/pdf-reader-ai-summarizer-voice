@@ -210,9 +210,10 @@ def open_store(backend, folder):
 # Bump this when loaders or chunking change the TEXT they produce: file hashes
 # can't see code changes, so the version is part of the settings (any settings
 # change = rebuild everything).
-INDEX_VERSION = 4   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
+INDEX_VERSION = 5   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
                     # 3 = 2026-12-20: PDF words split by a font change are joined ("28.4", not "28 . 4")
                     # 4 = 2026-12-21: PDF words split at a line end are joined ("computations")
+                    # 5 = 2026-12-21: PDF running headers, footers and page numbers are removed
 
 
 def file_hash(path):
