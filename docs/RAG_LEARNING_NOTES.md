@@ -2856,6 +2856,22 @@ Check: Table S3 → 33 rows, `MAX(pco2_atm)` = 326.8, `AVG(sst_c)` = 26.39 (the 
 
 Still wrong: ex06, ex11, ex12 (Gemini uses a smaller summary sheet, such as "Nearest 150 planets", for a question about all planets); ex16 (the planned trap: Kepler-90 is listed as KOI-351); pc09 (Bartoli's data is in the SECOND side-by-side block of Table S4, with other column copies); xs10 (a follow-up for which Gemini wrote no SQL; ex14 and xs10 change between runs). Results: `eval/results/long_tables_fixes.json`, `eval/results/tables_after_long_fixes.json`.
 
+### Long-document test set, step 5: cleaner text (2026-12-21)
+
+**5a: words split at a line end** (`rag/loaders.py`, `repair_hyphens`; `INDEX_VERSION` 4). `join_lines()` kept the hyphen at every line end, so the text said "computa-tions" and "recommenda-tion" (about 500 different splits in the five long PDFs). But "wind-tunnel" at a line end is a real hyphen. The document itself usually shows which one it is:
+
+1. The loader marks each line-end hyphen, and decides after the whole file is read.
+2. It counts "computations" and "computa-tions" INSIDE lines; the more frequent form wins.
+3. No clue in the document: a word in the embedding model's vocabulary is joined ("enrolled").
+4. Both halves are words themselves: the hyphen stays ("mean-squared"). Anything else is joined.
+5. A capital after the hyphen keeps it ("Multi-Genre"), but a split in all capitals is joined ("CON-FIGURATION").
+
+A few rare words keep a wrong hyphen, as before ("draw-back", "ex-poses").
+
+Result: **the text is right, but search does not get better**: 54 → 53 of 70 PDF questions in the top 4, MRR 0.660 → 0.657 (nr14 and d202 go up; ct14, a two-part question, drops out because the chunk borders moved). Short set: 98%, unchanged. The embedding model already understood most split words from their pieces. We keep the repair because users read this text in the passages, and Gemini quotes it.
+
+The test had to change too: some answer keys were copied WITH the bad hyphens ("config-uration"), so `normal()` in `rag/eval_long.py` now removes hyphens on both sides. New option `--formats pdf scanned_pdf` tests only some formats.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -3295,6 +3311,7 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 import docx                         # python-docx: Word .docx
@@ -3433,10 +3450,60 @@ def join_lines(lines):
     text = ""
     for line in lines:
         if text.endswith("-"):
-            text += line                 # a word broken across lines: no space
+            text += LINE_BREAK + line    # a word broken across lines: no space;
+                                         # repair_hyphens() decides about the hyphen later
         else:
             text += (" " if text else "") + line
     return text
+
+
+LINE_BREAK = "\u0001"   # marks "a line ended here, after a hyphen" until repair_hyphens()
+BROKEN_WORD = re.compile(r"([^\W\d_]+)-[\u0001\n]([^\W\d_]+)")      # "computa-|tions"
+
+
+@lru_cache(maxsize=1)
+def common_words():
+    """The whole words in the embedding model's vocabulary (about 20,000, already on disk)."""
+    from rag.embeddings import get_model
+    return {w for w in get_model().tokenizer.get_vocab() if w.isalpha()}
+
+
+def repair_hyphens(docs):
+    """
+    Long-document fix (2026-12-21): a hyphen at a line end is one of two things:
+        "computa-|tions"   the printer split a word    -> "computations"
+        "wind-|tunnel"     a real hyphen               -> "wind-tunnel"
+    The rest of the document usually shows which one: we count how often it
+    writes "computations" and how often "computa-tions" INSIDE a line. With no
+    clue there, a common English word is joined; two halves that are words
+    themselves keep the hyphen ("mean-squared"); anything else is joined.
+    """
+    if not any(BROKEN_WORD.search(d.text) for d in docs):
+        for d in docs:
+            d.text = d.text.replace(LINE_BREAK, "")
+        return docs
+    # Count only words that are NOT part of a line-end split.
+    whole = " ".join(BROKEN_WORD.sub(" ", d.text) for d in docs).lower()
+    words = Counter(re.findall(r"[^\W\d_]+", whole))
+    hyphenated = Counter(re.findall(r"(?=\b([^\W\d_]+-[^\W\d_]+)\b)", whole))
+
+    def decide(match):
+        first, second = match.groups()
+        kept, joined = f"{first}-{second}", first + second
+        capitals = first.isupper() and second.isupper()  # "CON-|FIGURATION" is a split too
+        if not second[0].islower() and not capitals:     # "Spearman-|Brown", "Multi-|Genre"
+            return kept
+        a, b = hyphenated[kept.lower()], words[joined.lower()]
+        if a != b:
+            return kept if a > b else joined
+        if joined.lower() in common_words():
+            return joined
+        known = lambda w: words[w.lower()] or w.lower() in common_words()
+        return kept if known(first) and known(second) else joined      # "mean-|squared"
+
+    for d in docs:
+        d.text = BROKEN_WORD.sub(decide, d.text).replace(LINE_BREAK, "")
+    return docs
 
 
 def words_to_docs(words, page_width, body_size, section, metadata,
@@ -3612,7 +3679,7 @@ def load_pdf(path):
             words = extract_page_words(text_page)   # Phase 3.2: repairs joined words
             page_docs, section = words_to_docs(words, page.width, body_size, section, base)
             docs.extend(page_docs)
-    return docs
+    return repair_hyphens(docs)
 
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp")
@@ -3633,6 +3700,7 @@ def load_image(path):
         return []
     metadata = {"source": str(path), "type": "image", **ocr_metadata(confidence)}
     docs, _ = ocr_words_to_docs(words, width, None, metadata)
+    repair_hyphens(docs)
     return docs
 
 
@@ -4624,8 +4692,9 @@ def open_store(backend, folder):
 # Bump this when loaders or chunking change the TEXT they produce: file hashes
 # can't see code changes, so the version is part of the settings (any settings
 # change = rebuild everything).
-INDEX_VERSION = 3   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
+INDEX_VERSION = 4   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
                     # 3 = 2026-12-20: PDF words split by a font change are joined ("28.4", not "28 . 4")
+                    # 4 = 2026-12-21: PDF words split at a line end are joined ("computations")
 
 
 def file_hash(path):
@@ -8742,7 +8811,9 @@ RESULTS_FOLDER = Path("eval/results")
 
 
 def normal(text):
-    return " ".join(text.lower().split())
+    """Lower case, single spaces, no hyphens: some evidence phrases were copied
+    with a line-end split ("config-uration"), and the loader now repairs those."""
+    return " ".join(text.lower().replace("-", "").split())
 
 
 def phrase_groups(q):
@@ -8847,6 +8918,8 @@ def show(name, summary):
 def main():
     parser = argparse.ArgumentParser(description="Retrieval test on the long-document set.")
     parser.add_argument("--save", help="also write eval/results/<name>.json")
+    parser.add_argument("--formats", nargs="+", choices=TEXT_FORMATS, default=TEXT_FORMATS,
+                        help="test only these formats (quicker while working on one loader)")
     parser.add_argument("--mode", choices=["file", "all", "both"], default="both")
     args = parser.parse_args()
 
@@ -8856,7 +8929,7 @@ def main():
         print(report)
     print(f"Index: {len(store)} chunks from {len(list_files(store))} files ({time.time() - start:.0f} s)")
 
-    questions = load_questions()
+    questions = [q for q in load_questions() if q["format"] in args.formats]
     out = {"top_k": TOP_K, "min_score": MIN_SCORE, "chunks": len(store), "modes": {}}
     for mode in (["file", "all"] if args.mode == "both" else [args.mode]):
         start = time.time()

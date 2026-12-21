@@ -59,7 +59,9 @@ RESULTS_FOLDER = Path("eval/results")
 
 
 def normal(text):
-    return " ".join(text.lower().split())
+    """Lower case, single spaces, no hyphens: some evidence phrases were copied
+    with a line-end split ("config-uration"), and the loader now repairs those."""
+    return " ".join(text.lower().replace("-", "").split())
 
 
 def phrase_groups(q):
@@ -164,6 +166,8 @@ def show(name, summary):
 def main():
     parser = argparse.ArgumentParser(description="Retrieval test on the long-document set.")
     parser.add_argument("--save", help="also write eval/results/<name>.json")
+    parser.add_argument("--formats", nargs="+", choices=TEXT_FORMATS, default=TEXT_FORMATS,
+                        help="test only these formats (quicker while working on one loader)")
     parser.add_argument("--mode", choices=["file", "all", "both"], default="both")
     args = parser.parse_args()
 
@@ -173,7 +177,7 @@ def main():
         print(report)
     print(f"Index: {len(store)} chunks from {len(list_files(store))} files ({time.time() - start:.0f} s)")
 
-    questions = load_questions()
+    questions = [q for q in load_questions() if q["format"] in args.formats]
     out = {"top_k": TOP_K, "min_score": MIN_SCORE, "chunks": len(store), "modes": {}}
     for mode in (["file", "all"] if args.mode == "both" else [args.mode]):
         start = time.time()

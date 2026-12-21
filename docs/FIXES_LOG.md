@@ -247,3 +247,9 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 - **Text quality:** line-break hyphens, repeated page headers and footers, Wikipedia reference lists, Gutenberg licences, slide titles that repeat.
 - **Answer test** on the long set (about 2 Gemini calls per question) not run yet.
 
+### 10.6 Cleaner text (21 December, second part)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| PDF words split at a line end stayed split ("computa-tions"), about 500 different ones in five PDFs | `join_lines()` kept every line-end hyphen; some are real ("wind-tunnel"), so removing all would be wrong | Printed every keep/join decision for the five PDFs and read them; corrected two mistakes in the rule ("mean-squared" was joined, "CON-FIGURATION" was not) | `repair_hyphens()`: the document's own spelling decides, then the model's vocabulary. Text correct; search score NOT better (54 → 53 of 70, MRR 0.660 → 0.657); short set unchanged. Kept for the reader and for Gemini |
+| My first "before" measurement for this fix was invalid | The copy of the old index was rebuilt with the new loader when the test opened it | The log listed the PDFs as "new", and both results were identical | Compared with the saved result file of the last commit instead, question by question |

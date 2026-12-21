@@ -23,6 +23,7 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 import docx                         # python-docx: Word .docx
@@ -161,10 +162,60 @@ def join_lines(lines):
     text = ""
     for line in lines:
         if text.endswith("-"):
-            text += line                 # a word broken across lines: no space
+            text += LINE_BREAK + line    # a word broken across lines: no space;
+                                         # repair_hyphens() decides about the hyphen later
         else:
             text += (" " if text else "") + line
     return text
+
+
+LINE_BREAK = "\u0001"   # marks "a line ended here, after a hyphen" until repair_hyphens()
+BROKEN_WORD = re.compile(r"([^\W\d_]+)-[\u0001\n]([^\W\d_]+)")      # "computa-|tions"
+
+
+@lru_cache(maxsize=1)
+def common_words():
+    """The whole words in the embedding model's vocabulary (about 20,000, already on disk)."""
+    from rag.embeddings import get_model
+    return {w for w in get_model().tokenizer.get_vocab() if w.isalpha()}
+
+
+def repair_hyphens(docs):
+    """
+    Long-document fix (2026-12-21): a hyphen at a line end is one of two things:
+        "computa-|tions"   the printer split a word    -> "computations"
+        "wind-|tunnel"     a real hyphen               -> "wind-tunnel"
+    The rest of the document usually shows which one: we count how often it
+    writes "computations" and how often "computa-tions" INSIDE a line. With no
+    clue there, a common English word is joined; two halves that are words
+    themselves keep the hyphen ("mean-squared"); anything else is joined.
+    """
+    if not any(BROKEN_WORD.search(d.text) for d in docs):
+        for d in docs:
+            d.text = d.text.replace(LINE_BREAK, "")
+        return docs
+    # Count only words that are NOT part of a line-end split.
+    whole = " ".join(BROKEN_WORD.sub(" ", d.text) for d in docs).lower()
+    words = Counter(re.findall(r"[^\W\d_]+", whole))
+    hyphenated = Counter(re.findall(r"(?=\b([^\W\d_]+-[^\W\d_]+)\b)", whole))
+
+    def decide(match):
+        first, second = match.groups()
+        kept, joined = f"{first}-{second}", first + second
+        capitals = first.isupper() and second.isupper()  # "CON-|FIGURATION" is a split too
+        if not second[0].islower() and not capitals:     # "Spearman-|Brown", "Multi-|Genre"
+            return kept
+        a, b = hyphenated[kept.lower()], words[joined.lower()]
+        if a != b:
+            return kept if a > b else joined
+        if joined.lower() in common_words():
+            return joined
+        known = lambda w: words[w.lower()] or w.lower() in common_words()
+        return kept if known(first) and known(second) else joined      # "mean-|squared"
+
+    for d in docs:
+        d.text = BROKEN_WORD.sub(decide, d.text).replace(LINE_BREAK, "")
+    return docs
 
 
 def words_to_docs(words, page_width, body_size, section, metadata,
@@ -340,7 +391,7 @@ def load_pdf(path):
             words = extract_page_words(text_page)   # Phase 3.2: repairs joined words
             page_docs, section = words_to_docs(words, page.width, body_size, section, base)
             docs.extend(page_docs)
-    return docs
+    return repair_hyphens(docs)
 
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp")
@@ -361,6 +412,7 @@ def load_image(path):
         return []
     metadata = {"source": str(path), "type": "image", **ocr_metadata(confidence)}
     docs, _ = ocr_words_to_docs(words, width, None, metadata)
+    repair_hyphens(docs)
     return docs
 
 
