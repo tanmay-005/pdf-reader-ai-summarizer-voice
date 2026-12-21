@@ -2967,6 +2967,20 @@ The answer test (step 7) showed that every wrong answer came from the search. Th
 
 30 finds ct14, nr09, ph07, os08 and os13, and loses os14. More is not simply better: with 40 or 60, sw13 is lost too, because the reranker also gets more wrong chunks that look good.
 
+**8b: the title of a Word table in each of its rows** (`rag/loaders.py`, `load_docx`, `TABLE_CAPTION`; `INDEX_VERSION` 7). Every table row is its own chunk, and the row "Median (electrons) / 95K 1.0 V: 5.34" does not say the median of WHAT. The title "Table 7. Total Noise Statistics" stood in the paragraph above, so it went into another chunk. Now each row starts with the title: the paragraph just before the table if it begins with "Table 7", else the heading of the section. PowerPoint does not need this: a slide's title and table are in the same text.
+
+wf11 (not found → rank 2), wf12 (→ 1) and wf14 (→ 4) are found now, wf05 goes from rank 3 to 1, and none is lost. The detector report goes from 10 to 13 of 14.
+
+**Both fixes together:**
+
+| | Before (step 5) | After 8a | After 8a + 8b |
+|---|---|---|---|
+| long set, file mode | 152 of 182 (84%) | 153 | **156 (86%)**, MRR 0.72 |
+| long set, all files | 146 of 182 (80%) | 150 | **153 (84%)**, MRR 0.70 |
+| short set | 98% | 98% | 98% |
+
+Results: `eval/results/long_search_fixes.json`. Of the 5 questions that the answer test missed, ct14 and wf11 are found by the search now. Still open: d319 (the rewritten follow-up is too long), wf02 and d302 (the chunk does not name the thing). The answers themselves are not tested again yet (daily Gemini limit).
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -3952,7 +3966,7 @@ def load_json(path):
 #   - tables become one Document per row, in "key: value" text, like CSV.
 # ---------------------------------------------------------------------------
 
-def table_rows_to_docs(numbered_rows, path, file_type, location):
+def table_rows_to_docs(numbered_rows, path, file_type, location, title=""):
     """
     Turn a table into one Document per data row, exactly like load_csv.
     Shared by Word and Excel. The first non-empty row holds the column names.
@@ -3968,6 +3982,9 @@ def table_rows_to_docs(numbered_rows, path, file_type, location):
     `location` is extra metadata saying where the table is, e.g.
     {"sheet": "Moons"} for Excel or {"table": 1} for Word.
     Empty cells are left out, and empty rows are skipped.
+    `title` (Long-document fix, 2026-12-21) is written above every row. The row
+    "Median (electrons) / 95K 1.0 V: 5.34" does not say the median of WHAT;
+    a reader sees that in the title above the table, but search sees one chunk.
     """
     numbered_rows = [(n, r) for n, r in numbered_rows if any(c not in (None, "") for c in r)]
     if not numbered_rows:
@@ -3978,21 +3995,26 @@ def table_rows_to_docs(numbered_rows, path, file_type, location):
     for row_number, row in numbered_rows[1:]:
         record = {h: v for h, v in zip(header, row) if v not in (None, "")}
         docs.append(Document(
-            text=record_to_text(record),
+            text=(f"{title}\n" if title else "") + record_to_text(record),
             metadata={"source": str(path), "type": file_type, **location, "row": row_number},
         ))
     return docs
+
+
+TABLE_CAPTION = re.compile(r"^table\s+\w+", re.IGNORECASE)    # "Table 7. Total Noise Statistics"
 
 
 def load_docx(path):
     """
     Word documents have no fixed pages (page breaks depend on the screen and
     printer), so we split at HEADINGS instead: one Document per section.
-    Each table becomes one Document per row.
+    Each table becomes one Document per row, with the table's title above it:
+    its caption if the paragraph just before it is one, else the section heading.
     """
     word = docx.Document(path)
     docs = []
     section, lines = "(start)", []
+    caption = ""                 # the last paragraph, if it is a table caption
     table_number = 0
 
     def close_section():
@@ -4009,13 +4031,17 @@ def load_docx(path):
             table_number += 1
             rows = [[cell.text.strip() for cell in row.cells] for row in block.rows]
             # start=0: the column-name row is 0, so the first data row is "row 1"
-            docs.extend(table_rows_to_docs(enumerate(rows, start=0), path, "docx", {"table": table_number}))
+            title = caption or (section if section != "(start)" else "")
+            docs.extend(table_rows_to_docs(enumerate(rows, start=0), path, "docx", {"table": table_number}, title))
+            caption = ""         # it belongs to this table only
             continue
 
         text = block.text.strip()
         if not text:
             continue
         style = block.style.name if block.style is not None else ""
+        is_caption = TABLE_CAPTION.match(text) and ("caption" in style.lower() or len(text) < 150)
+        caption = " ".join(text.split()) if is_caption else ""
         if style == "Title" or style.startswith("Heading"):
             close_section()                  # a heading ends the previous section...
             section, lines = text, [text]    # ...and starts a new one (heading kept as its first line)
@@ -4848,11 +4874,12 @@ def open_store(backend, folder):
 # Bump this when loaders or chunking change the TEXT they produce: file hashes
 # can't see code changes, so the version is part of the settings (any settings
 # change = rebuild everything).
-INDEX_VERSION = 6   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
+INDEX_VERSION = 7   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
                     # 3 = 2026-12-20: PDF words split by a font change are joined ("28.4", not "28 . 4")
                     # 4 = 2026-12-21: PDF words split at a line end are joined ("computations")
                     # 5 = 2026-12-21: PDF running headers, footers and page numbers are removed
                     # 6 = 2026-12-21: HTML source lists, link boxes and [12] marks are removed
+                    # 7 = 2026-12-21: rows of Word tables start with the table's title
 
 
 def file_hash(path):

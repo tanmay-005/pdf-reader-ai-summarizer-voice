@@ -569,7 +569,7 @@ def load_json(path):
 #   - tables become one Document per row, in "key: value" text, like CSV.
 # ---------------------------------------------------------------------------
 
-def table_rows_to_docs(numbered_rows, path, file_type, location):
+def table_rows_to_docs(numbered_rows, path, file_type, location, title=""):
     """
     Turn a table into one Document per data row, exactly like load_csv.
     Shared by Word and Excel. The first non-empty row holds the column names.
@@ -585,6 +585,9 @@ def table_rows_to_docs(numbered_rows, path, file_type, location):
     `location` is extra metadata saying where the table is, e.g.
     {"sheet": "Moons"} for Excel or {"table": 1} for Word.
     Empty cells are left out, and empty rows are skipped.
+    `title` (Long-document fix, 2026-12-21) is written above every row. The row
+    "Median (electrons) / 95K 1.0 V: 5.34" does not say the median of WHAT;
+    a reader sees that in the title above the table, but search sees one chunk.
     """
     numbered_rows = [(n, r) for n, r in numbered_rows if any(c not in (None, "") for c in r)]
     if not numbered_rows:
@@ -595,21 +598,26 @@ def table_rows_to_docs(numbered_rows, path, file_type, location):
     for row_number, row in numbered_rows[1:]:
         record = {h: v for h, v in zip(header, row) if v not in (None, "")}
         docs.append(Document(
-            text=record_to_text(record),
+            text=(f"{title}\n" if title else "") + record_to_text(record),
             metadata={"source": str(path), "type": file_type, **location, "row": row_number},
         ))
     return docs
+
+
+TABLE_CAPTION = re.compile(r"^table\s+\w+", re.IGNORECASE)    # "Table 7. Total Noise Statistics"
 
 
 def load_docx(path):
     """
     Word documents have no fixed pages (page breaks depend on the screen and
     printer), so we split at HEADINGS instead: one Document per section.
-    Each table becomes one Document per row.
+    Each table becomes one Document per row, with the table's title above it:
+    its caption if the paragraph just before it is one, else the section heading.
     """
     word = docx.Document(path)
     docs = []
     section, lines = "(start)", []
+    caption = ""                 # the last paragraph, if it is a table caption
     table_number = 0
 
     def close_section():
@@ -626,13 +634,17 @@ def load_docx(path):
             table_number += 1
             rows = [[cell.text.strip() for cell in row.cells] for row in block.rows]
             # start=0: the column-name row is 0, so the first data row is "row 1"
-            docs.extend(table_rows_to_docs(enumerate(rows, start=0), path, "docx", {"table": table_number}))
+            title = caption or (section if section != "(start)" else "")
+            docs.extend(table_rows_to_docs(enumerate(rows, start=0), path, "docx", {"table": table_number}, title))
+            caption = ""         # it belongs to this table only
             continue
 
         text = block.text.strip()
         if not text:
             continue
         style = block.style.name if block.style is not None else ""
+        is_caption = TABLE_CAPTION.match(text) and ("caption" in style.lower() or len(text) < 150)
+        caption = " ".join(text.split()) if is_caption else ""
         if style == "Title" or style.startswith("Heading"):
             close_section()                  # a heading ends the previous section...
             section, lines = text, [text]    # ...and starts a new one (heading kept as its first line)
