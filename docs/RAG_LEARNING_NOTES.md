@@ -2950,6 +2950,23 @@ Still wrong: ex16 (the planned trap: Kepler-90 is listed as KOI-351) and xs08 ("
 | wf02 | 21 | the summary chunk does not contain the name H4RG-20828 |
 | d302 | 1, but with a very low score (−8.6) | dropped by `RESCUE_SCORE` (−5); "this work" says nothing about the topic |
 
+### Long-document test set, step 8: two search fixes (2026-12-21)
+
+The answer test (step 7) showed that every wrong answer came from the search. These are the first two causes.
+
+**8a: more candidates for the reranker** (`rag/reranker.py`, `RERANK_CANDIDATES` 20 → 30). The value 20 is from Phase 4.3, when the whole index had 77 chunks. In a document with thousands of chunks, the right one can be number 25, and the reranker never sees it (ct14).
+
+| Candidates | File mode | All files | Short set | Time per question, all files* |
+|---|---|---|---|---|
+| 20 (before) | 152 of 182, MRR 0.703 | 146, 0.666 | 51 of 52 | 336 ms |
+| **30** | **153, 0.710** | **150, 0.689** | 51 of 52 | 353 ms |
+| 40 | 152, 0.709 | 149, 0.688 | 51 of 52 | 375 ms |
+| 60 | 153, 0.709 | 151, 0.696 | 51 of 52 | 396 ms |
+
+\* two tests ran at the same time, so only compare the times with each other.
+
+30 finds ct14, nr09, ph07, os08 and os13, and loses os14. More is not simply better: with 40 or 60, sw13 is lost too, because the reranker also gets more wrong chunks that look good.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -5703,7 +5720,7 @@ it sees details a vector misses ("Probe-33" vs "Probe-30", "not", "before").
 The price: it must run once PER (question, chunk) pair, at question time.
 So we use it only on a short list:
 
-    hybrid search -> best 20 candidates -> cross-encoder scores 20 pairs -> best 4
+    hybrid search -> best 30 candidates -> cross-encoder scores 30 pairs -> best 4
 
 Model: cross-encoder/ms-marco-MiniLM-L-6-v2 (88 MB), trained on MS MARCO,
 a large set of real Bing search questions with the passages that answer them.
@@ -5714,7 +5731,10 @@ unrelated chunk, +1 or more for a good match). They are NOT 0-1 similarities.
 import os
 
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-RERANK_CANDIDATES = 20     # how many search results the reranker re-sorts
+RERANK_CANDIDATES = 30     # how many search results the reranker re-sorts
+# 2026-12-21: 20 -> 30. 20 was chosen when the index had 77 chunks; one long document
+# has thousands. Long set, file mode / all files (short set 51 of 52 for every value):
+#   20: 152 / 146 of 182    30: 153 / 150    40: 152 / 149    60: 153 / 151, but slower
 
 _model = None
 
@@ -5827,7 +5847,7 @@ def search(store, question, k=3, min_score=0.0, sources=None):
     #    store finds them depends on the backend: numpy scores every chunk with
     #    one matrix multiplication; ChromaDB walks its HNSW index (Phase 4.1);
     #    Qdrant also uses the query's exact WORDS (hybrid search, Phase 4.2).
-    #    With reranking (Phase 4.3) we take more CANDIDATES (20) than we need.
+    #    With reranking (Phase 4.3) we take more CANDIDATES (30) than we need.
     reranking = rerank_enabled()
     n = max(k, RERANK_CANDIDATES) if reranking else k
     best = {}            # one entry per chunk, even if several queries found it
@@ -7530,7 +7550,7 @@ Each start syncs the index with data/ (Phase 2.4): new and changed files are
 indexed, deleted files removed, unchanged files skipped. Nothing to delete by hand.
 The index lives in Qdrant (Phase 4.1b). To use ChromaDB or the hand-built numpy
 store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
-Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 20
+Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 30
 (Phase 4.3); $env:RAG_RERANK="off" switches the reranker off.
 $env:RAG_REWRITE="on" lets an LLM add search queries first (Phase 4.4, off by default).
 Phase 4.6b (off by default): $env:RAG_GENERAL_KNOWLEDGE="on" lets a short,

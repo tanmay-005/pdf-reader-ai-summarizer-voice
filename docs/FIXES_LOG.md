@@ -274,3 +274,10 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 |---|---|---|---|
 | The test stopped after 27 of 60 questions | The free daily limit of Gemini was used up (the table tests of the same day had used a large part) | The test saves after every question and knows the daily limit from the per-minute limit | Nothing is lost: the same command goes on. A failed call is never counted as a wrong answer |
 | 4 of 27 answers are "I couldn't find the answer", 1 is partial | In all 5 the evidence was not in the 4 chunks that Gemini got. With the evidence, 17 of 17 are correct | Searched the 5 questions again with 60 results and no limits | NOT fixed yet: ct14 needs more candidates for the reranker; wf11 needs the table's title in its chunks; d319 needs a shorter rewritten question; wf02 and d302 name things that their chunks do not say |
+
+### 10.9 Search fixes after the answer test (21 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| The right chunk never reached the reranker (ct14) | 20 candidates were chosen for an index of 77 chunks; now there are 9,771 | Measured 20, 30, 40 and 60 on the long and the short set | 30 candidates. All files 146 → **150 of 182**, file mode 152 → 153, short set unchanged; one question lost (os14) |
+| The measurement stopped with "No space left on device" | Three model processes at once; probably Windows made its page file on C: larger (4% of the drive was free) | Checked the free space again after the stop: 7.6 GB | At most two model processes at once; deleted my old index copies |

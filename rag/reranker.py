@@ -13,7 +13,7 @@ it sees details a vector misses ("Probe-33" vs "Probe-30", "not", "before").
 The price: it must run once PER (question, chunk) pair, at question time.
 So we use it only on a short list:
 
-    hybrid search -> best 20 candidates -> cross-encoder scores 20 pairs -> best 4
+    hybrid search -> best 30 candidates -> cross-encoder scores 30 pairs -> best 4
 
 Model: cross-encoder/ms-marco-MiniLM-L-6-v2 (88 MB), trained on MS MARCO,
 a large set of real Bing search questions with the passages that answer them.
@@ -24,7 +24,10 @@ unrelated chunk, +1 or more for a good match). They are NOT 0-1 similarities.
 import os
 
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-RERANK_CANDIDATES = 20     # how many search results the reranker re-sorts
+RERANK_CANDIDATES = 30     # how many search results the reranker re-sorts
+# 2026-12-21: 20 -> 30. 20 was chosen when the index had 77 chunks; one long document
+# has thousands. Long set, file mode / all files (short set 51 of 52 for every value):
+#   20: 152 / 146 of 182    30: 153 / 150    40: 152 / 149    60: 153 / 151, but slower
 
 _model = None
 

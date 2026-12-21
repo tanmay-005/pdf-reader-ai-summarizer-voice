@@ -16,7 +16,7 @@ Each start syncs the index with data/ (Phase 2.4): new and changed files are
 indexed, deleted files removed, unchanged files skipped. Nothing to delete by hand.
 The index lives in Qdrant (Phase 4.1b). To use ChromaDB or the hand-built numpy
 store, run   $env:RAG_VECTOR_DB="chroma"   (or "numpy") first (PowerShell).
-Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 20
+Search is hybrid (Phase 4.2), then a cross-encoder re-sorts the best 30
 (Phase 4.3); $env:RAG_RERANK="off" switches the reranker off.
 $env:RAG_REWRITE="on" lets an LLM add search queries first (Phase 4.4, off by default).
 Phase 4.6b (off by default): $env:RAG_GENERAL_KNOWLEDGE="on" lets a short,

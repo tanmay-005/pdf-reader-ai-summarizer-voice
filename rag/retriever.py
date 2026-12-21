@@ -72,7 +72,7 @@ def search(store, question, k=3, min_score=0.0, sources=None):
     #    store finds them depends on the backend: numpy scores every chunk with
     #    one matrix multiplication; ChromaDB walks its HNSW index (Phase 4.1);
     #    Qdrant also uses the query's exact WORDS (hybrid search, Phase 4.2).
-    #    With reranking (Phase 4.3) we take more CANDIDATES (20) than we need.
+    #    With reranking (Phase 4.3) we take more CANDIDATES (30) than we need.
     reranking = rerank_enabled()
     n = max(k, RERANK_CANDIDATES) if reranking else k
     best = {}            # one entry per chunk, even if several queries found it
