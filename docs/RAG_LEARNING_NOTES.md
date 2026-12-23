@@ -3543,8 +3543,49 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
   - Answers, questions and sources are shown as plain text (`textContent`), never as HTML, so nothing in an answer can load an image or a link
 - 7.3 Bring back the original features: summarizing a document is done by 5.3; ~~reading answers aloud~~ done (section 37): the browser's most natural voice (decision of 2026-12-18)
 
-**Phase 8: Production-ready.**
-- 8.1 Config file · 8.2 Logging and error handling · 8.3 Automated tests (pytest) · 8.4 Docker · 8.5 Cloud deployment · 8.6 Monitoring (latency, cost per question, failures)
+**Phase 8: Production-ready.** (Plan extended 2026-12-24. Docker and cloud deployment were 8.4 and 8.5 with one line each; they are now Phase 9.)
+
+Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so that we know the score of the version we deploy.
+
+| Step | What we build | Ready when |
+|---|---|---|
+| 8.1 Config file | One place for all settings (folders, models, limits, port). Keys stay in `.env` | The app starts on another folder and port with no code change |
+| 8.2 Logging and error handling | A log with time, route, seconds and errors. No document text and no keys in it | Every failed question can be found in the log |
+| 8.3 Automated tests (pytest) | Our offline checks as real tests, with a fake Gemini (0 calls) | One command runs all; GitHub runs them at each push |
+| 8.4 Separate users | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
+| 8.5 Limits and safety | Questions per user per day, number and size of files, a time limit for reading a file, `/docs` off, delete my account and data | One user cannot use all 500 daily calls or fill the disk |
+| 8.6 Monitoring | A health address, calls used today, answer times, failures | We see a problem before a user tells us |
+
+**8.4 is the most important step.** Today everyone who opens the page shares one `data/` folder and can delete every file.
+
+**Phase 9: Deployment.**
+
+| Step | What we do | Ready when |
+|---|---|---|
+| 9.1 CPU version | A smaller PyTorch without GPU support (the GPU version is 4.1 GB). Measure memory and seconds per question on the CPU | Search scores are the same as now; we know how much memory the server needs |
+| 9.2 Docker | One image with the app and the search models; a Qdrant server next to it; documents and databases in a volume (they survive a new version) | It starts with one command, and the data is still there after a restart |
+| 9.3 Choose the host | Compare the table below again, with the numbers from 9.1 | One host chosen, cost agreed |
+| 9.4 Private launch | Put it online for us only. The Gemini key goes in the host's secret settings, never in the image or in Git | Upload, ask, streaming, read aloud and delete work from a phone |
+| 9.5 HTTPS and address | A secure address; the app and Qdrant are not open directly to the internet | The browser shows a secure connection; other ports are closed |
+| 9.6 Backups and updates | A daily copy of documents and databases; new versions go online only after the tests pass; a way back to the old version | We restored a backup once, and went back one version once |
+| 9.7 Open to users | First 3 to 5 people we know, then a public link; a privacy page | One week with no serious problem |
+
+**The hosts** (their pages, read 2026-12-24; free offers change often, so check again in 9.3)
+
+| Host | Free offer | Fit |
+|---|---|---|
+| **Oracle Cloud, Always Free** (ARM server) | 2 CPU cores, 12 GB memory, 200 GB disk that stays | **First choice.** A real server that stays on. Risks: Oracle can take back a server that is not busy; sometimes no free place in the region; our libraries must be tested on ARM |
+| Our own computer + a tunnel | Free | Good for demos. Works only while the computer is on |
+| Hugging Face Spaces | 2 CPU cores, 16 GB memory; a Docker Space needs a paid plan | Easy, but not free, and the disk is not permanent |
+| Render | 0.1 CPU, 512 MB memory, no disk that stays | Too small |
+| Vercel | 2 GB memory, uploads up to 4.5 MB | Not a fit: the app keeps models, a database and chats in memory. Only the page could go there, and our server already serves it |
+
+**Decisions to make**
+1. **Free or paid Gemini (before 9.7).** On the free level, Google may use the texts to improve its products, people may read them, and its terms say not to send sensitive or personal information. For users in the EU area, the UK or Switzerland, only the paid level is allowed. The terms also say that the API is not for consumer use. So with the free level: a clear warning on the page, public or test documents only, and a small group of known users.
+2. **Sign-in (8.4).** Suggestion: sign in with Google, so that we never store passwords.
+3. **How many questions each user gets (8.5).** One question uses 2 or 3 calls, so 500 calls are about 170 to 250 questions a day for ALL users together.
+
+**For a demo before Phase 8:** the VS Code Ports tab (Private, or Public only for people we trust). There is no sign-in yet, so take private files out of `data/` first.
 
 Along the way: compare what we built by hand with how LangChain / LlamaIndex do the same things.
 
