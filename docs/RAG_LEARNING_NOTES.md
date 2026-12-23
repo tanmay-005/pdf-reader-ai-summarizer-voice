@@ -2981,6 +2981,36 @@ wf11 (not found → rank 2), wf12 (→ 1) and wf14 (→ 4) are found now, wf05 g
 
 Results: `eval/results/long_search_fixes.json`. Of the 5 questions that the answer test missed, ct14 and wf11 are found by the search now. Still open: d319 (the rewritten follow-up is too long), wf02 and d302 (the chunk does not name the thing). The answers themselves are not tested again yet (daily Gemini limit).
 
+### Long-document test set, step 9: the answers, all 60 questions (2026-12-23)
+
+The same test as step 7, from the start, with the two search fixes of step 8, so all answers come from one version of the app.
+
+| | Questions | Correct | Partial | Wrong | Score |
+|---|---|---|---|---|---|
+| **all** | 60 | **54** | 1 | 5 | **91%** |
+| PDF / scanned PDF | 10 / 10 | 10 / 8 | 0 | 0 / 2 | 100% / 80% |
+| Word / PowerPoint | 10 / 10 | 9 / 8 | 0 | 1 / 2 | 90% / 80% |
+| HTML / text | 10 / 10 | 10 / 9 | 0 / 1 | 0 | 100% / 95% |
+| evidence was in the sources | 44 | 43 | 1 | 0 | 99% |
+| evidence was NOT in the sources | 6 | 1 | 0 | 5 | 17% |
+| no evidence phrase (summary, out of scope) | 10 | 10 | 0 | 0 | 100% |
+
+- The first 27 questions, old search → new search: ct14 partial → correct, wf11 not found → correct, no other grade changed.
+- All 6 out-of-scope questions were refused, and 40 of 40 judged answers are faithful to their sources.
+- I read all answers. I disagree with the judge on two: os10 (partial) is correct, and aw14 (correct) is only half right, because it does not give Ts'ao Kung's note on Chapter II. d313 stays doubtful. The table keeps the judge's grades.
+
+**The wrong answers** (all five: the search did not bring the evidence):
+
+| Question | What happened |
+|---|---|
+| d319 "And who wrote the note?" | the rewritten follow-up carries too many words of the earlier question |
+| xe20 "What other hardware problems are on that slide?" | the rewrite left the question as it was. The conversation memory holds the questions and answers, not which slide the answer came from |
+| wf02 "What kind of detector is the H4RG-20828?" | before: "couldn't find"; now: "classified as a Flight detector". This is in the source, but it does not answer the question |
+| sw08 "sunlight pressure instead of rocket fuel" | the slide says "solar sail"; rank 43. The words are too different for the embedding model and the reranker |
+| d302 "At which conference was this work first presented?" | "this work" names no topic; the right chunk scores −8.6 |
+
+Results: `eval/results/long_answers_v2.json`.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.

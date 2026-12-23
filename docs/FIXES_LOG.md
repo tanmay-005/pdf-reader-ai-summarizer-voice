@@ -283,3 +283,13 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | The measurement stopped with "No space left on device" | Three model processes at once; probably Windows made its page file on C: larger (4% of the drive was free) | Checked the free space again after the stop: 7.6 GB | At most two model processes at once; deleted my old index copies |
 | Numbers in Word tables were not found (wf11, wf12, wf14) | Each row is its own chunk, and the table's title was in another chunk: "Median (electrons): 5.34" does not say of what | Printed what stands before and after all 16 Word tables; checked PowerPoint too (no problem: the slide title is in the same text) | Each row starts with the table's caption, or the section heading. 3 questions gained, none lost; the detector report 10 → **13 of 14** |
 | **Result of both fixes** | | The full long test and the short test | File mode 84% → **86%** (156 of 182), all files 80% → **84%** (153), short set 98% unchanged. Still open: d319, wf02, d302 |
+
+### 10.10 The full answer test on long documents (23 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| The first run mixed two versions of the search | It stopped at 27 of 60, and the search was changed after that | Asked all 60 again under a new name, not only the missing 33 | **54 of 60 correct**, 1 partial, 5 wrong (91%). ct14 and wf11 are repaired by the two search fixes |
+| 2 of 6 follow-up questions fail (d319, xe20) | The rewrite keeps too many old words (d319), or changes nothing, because the memory does not know which slide the answer came from (xe20) | Compared the rewritten question with the typed one | NOT fixed yet |
+| wf02 gives a true sentence that does not answer the question ("a Flight detector") | The right chunk does not name the detector; another chunk has "Classification: Flight" | Compared the answer with the first run (it refused then) | NOT fixed yet |
+| sw08 and d302 are not found | Everyday words against technical words; "this work" names no topic | Searched with 80 results and no limits: sw08 is at rank 43, d302 has a score of −8.6 | NOT fixed yet |
+| Two grades of the judge are doubtful (os10 too strict, aw14 too kind) | The judge is an LLM too | Read all 60 answers | The grades stay as they are; the notes name the two |
