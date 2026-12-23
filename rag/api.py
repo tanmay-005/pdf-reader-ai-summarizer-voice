@@ -278,7 +278,7 @@ def ask(request: AskRequest):
                              "text": r.text[:SOURCE_TEXT_CHARS]} for n, r in enumerate(results, start=1)],
                 "warnings": [],
             }
-        conversation.add(standalone, answer)
+        conversation.add(standalone, answer, results)
 
     return {
         "answer": answer,

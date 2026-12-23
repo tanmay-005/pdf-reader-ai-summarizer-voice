@@ -36,10 +36,10 @@ CONVERSATIONS = "eval/conversations.json"
 def ask_with_retry(store, tables, question):
     for attempt in range(3):
         try:
-            return answer_question(store, tables, question)[0]
+            return answer_question(store, tables, question)[:2]
         except Exception as e:
             if attempt == 2:
-                return f"ERROR {type(e).__name__}: {str(e)[:80]}"
+                return f"ERROR {type(e).__name__}: {str(e)[:80]}", []
             time.sleep(15)
 
 
@@ -62,8 +62,8 @@ def main():
         for n, turn in enumerate(conv["turns"]):
             question = turn["question"]
             standalone = condense(history, question)
-            answer = ask_with_retry(store, tables, standalone)
-            history.add(standalone, answer)
+            answer, results = ask_with_retry(store, tables, standalone)
+            history.add(standalone, answer, results)
             row = {"conversation": conv["id"], "turn": n + 1, "question": question,
                    "standalone": standalone, "answer": answer,
                    "correct": bool(grade(turn, answer))}
@@ -71,7 +71,7 @@ def main():
                 row["rewrite_ok"] = (contains(standalone, turn.get("standalone_has", []))
                                      and not any(w.lower() in standalone.lower()
                                                  for w in turn.get("standalone_lacks", [])))
-                alone = ask_with_retry(store, tables, question)
+                alone, _ = ask_with_retry(store, tables, question)
                 row.update(answer_without_memory=alone, correct_without_memory=bool(grade(turn, alone)))
             rows.append(row)
             print(f"  {question}")

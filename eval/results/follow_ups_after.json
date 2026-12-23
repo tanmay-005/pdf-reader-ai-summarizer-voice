@@ -1,0 +1,184 @@
+[
+  {
+    "id": "sb19",
+    "question": "And for how many epochs?",
+    "asked_as": "For how many epochs was SBERT fine-tuned on NLI data?",
+    "file": 4,
+    "all": 4
+  },
+  {
+    "id": "sb20",
+    "question": "How was that corpus annotated?",
+    "asked_as": "How was the Argument Facet Similarity corpus annotated?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "ct19",
+    "question": "Which of them has the lowest baseline performance?",
+    "asked_as": "Which of GSM8K, SVAMP, ASDiv, AQuA and MAWPS has the lowest baseline performance?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "ct20",
+    "question": "And on CSQA?",
+    "asked_as": "How did PaLM 540B do on CSQA?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "nr19",
+    "question": "Which of them is meant to run through all the others?",
+    "asked_as": "Which of the four functions of the AI RMF Core is meant to run through all the others?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "nr20",
+    "question": "Which of those can be present in datasets and algorithmic processes?",
+    "asked_as": "Which of systemic, computational and statistical, and human-cognitive AI bias categories can be present in datasets and algorithmic processes?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "d219",
+    "question": "And how is the range from Mach 2.7 up reached?",
+    "asked_as": "And how is the range from Mach 2.7 up reached?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "d220",
+    "question": "Where did they work?",
+    "asked_as": "Where did C. Dale Andrews and David R. Carlson work?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "d319",
+    "question": "And who wrote the note?",
+    "asked_as": "Who wrote the note in nasa_tn_d3580_scanned.pdf?",
+    "file": null,
+    "all": null
+  },
+  {
+    "id": "d320",
+    "question": "What does that shift do to the pitching moments?",
+    "asked_as": "What does that shift do to the pitching moments?",
+    "file": 2,
+    "all": 2
+  },
+  {
+    "id": "ac19",
+    "question": "And what has the level averaged historically?",
+    "asked_as": "What has the acetaldehyde level averaged historically on the ISS?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "ac20",
+    "question": "Why is it considered better than the Silverman study?",
+    "asked_as": "Why is the Sim and Pattle study considered better than the Silverman study?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "wf19",
+    "question": "And how large is each pixel?",
+    "asked_as": "How large is each pixel of the H4RG-20828 detector?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "wf20",
+    "question": "Which laboratory did the tests?",
+    "asked_as": "Which laboratory did the tests of the H4RG-20828 test report?",
+    "file": null,
+    "all": null
+  },
+  {
+    "id": "xe19",
+    "question": "And which framework is its editor built with?",
+    "asked_as": "Which framework is the Maestro prototype editor built with?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "xe20",
+    "question": "What other hardware problems are on that slide?",
+    "asked_as": "What other hardware problems are on slide 18 \"Hardware Efforts in Development\" of xeva_flight_operations.pptx?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "sw19",
+    "question": "And of the Node sailcraft?",
+    "asked_as": "What is the sail area of the Node sailcraft?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "sw20",
+    "question": "Which existing missions would it add to?",
+    "asked_as": "Which existing missions would SWIFT add to?",
+    "file": 2,
+    "all": 2
+  },
+  {
+    "id": "lm19",
+    "question": "And how much did PaLM cost?",
+    "asked_as": "How much did PaLM cost?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "lm20",
+    "question": "Which company released it?",
+    "asked_as": "Which company released DeepSeek R1?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "ph19",
+    "question": "And what share use C4?",
+    "asked_as": "What share of plants use C4 carbon fixation?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "ph20",
+    "question": "How does that compare to what humans use?",
+    "asked_as": "How does the average rate of energy captured by global photosynthesis compare to what humans use?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "os19",
+    "question": "How many elephants would there be after five centuries?",
+    "asked_as": "How many elephants would there be after five centuries?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "os20",
+    "question": "What rate of cliff wear did he assume for that?",
+    "asked_as": "What rate of cliff wear did Charles Darwin assume for the denudation of the Weald?",
+    "file": 1,
+    "all": 1
+  },
+  {
+    "id": "aw19",
+    "question": "Which one comes first in that list?",
+    "asked_as": "Which one comes first in the five classes of spies?",
+    "file": 2,
+    "all": 2
+  },
+  {
+    "id": "aw20",
+    "question": "How did the girls react to his first order?",
+    "asked_as": "How did the girls react to Sun Tzu's first order?",
+    "file": 1,
+    "all": 1
+  }
+]

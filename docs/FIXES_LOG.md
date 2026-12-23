@@ -293,3 +293,11 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | wf02 gives a true sentence that does not answer the question ("a Flight detector") | The right chunk does not name the detector; another chunk has "Classification: Flight" | Compared the answer with the first run (it refused then) | NOT fixed yet |
 | sw08 and d302 are not found | Everyday words against technical words; "this work" names no topic | Searched with 80 results and no limits: sw08 is at rank 43, d302 has a score of −8.6 | NOT fixed yet |
 | Two grades of the judge are doubtful (os10 too strict, aw14 too kind) | The judge is an LLM too | Read all 60 answers | The grades stay as they are; the notes name the two |
+
+### 10.11 Follow-up questions (23 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| "What other problems are on that slide?" was not completed (xe20) | The memory kept questions and answers, but not where an answer came from | Searched with the slide's title in the question: the right slide is at rank 1 | Each turn keeps the cited places (file, slide or section, title). 23 → **24 of 26** long follow-ups found; short conversations 13 of 13 |
+| The first new rules broke aw19 ("which one comes first in that list?") | "that list" was treated as a place, so the rewrite named the file and not the list | Compared all 26 rewrites, old and new | The rule says that a list, a number or a study is not a place |
+| My explanation of d319 was wrong | I had blamed the long rewrite without a test | Searched with 5 other wordings: none finds the title page | See the next fix: the title page itself is hard to find |

@@ -461,7 +461,7 @@ def main():
                 print(f"[{n}] {format_source(r.metadata)}\n{r.text.strip()}\n")
             continue
 
-        conversation.add(question, answer)
+        conversation.add(question, answer, results)
         streamed = stream is not None and stream.printed   # Phase 6.3: the answer is already on screen
         if route == "document":   # Phase 5.3: the whole document was read
             if not streamed:

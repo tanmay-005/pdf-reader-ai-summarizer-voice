@@ -47,7 +47,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from rag.pipeline import MIN_SCORE, TOP_K
-from rag.retriever import list_files, resolve_files, search
+from rag.retriever import files_named_in, list_files, resolve_files, search
 from rag.vector_store import sync_index
 
 DATA_FOLDER = "data_long"
@@ -120,6 +120,46 @@ def run(store, questions, mode):
     return rows
 
 
+def history_before(store, before, sources):
+    """A conversation with one turn: the question `before`, its answer key, and
+    the source that a right answer cites (the chunk with the evidence)."""
+    from rag.memory import Conversation
+    found = search(store, before["question"], k=TOP_K, min_score=MIN_SCORE, sources=sources)
+    cited = (score(found, phrase_groups(before)) or 1) if found else 0
+    history = Conversation()
+    history.add(before["question"], before["answer"] + (f" [{cited}]" if cited else ""), found)
+    return history
+
+
+def run_follow_ups(store, questions):
+    """
+    The 26 follow-ups as the app does them: rewrite with the turn before (1
+    Gemini call each), then search.
+    """
+    from rag import memory
+    files, by_id, rows = list_files(store), {q["id"]: q for q in questions}, []
+    for q in questions:
+        if q["type"] != "follow_up":
+            continue
+        sources, _ = resolve_files(files, [q["file"]])
+        history = history_before(store, by_id[q["follows"]], sources)
+        for wait in (20, 60, None):
+            question = memory.condense(history, q["question"])
+            if not memory.last_failed:
+                break
+            if wait is None:
+                raise SystemExit("The question could not be rewritten (Gemini limit?). Nothing was saved.")
+            time.sleep(wait)
+        row = {"id": q["id"], "question": q["question"], "asked_as": question}
+        for mode, only in (("file", sources), ("all", files_named_in(question, files) or None)):
+            row[mode] = score(search(store, question, k=TOP_K, min_score=MIN_SCORE, sources=only), phrase_groups(q))
+        rows.append(row)
+        print(f"  {q['id']}  file {row['file'] or '-'}  all {row['all'] or '-'}  {q['question']}  ->  {question}", flush=True)
+    print(f"follow-ups after the rewrite: {len(rows)}   found: file {sum(bool(r['file']) for r in rows)}, "
+          f"all files {sum(bool(r['all']) for r in rows)}")
+    return rows
+
+
 def summarise(rows):
     def rate(group):
         return {"n": len(group),
@@ -166,6 +206,8 @@ def show(name, summary):
 def main():
     parser = argparse.ArgumentParser(description="Retrieval test on the long-document set.")
     parser.add_argument("--save", help="also write eval/results/<name>.json")
+    parser.add_argument("--follow-ups", action="store_true",
+                        help="only the follow-up questions, rewritten by Gemini as in the app (26 calls)")
     parser.add_argument("--formats", nargs="+", choices=TEXT_FORMATS, default=TEXT_FORMATS,
                         help="test only these formats (quicker while working on one loader)")
     parser.add_argument("--mode", choices=["file", "all", "both"], default="both")
@@ -178,6 +220,11 @@ def main():
     print(f"Index: {len(store)} chunks from {len(list_files(store))} files ({time.time() - start:.0f} s)")
 
     questions = [q for q in load_questions() if q["format"] in args.formats]
+    if args.follow_ups:
+        rows = run_follow_ups(store, questions)
+        if args.save:
+            (RESULTS_FOLDER / f"{args.save}.json").write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
+        return
     out = {"top_k": TOP_K, "min_score": MIN_SCORE, "chunks": len(store), "modes": {}}
     for mode in (["file", "all"] if args.mode == "both" else [args.mode]):
         start = time.time()

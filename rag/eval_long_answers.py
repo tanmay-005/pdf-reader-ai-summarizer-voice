@@ -43,8 +43,8 @@ from pathlib import Path
 from rag import memory
 from rag.eval_answers import POINTS, is_refusal, judge
 from rag.eval_documents import QuotaUsedUp, check_quota
-from rag.eval_long import (DATA_FOLDER, DB_FOLDER, RESULTS_FOLDER, TEXT_FORMATS, load_questions,
-                           phrase_groups, score)
+from rag.eval_long import (DATA_FOLDER, DB_FOLDER, RESULTS_FOLDER, TEXT_FORMATS, history_before,
+                           load_questions, phrase_groups, score)
 from rag.pipeline import answer_question
 from rag.retriever import format_source, list_files, resolve_files
 from rag.router import ROUTER_FAILED
@@ -87,14 +87,12 @@ def patiently(fn, *args, **kwargs):
             time.sleep(wait)
 
 
-def full_question(q, by_id):
+def full_question(store, q, by_id, sources):
     """A follow-up needs the turn before it. We use the answer key as that turn's
     answer, so an error there does not count twice."""
     if not q.get("follows"):
         return q["question"]
-    before = by_id[q["follows"]]
-    conversation = memory.Conversation()
-    conversation.add(before["question"], before["answer"])
+    conversation = history_before(store, by_id[q["follows"]], sources)
 
     def rewrite():
         question = memory.condense(conversation, q["question"])
@@ -111,8 +109,8 @@ def check_quota_now():
 
 
 def grade(store, tables, q, by_id):
-    question = full_question(q, by_id)
     sources, _ = resolve_files(list_files(store), [q["file"]])
+    question = full_question(store, q, by_id, sources)
 
     def answer():
         reply = answer_question(store, tables, question, sources=sources)
