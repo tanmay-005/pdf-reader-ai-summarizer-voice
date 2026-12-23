@@ -196,7 +196,7 @@ def answer_document(question, paths, model=None, on_text=None, on_progress=None)
     notes = []
     for g, group in enumerate(groups, start=1):
         if on_progress:
-            on_progress(f"(long document: reading part group {g} of {len(groups)})")
+            on_progress(f"(long document: reading part {g} of {len(groups)})")
         note = generate_answer(f"Write the notes for this group. The user's question is: {question}",
                                [results[i] for i in group], model, temperature=0.0,
                                instruction=MAP_INSTRUCTION)

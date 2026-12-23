@@ -5,7 +5,8 @@
       GET    /files          the documents (name, type, chunks)
       POST   /upload         add or replace a document
       DELETE /files/{name}   delete a document
-      POST   /ask            a question -> answer, sources, warnings
+      POST   /ask/stream     a question -> the answer while it is written,
+                             then the full result (answer, sources, warnings)
       POST   /new            forget a conversation's memory (deleted chat)
 
   Safety rules for this file:
@@ -30,6 +31,7 @@ let files = [];                // [{name, type, chunks}] from GET /files
 const chosen = new Set();      // "Search only in" check boxes
 let busy = false;              // one question at a time
 let controller = null;         // AbortController of the question that is waiting (the Stop button)
+let live = null;               // the answer that arrives now: {id, text, status, box, frame}
 let speakingId = null;         // the answer that is read aloud now
 let openMenu = null;           // {kind: 'doc' | 'chat', key}
 let renamingId = null;
@@ -145,6 +147,12 @@ function confirmDialog(title, text, okLabel) {
 
 /** Call the API. Returns the JSON, or throws an Error with a message for the user. */
 async function api(path, options = {}) {
+  const response = await request(path, options);
+  try { return await response.json(); } catch (e) { return null; }   // not JSON
+}
+
+/** The same for the raw response: throws if there is no answer, or an error status. */
+async function request(path, options = {}) {
   let response;
   try {
     response = await fetch(path, options);
@@ -152,15 +160,48 @@ async function api(path, options = {}) {
     if (e.name === 'AbortError') throw e;          // the user pressed Stop
     throw new Error('The server does not answer. Is "python -m rag.api" running?');
   }
-  let data = null;
-  try { data = await response.json(); } catch (e) { /* not JSON */ }
   if (!response.ok) {
+    let data = null;
+    try { data = await response.json(); } catch (e) { /* not JSON */ }
     const detail = data && data.detail;
     const message = typeof detail === 'string' ? detail
       : Array.isArray(detail) ? 'The request was not valid.' : `The server answered with error ${response.status}.`;
     throw new Error(message);
   }
-  return data;
+  return response;
+}
+
+const LOST = 'The connection to the server was lost before the answer was complete. Ask again.';
+
+/**
+ * Ask a question with POST /ask/stream. onEvent(event) gets each "text",
+ * "status" and "clear" event at once; returns the "done" event (the full result).
+ * The server sends one JSON object per line. The network cuts the bytes
+ * anywhere, also in the middle of a line or a letter (é is 2 bytes), so a
+ * TextDecoder keeps half letters and `rest` keeps the half line.
+ */
+async function askStream(body, signal, onEvent) {
+  const response = await request('/ask/stream', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
+  });
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    let part;
+    try { part = await reader.read(); }
+    catch (e) { if (e.name === 'AbortError') throw e; throw new Error(LOST); }
+    if (part.done) throw new Error(LOST);          // the end came before "done"
+    const lines = (rest + decoder.decode(part.value, { stream: true })).split('\n');
+    rest = lines.pop();
+    for (const line of lines) {
+      if (!line) continue;
+      const event = JSON.parse(line);
+      if (event.type === 'done') return event;
+      if (event.type === 'error') throw new Error(event.message);
+      onEvent(event);
+    }
+  }
 }
 
 // ---------------------------------------------------------------- answer text
@@ -276,6 +317,34 @@ function renderAnswerText(text, cited, onCite) {
     addInline(paragraph, line, cited, onCite);
   }
   return box;
+}
+
+/**
+ * The part of an unfinished answer that can be shown now. A citation, bold
+ * text or a formula whose end has not come yet would show as raw signs
+ * ("[1", "**Mar", "$\\frac{") and then jump, so it waits for the next piece.
+ */
+function finishedPart(text) {
+  text = text.replace(/\[[\d\s,–-]*$/, '');                      // "[1, " -> wait for "]"
+  for (const [open, close] of [['$$', '$$'], ['\\[', '\\]'], ['\\(', '\\)']]) {
+    let at = 0;
+    for (;;) {
+      const start = text.indexOf(open, at);
+      if (start < 0) break;
+      const end = text.indexOf(close, start + 2);
+      if (end < 0) { text = text.slice(0, start); break; }
+      at = end + 2;
+    }
+  }
+  const lineStart = text.lastIndexOf('\n') + 1;
+  let line = text.slice(lineStart);
+  let closed = 0;                                                   // the end of the last complete formula
+  for (const m of line.matchAll(/\$\$.+?\$\$|(?<![\\$\w])\$(?=[^\s$])[^$]+?(?<=\S)\$(?![\w$])/g)) closed = m.index + m[0].length;
+  line = line.slice(0, closed)
+    + line.slice(closed).replace(/(?<![\\$\w])\$(?=[^\s$\d])[^$]{0,200}$/, '')   // "$x^" waits; "$5" is money
+      .replace(/(?<!\*)\*$/, '');                                   // half of "**"
+  if (line.split('**').length % 2 === 0) line = (line + '**').replace(/\*\*\*\*$/, '');   // open bold: show it bold already
+  return text.slice(0, lineStart) + line;
 }
 
 const plainText = (text) => text
@@ -494,12 +563,44 @@ function renderMsgs(scrollToEnd) {
   if (scrollToEnd) { const s = $('msgs'); s.scrollTop = s.scrollHeight; }
 }
 
+const ANY_NUMBER = { has: () => true };     // while the answer is written, its sources are not known yet
+
+/** The answer that arrives now: "Thinking…" (or what the app does), then the text so far. */
+function drawLive(box, { text, status }) {
+  if (text) {
+    const shown = renderAnswerText(finishedPart(text), ANY_NUMBER, () => {});
+    shown.classList.add('live');
+    box.replaceChildren(shown);
+    return;
+  }
+  const t = el('div', 'thinking');
+  t.append(el('i'), el('i'), el('i'), document.createTextNode(` ${status || 'Thinking'}…`));
+  box.replaceChildren(t);
+}
+
+const nearEnd = () => { const s = $('msgs'); return s.scrollHeight - s.scrollTop - s.clientHeight < 80; };
+
+/** One event of /ask/stream. Many can come in one screen frame, so draw at most once per frame. */
+function onLiveEvent(event) {
+  if (event.type === 'text') live.text += event.text;
+  else if (event.type === 'clear') live.text = '';
+  else if (event.type === 'status') live.status = event.text;
+  if (live.frame) return;
+  const now = live;
+  live.frame = requestAnimationFrame(() => {
+    now.frame = 0;
+    if (live !== now || !now.box || !now.box.isConnected) return;   // finished, or another chat is open
+    const follow = nearEnd();              // the user scrolled up to read: do not pull them down
+    drawLive(now.box, now);
+    if (follow) { const s = $('msgs'); s.scrollTop = s.scrollHeight; }
+  });
+}
+
 function renderAnswer(m) {
   const box = el('div', 'answer');
   if (!m.a && !m.error) {
-    const t = el('div', 'thinking');
-    t.append(el('i'), el('i'), el('i'), document.createTextNode(' Thinking…'));
-    box.append(t);
+    if (live && live.id === m.id) live.box = box;
+    drawLive(box, live && live.id === m.id ? live : { text: '', status: '' });
     return box;
   }
   if (m.error) {
@@ -711,24 +812,36 @@ async function send(chat, m) {
   setBusy(true);
   m.a = null; m.error = null;
   sourcesOpen.delete(m.id);
+  live = { id: m.id, text: '', status: '', box: null, frame: 0 };
+  $('msgs').setAttribute('aria-busy', 'true');       // screen readers wait for the full answer
   save(); renderMsgs(true);
   try {
-    const r = await api('/ask', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null }),
-      signal: controller.signal,
-    });
+    const r = await askStream(
+      { question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null },
+      controller.signal, onLiveEvent);
     chat.cid = r.conversation_id;
     m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [],
             passages: !!r.passages_only };   // no AI answer: only the best passages
   } catch (e) {
-    m.error = e.name === 'AbortError' ? 'You stopped this answer. Click ↻ to ask again.' : e.message;
+    if (e.name !== 'AbortError') m.error = e.message;
+    else if (live.text) {                            // stopped in the middle: keep what the user has read
+      m.a = { answer: finishedPart(live.text), sources: [], passages: false,
+              warnings: ['You stopped this answer, so it is not complete and its sources are not listed. Click ↻ to ask again.'] };
+    } else m.error = 'You stopped this answer. Click ↻ to ask again.';
   }
+  const streamed = live.text !== '';
+  live = null;
   controller = null;
   setBusy(false);
   save();
-  if (state.current === chat.id) renderMsgs(true);
+  if (state.current === chat.id) {
+    const s = $('msgs'), top = s.scrollTop, follow = !streamed || nearEnd();
+    renderMsgs(follow);
+    // The sources now appear below the text. Show the start of them, but keep the
+    // last lines of the answer on the screen; if the user reads further up, stay there.
+    if (streamed) s.scrollTop = follow ? Math.min(s.scrollTop, top + s.clientHeight * 0.4) : top;
+  }
+  $('msgs').removeAttribute('aria-busy');
   renderChats();
 }
 

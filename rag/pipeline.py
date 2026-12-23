@@ -86,16 +86,31 @@ class AnswerPrinter:
             return True
         return self.hold and NOT_FOUND_ANSWER in text
 
-    def _start(self, text):
+    # These four write to the terminal. The web server (rag/api.py) replaces
+    # them to send the same pieces to the page; the holding rules stay the same.
+    def show_first(self, text):
         if self.header:
             print(self.header)
-        print("\nAI: " + text.lstrip(), end="", flush=True)
+        print("\nAI: " + text, end="", flush=True)
+
+    def show_more(self, piece):
+        print(piece, end="", flush=True)
+
+    def show_end(self):
+        print("\n")
+
+    def progress(self, message):
+        """What the app does before it writes, for a whole document."""
+        print(message)
+
+    def _start(self, text):
+        self.show_first(text.lstrip())
         self.started = self.printed = True
 
     def feed(self, piece):
         self.buffer += piece
         if self.started:
-            print(piece, end="", flush=True)
+            self.show_more(piece)
         elif not self._held():
             self._start(self.buffer)
 
@@ -105,7 +120,7 @@ class AnswerPrinter:
             if self.hold and NOT_FOUND_ANSWER in answer:
                 return False
             self._start(answer)
-        print("\n")
+        self.show_end()
         return True
 
 
@@ -222,12 +237,12 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
             return (f"That is {len(paths)} files. A whole-document answer reads at most {MAX_FILES}: "
                     f"choose fewer with /only.", [], "document", "too many files")
         names = ", ".join(Path(s).name for s in paths)
-        header = f"\n(reading the whole document: {names})"
         if stream is None:
             answer, results = answer_document(question, paths)
         else:
-            stream.begin(header=header)
-            answer, results = answer_document(question, paths, on_text=stream.feed, on_progress=print)
+            stream.begin()
+            stream.progress(f"\n(reading the whole document: {names})")   # at once: the first words can take 10 s
+            answer, results = answer_document(question, paths, on_text=stream.feed, on_progress=stream.progress)
             stream.end(answer)
         return answer, results, "document", names
     if route == "table":

@@ -11,6 +11,8 @@ a test script, or curl.
                    (only the new file: incremental indexing, Phase 2.4)
     POST /ask      {"question": ..., "conversation_id": ..., "only": [...]}
                    -> the answer, the route, the cited sources, warnings
+    POST /ask/stream   the same question, but the answer comes WHILE Gemini
+                   writes it, as lines of JSON (streaming, see below)
     DELETE /files/{name}   delete a file from data/ and its chunks (Phase 7.2)
     GET  /         the web page (Phase 7.2): web/index.html, app.css, app.js
 
@@ -35,6 +37,8 @@ Run it (only this computer can connect: 127.0.0.1):
            or http://127.0.0.1:8000/docs   (FastAPI makes a test page)
 """
 
+import asyncio
+import json
 import threading
 import uuid
 from collections import OrderedDict
@@ -42,7 +46,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -50,7 +54,7 @@ from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model,
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
 from rag.memory import Conversation, condense
-from rag.pipeline import answer_question, passages_answer
+from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
 from rag.router import route_note
 from rag.table_qa import TableDB
@@ -241,13 +245,20 @@ def gemini_error(e):
     return HTTPException(status, message)
 
 
-@app.post("/ask")
-def ask(request: AskRequest):
+def checked_question(request):
     question = request.question.strip()
     problem = check_question(question) if question else "Write a question."
     if problem:
         raise HTTPException(400, problem)
+    return question
 
+
+def answer_request(request, question, stream=None):
+    """
+    Answer one question: the work of /ask and of /ask/stream. Returns the full
+    result as a dict. stream: an AnswerSender, to send the text while it is
+    written; the dict at the end is the same with and without it.
+    """
     with State.lock:
         conversation_id, conversation = State.conversation(request.conversation_id)
         only = None
@@ -258,8 +269,12 @@ def ask(request: AskRequest):
         try:
             standalone = condense(conversation, question)      # Phase 6.2: follow-up questions
             sources = files_named_in(standalone, State.files) or only
+            if stream:
+                stream.check()
             answer, results, route, detail = answer_question(State.store, State.tables, standalone,
-                                                             sources=sources, files=State.files)
+                                                             sources=sources, files=State.files, stream=stream)
+        except Stopped:
+            raise
         except Exception as e:   # no API key, no internet, quota used up ...
             passages = passages_answer(State.store, standalone, e, sources)
             if passages is None:
@@ -291,6 +306,115 @@ def ask(request: AskRequest):
         "sources": source_list(answer, results),
         "warnings": ([note] if (note := route_note(route, detail)) else []) + warnings_for(answer, results),
     }
+
+
+@app.post("/ask")
+def ask(request: AskRequest):
+    return answer_request(request, checked_question(request))
+
+
+# ---------------------------------------------------------------- /ask/stream
+
+class Stopped(Exception):
+    """The user pressed Stop, or closed the page: nobody waits for this answer."""
+
+
+class AnswerSender(AnswerPrinter):
+    """
+    The AnswerPrinter of Phase 6.3 for the web: the same rules about what to
+    hold back (a possible "not found"), but each piece goes to send(event)
+    and not to the terminal. The events are described at ask_stream().
+    """
+
+    def __init__(self, send, stopped):
+        self.send, self.stopped = send, stopped     # stopped: a threading.Event
+        self.started = False
+        super().__init__()
+
+    def check(self):
+        if self.stopped.is_set():
+            raise Stopped()
+
+    def begin(self, header="", hold_not_found=False):
+        self.check()
+        if self.started:                 # a second try: the first text is not the answer
+            self.send({"type": "clear"})
+        super().begin(header, hold_not_found)
+
+    def feed(self, piece):
+        self.check()                     # leaves the loop over Gemini's pieces, so Gemini stops too
+        super().feed(piece)
+
+    def show_first(self, text):
+        self.send({"type": "text", "text": text})
+
+    def show_more(self, piece):
+        self.send({"type": "text", "text": piece})
+
+    def show_end(self):
+        pass                             # the "done" event comes next
+
+    def progress(self, message):
+        self.check()
+        message = message.strip().strip("()")
+        self.send({"type": "status", "text": message[:1].upper() + message[1:]})
+
+
+@app.post("/ask/stream")
+async def ask_stream(request: AskRequest):
+    """
+    The answer while Gemini writes it. The body is NDJSON: one JSON object on
+    each line. The types:
+      status  {"text"}      what the app does now (a long document is read in parts)
+      text    {"text"}      the next piece of the answer
+      clear   {}            forget the text so far: the app tries another way
+      done    {...}         the full result, exactly as POST /ask returns it.
+                            It replaces the text so far
+      error   {"message"}   no answer; a message for the user
+    The last line is always "done" or "error". So the page can trust "done"
+    for the sources and warnings, which need the WHOLE answer.
+
+    A wrong question (empty, too long) gets a normal HTTP error, as in /ask.
+    Later errors must be an event: the status 200 was already sent.
+
+    How it works: answer_request() is normal (blocking) code, so it runs in a
+    thread and puts its events in a queue; this function takes them out and
+    sends them. If the browser leaves, `stopped` tells the thread to end at
+    the next piece, which also frees the lock for the next question.
+    """
+    question = checked_question(request)
+    loop, events, stopped = asyncio.get_running_loop(), asyncio.Queue(), threading.Event()
+
+    def send(event):
+        if not stopped.is_set():
+            loop.call_soon_threadsafe(events.put_nowait, event)   # asyncio queues are not thread-safe
+
+    def work():
+        try:
+            sender = AnswerSender(send, stopped) if streaming_enabled() else None
+            send({"type": "done", **answer_request(request, question, sender)})
+        except Stopped:
+            print("/ask/stream: stopped by the user")
+        except HTTPException as e:
+            send({"type": "error", "message": e.detail})
+        except Exception as e:
+            send({"type": "error", "message": gemini_error(e).detail})
+
+    async def lines():
+        threading.Thread(target=work, daemon=True).start()
+        try:
+            while True:
+                event = await events.get()
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+                if event["type"] in ("done", "error"):
+                    return
+        finally:                         # also runs when the browser closes the connection
+            stopped.set()
+
+    # no-store / X-Accel-Buffering: a proxy in front of the server (Phase 8)
+    # must not collect the pieces and send them all at the end.
+    return StreamingResponse(lines(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 @app.post("/new")

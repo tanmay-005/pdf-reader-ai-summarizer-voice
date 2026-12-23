@@ -303,3 +303,14 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | My explanation of d319 was wrong | I had blamed the long rewrite without a test | Searched with 5 other wordings: none finds the title page | See the next fix: the title page itself is hard to find |
 | "Who wrote the note?" (d319) and "Which laboratory did the tests?" (wf20) were not found | The answer is on the title page, which has almost no sentences to match | Listed the first chunks of all long documents: title, authors and date are there | The opening (at least 300 tokens) is saved when a file is indexed, and is an extra source when ONE document is asked about. Both correct now; **26 of 26** out-of-scope questions still refused; search scores unchanged |
 | The first version missed the author line of the scanned report | OCR noise filled the 300 tokens, and the next chunk was left out | Printed the token total after each chunk | The opening ends after the chunk that crosses the limit |
+
+### 10.12 Streaming in the web page (23 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| A long answer showed only "Thinking…" until it was complete | `/ask` returns one JSON object at the end | Compared Server-Sent Events and lines of JSON | New `POST /ask/stream` (one JSON object per line); a 5,400-character summary now appears in about 45 steps |
+| Stop did not stop the server; the next question had to wait | Only the page stopped listening | A fake slow Gemini counts how many pieces it still writes after Stop | The server checks at each piece: it stopped after 3 of 12, and the lock is free |
+| The first test failed: `'AnswerSender' object has no attribute 'started'` | The parent class calls `begin()` in its constructor, and the new `begin()` reads `started` | Offline test, before the browser | `started = False` is set first |
+| A finished formula could be cut again at its last `$` | My rule looked only for "a `$` with no `$` after it" | Read the function again, then wrote 17 cases | The rule looks only at the text after the last complete formula; 17 of 17 |
+| At the end the page jumped below all 25 sources | It always scrolled to the bottom | Live test in the browser | The last lines of the answer stay on the screen; nothing moves if the user scrolled up |
+| "Explain the attention mechanism ... with its formula" was not found (seen in this test) | A search miss: section 3.2.1 is at rank 12, and only 4 chunks go to Gemini | Searched with 20 and with 30 candidates: the same rank, so it is not a new fault | NOT fixed yet |

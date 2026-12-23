@@ -3051,7 +3051,47 @@ The out-of-scope questions matter most here: one more source could tempt Gemini 
 
 Limit: if all files are searched and the rewritten question does not name the file, there is no single document, so no opening is added.
 
-**Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
+### Streaming in the web page (2026-12-23)
+
+The terminal app shows the answer while Gemini writes it (Phase 6.3). Now the web page does this too. A summary of a long document takes the longest to write, so it gains the most.
+
+**How it works, from Gemini to the screen:**
+
+1. The page sends the question to a new endpoint, `POST /ask/stream`. `POST /ask` stays as it was. Both call the same function, `answer_request()`.
+2. The server answers with one JSON object per line (this format is called **NDJSON**):
+
+        {"type": "status", "text": "Reading the whole document: sun.html"}
+        {"type": "text", "text": "The Sun is"}
+        {"type": "text", "text": " a yellow dwarf [1]"}
+        {"type": "done", "answer": "...", "sources": [...], "warnings": [...]}
+
+3. The page adds each `text` to the answer and draws it, at most once per screen frame.
+4. `done` is the full result, the same as `/ask` gives. It replaces the text so far, and adds the sources and warnings. These need the WHOLE answer, so they cannot come earlier.
+
+**Decisions:**
+
+| Question | Choice | Why |
+|---|---|---|
+| NDJSON or Server-Sent Events (SSE)? | NDJSON | the browser's SSE tool (`EventSource`) can send only GET requests; our question is a POST with a body |
+| How does blocking code send pieces to an async server? | a thread and a queue | `answer_request()` runs in a thread and puts events in a queue; the async function sends them |
+| An error after the first piece? | an `error` event | the HTTP status 200 was already sent and cannot change |
+| "Not found"? | held back, as in Phase 6.3 | `AnswerSender` is an `AnswerPrinter` that sends and does not print, so the rules are written only once |
+| An unfinished `[1`, `**Mar` or `$\frac{`? | waits for its end (`finishedPart()`) | without this, raw signs appear for a moment and then jump |
+
+**Stop now really stops.** Before, the Stop button only stopped the page: the server worked on, and the next question had to wait for the lock. Now the server ends at the next piece from Gemini and frees the lock. The text you have read stays, with a note that it is not complete. A stopped answer is not put in the conversation memory. (Before the first piece, for example while Gemini chooses the route, the server stops only at its next check.)
+
+**Two improvements from the live test:** the page says "Reading the whole document: ..." (the first words of a summary can take 10 s), and at the end the last lines of the answer stay on the screen. The first version jumped below all 25 sources.
+
+**Tests**
+- Server, with a fake slow Gemini (no calls used): 13 checks pass. For example: pieces come one by one; `done` is the same as `/ask`; a table "not found" is never sent; Stop ended Gemini after 3 of 12 pieces.
+- `finishedPart()`: 17 of 17 cases.
+- Real page and real Gemini: a 5,400-character summary was drawn in about 45 steps in 3.2 s, after a wait of 10.8 s. Stop, a follow-up question, scrolling up while it writes, changing to another chat and back, and a question that is too long all work.
+
+`$env:RAG_STREAM="off"` switches streaming off here too: the page then waits for `done`.
+
+**Limit:** streaming shortens only the writing part. The search and the routing still happen before the first word.
+
+**Limits for now:** one question at a time (the server lock); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
 
@@ -3424,7 +3464,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
   - **FINAL design (2026-12-17):** one interactive mockup with a Laptop / Phone switch, where every feature above works with example data (ask, Thinking…, citations, sources, Copy, Read aloud with the browser voice, Ask again, chats with search / rename / delete / Clear all, documents with filter / upload / delete, Settings Light / Dark, sidebar hide / show / resize, phone drawer). The real 7.2 page follows this design. Build only when you say "build"
   - **Tablet layout (iPad, your request):** the final mockup has Laptop / Tablet / Phone, and Tablet has Portrait / Landscape. **Landscape** (about 1024 px wide) uses the laptop layout with a 280 px side panel (hide / show works; no resize, because it is a touch screen). **Portrait** (about 768 px wide) uses the drawer layout like the phone, but the drawer is 340 px wide and dialogs stay centered (not a bottom sheet). On every tablet, ⋯ is always visible (no hover), and text, icons and the send button are a little bigger for touch. CSS: laptop above 1024 px, tablet landscape 1024 px, the drawer layout at 900 px and below, phone sizes at 600 px and below (`@media (hover: none)` for the always-visible ⋯)
   - **"Your chats" saved in the browser** (`localStorage`): each browser keeps its own chat list; the server keeps only the short conversation memory for follow-ups
-  - **"Thinking…", then the full answer.** Streaming is decided at production time
+  - ~~**"Thinking…", then the full answer.** Streaming is decided at production time~~ changed 2026-12-23: the answer is streamed (section 36)
   - The app name is decided later ("Doc Ask" is a placeholder). The final design is decided before the build
   - Answers, questions and sources are shown as plain text (`textContent`), never as HTML, so nothing in an answer can load an image or a link
 - 7.3 Bring back the original features: summarizing a document is done by 5.3; ~~reading answers aloud~~ done (section 37): the browser's most natural voice (decision of 2026-12-18)
@@ -3445,7 +3485,7 @@ Known weak points and open decisions in what we are building. These come first.
 - ~~**PDF numbers with spaces:**~~ done (2026-12-20, section 34): pieces split by a font change are joined (`join_touching()`); spaced numbers in the paper 30 → 1; search unchanged (it already found them), the text is now correct
 - ~~**BM25 average chunk length:**~~ done (2026-12-20, section 18): the app's chunks average 49 BM25 tokens (the paper 80), but 20 / 35 / 50 / 80 / 150 tested: long documents the same, short files best with 20 (98% against 94%), so `AVG_CHUNK_WORDS = 20` stays
 - **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); fix 2 done (empty cells as NULL); fix 3 done (Excel header row, original column names in the schema); retest: retrieval 81%/78%, tables 34/40, short sets unchanged; open: summary-sheet confusion (ex06/11/12), side-by-side blocks (pc09); text cleanup done (hyphens, page headers and footers, HTML source lists): retrieval 84%/80%
-- **Streaming in the web page (6.3):** needs a streaming endpoint (for example Server-Sent Events). Decide at production time
+- ~~**Streaming in the web page (6.3):**~~ done (2026-12-23, section 36): `POST /ask/stream`, one JSON object per line
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
 - **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
 
@@ -7400,7 +7440,7 @@ def answer_document(question, paths, model=None, on_text=None, on_progress=None)
     notes = []
     for g, group in enumerate(groups, start=1):
         if on_progress:
-            on_progress(f"(long document: reading part group {g} of {len(groups)})")
+            on_progress(f"(long document: reading part {g} of {len(groups)})")
         note = generate_answer(f"Write the notes for this group. The user's question is: {question}",
                                [results[i] for i in group], model, temperature=0.0,
                                instruction=MAP_INSTRUCTION)
@@ -7773,16 +7813,31 @@ class AnswerPrinter:
             return True
         return self.hold and NOT_FOUND_ANSWER in text
 
-    def _start(self, text):
+    # These four write to the terminal. The web server (rag/api.py) replaces
+    # them to send the same pieces to the page; the holding rules stay the same.
+    def show_first(self, text):
         if self.header:
             print(self.header)
-        print("\nAI: " + text.lstrip(), end="", flush=True)
+        print("\nAI: " + text, end="", flush=True)
+
+    def show_more(self, piece):
+        print(piece, end="", flush=True)
+
+    def show_end(self):
+        print("\n")
+
+    def progress(self, message):
+        """What the app does before it writes, for a whole document."""
+        print(message)
+
+    def _start(self, text):
+        self.show_first(text.lstrip())
         self.started = self.printed = True
 
     def feed(self, piece):
         self.buffer += piece
         if self.started:
-            print(piece, end="", flush=True)
+            self.show_more(piece)
         elif not self._held():
             self._start(self.buffer)
 
@@ -7792,7 +7847,7 @@ class AnswerPrinter:
             if self.hold and NOT_FOUND_ANSWER in answer:
                 return False
             self._start(answer)
-        print("\n")
+        self.show_end()
         return True
 
 
@@ -7909,12 +7964,12 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
             return (f"That is {len(paths)} files. A whole-document answer reads at most {MAX_FILES}: "
                     f"choose fewer with /only.", [], "document", "too many files")
         names = ", ".join(Path(s).name for s in paths)
-        header = f"\n(reading the whole document: {names})"
         if stream is None:
             answer, results = answer_document(question, paths)
         else:
-            stream.begin(header=header)
-            answer, results = answer_document(question, paths, on_text=stream.feed, on_progress=print)
+            stream.begin()
+            stream.progress(f"\n(reading the whole document: {names})")   # at once: the first words can take 10 s
+            answer, results = answer_document(question, paths, on_text=stream.feed, on_progress=stream.progress)
             stream.end(answer)
         return answer, results, "document", names
     if route == "table":
@@ -10227,6 +10282,8 @@ a test script, or curl.
                    (only the new file: incremental indexing, Phase 2.4)
     POST /ask      {"question": ..., "conversation_id": ..., "only": [...]}
                    -> the answer, the route, the cited sources, warnings
+    POST /ask/stream   the same question, but the answer comes WHILE Gemini
+                   writes it, as lines of JSON (streaming, see below)
     DELETE /files/{name}   delete a file from data/ and its chunks (Phase 7.2)
     GET  /         the web page (Phase 7.2): web/index.html, app.css, app.js
 
@@ -10251,6 +10308,8 @@ Run it (only this computer can connect: 127.0.0.1):
            or http://127.0.0.1:8000/docs   (FastAPI makes a test page)
 """
 
+import asyncio
+import json
 import threading
 import uuid
 from collections import OrderedDict
@@ -10258,7 +10317,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -10266,7 +10325,7 @@ from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model,
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
 from rag.memory import Conversation, condense
-from rag.pipeline import answer_question, passages_answer
+from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
 from rag.router import route_note
 from rag.table_qa import TableDB
@@ -10457,13 +10516,20 @@ def gemini_error(e):
     return HTTPException(status, message)
 
 
-@app.post("/ask")
-def ask(request: AskRequest):
+def checked_question(request):
     question = request.question.strip()
     problem = check_question(question) if question else "Write a question."
     if problem:
         raise HTTPException(400, problem)
+    return question
 
+
+def answer_request(request, question, stream=None):
+    """
+    Answer one question: the work of /ask and of /ask/stream. Returns the full
+    result as a dict. stream: an AnswerSender, to send the text while it is
+    written; the dict at the end is the same with and without it.
+    """
     with State.lock:
         conversation_id, conversation = State.conversation(request.conversation_id)
         only = None
@@ -10474,8 +10540,12 @@ def ask(request: AskRequest):
         try:
             standalone = condense(conversation, question)      # Phase 6.2: follow-up questions
             sources = files_named_in(standalone, State.files) or only
+            if stream:
+                stream.check()
             answer, results, route, detail = answer_question(State.store, State.tables, standalone,
-                                                             sources=sources, files=State.files)
+                                                             sources=sources, files=State.files, stream=stream)
+        except Stopped:
+            raise
         except Exception as e:   # no API key, no internet, quota used up ...
             passages = passages_answer(State.store, standalone, e, sources)
             if passages is None:
@@ -10507,6 +10577,115 @@ def ask(request: AskRequest):
         "sources": source_list(answer, results),
         "warnings": ([note] if (note := route_note(route, detail)) else []) + warnings_for(answer, results),
     }
+
+
+@app.post("/ask")
+def ask(request: AskRequest):
+    return answer_request(request, checked_question(request))
+
+
+# ---------------------------------------------------------------- /ask/stream
+
+class Stopped(Exception):
+    """The user pressed Stop, or closed the page: nobody waits for this answer."""
+
+
+class AnswerSender(AnswerPrinter):
+    """
+    The AnswerPrinter of Phase 6.3 for the web: the same rules about what to
+    hold back (a possible "not found"), but each piece goes to send(event)
+    and not to the terminal. The events are described at ask_stream().
+    """
+
+    def __init__(self, send, stopped):
+        self.send, self.stopped = send, stopped     # stopped: a threading.Event
+        self.started = False
+        super().__init__()
+
+    def check(self):
+        if self.stopped.is_set():
+            raise Stopped()
+
+    def begin(self, header="", hold_not_found=False):
+        self.check()
+        if self.started:                 # a second try: the first text is not the answer
+            self.send({"type": "clear"})
+        super().begin(header, hold_not_found)
+
+    def feed(self, piece):
+        self.check()                     # leaves the loop over Gemini's pieces, so Gemini stops too
+        super().feed(piece)
+
+    def show_first(self, text):
+        self.send({"type": "text", "text": text})
+
+    def show_more(self, piece):
+        self.send({"type": "text", "text": piece})
+
+    def show_end(self):
+        pass                             # the "done" event comes next
+
+    def progress(self, message):
+        self.check()
+        message = message.strip().strip("()")
+        self.send({"type": "status", "text": message[:1].upper() + message[1:]})
+
+
+@app.post("/ask/stream")
+async def ask_stream(request: AskRequest):
+    """
+    The answer while Gemini writes it. The body is NDJSON: one JSON object on
+    each line. The types:
+      status  {"text"}      what the app does now (a long document is read in parts)
+      text    {"text"}      the next piece of the answer
+      clear   {}            forget the text so far: the app tries another way
+      done    {...}         the full result, exactly as POST /ask returns it.
+                            It replaces the text so far
+      error   {"message"}   no answer; a message for the user
+    The last line is always "done" or "error". So the page can trust "done"
+    for the sources and warnings, which need the WHOLE answer.
+
+    A wrong question (empty, too long) gets a normal HTTP error, as in /ask.
+    Later errors must be an event: the status 200 was already sent.
+
+    How it works: answer_request() is normal (blocking) code, so it runs in a
+    thread and puts its events in a queue; this function takes them out and
+    sends them. If the browser leaves, `stopped` tells the thread to end at
+    the next piece, which also frees the lock for the next question.
+    """
+    question = checked_question(request)
+    loop, events, stopped = asyncio.get_running_loop(), asyncio.Queue(), threading.Event()
+
+    def send(event):
+        if not stopped.is_set():
+            loop.call_soon_threadsafe(events.put_nowait, event)   # asyncio queues are not thread-safe
+
+    def work():
+        try:
+            sender = AnswerSender(send, stopped) if streaming_enabled() else None
+            send({"type": "done", **answer_request(request, question, sender)})
+        except Stopped:
+            print("/ask/stream: stopped by the user")
+        except HTTPException as e:
+            send({"type": "error", "message": e.detail})
+        except Exception as e:
+            send({"type": "error", "message": gemini_error(e).detail})
+
+    async def lines():
+        threading.Thread(target=work, daemon=True).start()
+        try:
+            while True:
+                event = await events.get()
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+                if event["type"] in ("done", "error"):
+                    return
+        finally:                         # also runs when the browser closes the connection
+            stopped.set()
+
+    # no-store / X-Accel-Buffering: a proxy in front of the server (Phase 8)
+    # must not collect the pieces and send them all at the end.
+    return StreamingResponse(lines(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 @app.post("/new")
@@ -10943,7 +11122,8 @@ input, textarea { font: inherit; color: var(--text); }
       GET    /files          the documents (name, type, chunks)
       POST   /upload         add or replace a document
       DELETE /files/{name}   delete a document
-      POST   /ask            a question -> answer, sources, warnings
+      POST   /ask/stream     a question -> the answer while it is written,
+                             then the full result (answer, sources, warnings)
       POST   /new            forget a conversation's memory (deleted chat)
 
   Safety rules for this file:
@@ -10968,6 +11148,7 @@ let files = [];                // [{name, type, chunks}] from GET /files
 const chosen = new Set();      // "Search only in" check boxes
 let busy = false;              // one question at a time
 let controller = null;         // AbortController of the question that is waiting (the Stop button)
+let live = null;               // the answer that arrives now: {id, text, status, box, frame}
 let speakingId = null;         // the answer that is read aloud now
 let openMenu = null;           // {kind: 'doc' | 'chat', key}
 let renamingId = null;
@@ -11083,6 +11264,12 @@ function confirmDialog(title, text, okLabel) {
 
 /** Call the API. Returns the JSON, or throws an Error with a message for the user. */
 async function api(path, options = {}) {
+  const response = await request(path, options);
+  try { return await response.json(); } catch (e) { return null; }   // not JSON
+}
+
+/** The same for the raw response: throws if there is no answer, or an error status. */
+async function request(path, options = {}) {
   let response;
   try {
     response = await fetch(path, options);
@@ -11090,15 +11277,48 @@ async function api(path, options = {}) {
     if (e.name === 'AbortError') throw e;          // the user pressed Stop
     throw new Error('The server does not answer. Is "python -m rag.api" running?');
   }
-  let data = null;
-  try { data = await response.json(); } catch (e) { /* not JSON */ }
   if (!response.ok) {
+    let data = null;
+    try { data = await response.json(); } catch (e) { /* not JSON */ }
     const detail = data && data.detail;
     const message = typeof detail === 'string' ? detail
       : Array.isArray(detail) ? 'The request was not valid.' : `The server answered with error ${response.status}.`;
     throw new Error(message);
   }
-  return data;
+  return response;
+}
+
+const LOST = 'The connection to the server was lost before the answer was complete. Ask again.';
+
+/**
+ * Ask a question with POST /ask/stream. onEvent(event) gets each "text",
+ * "status" and "clear" event at once; returns the "done" event (the full result).
+ * The server sends one JSON object per line. The network cuts the bytes
+ * anywhere, also in the middle of a line or a letter (é is 2 bytes), so a
+ * TextDecoder keeps half letters and `rest` keeps the half line.
+ */
+async function askStream(body, signal, onEvent) {
+  const response = await request('/ask/stream', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
+  });
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    let part;
+    try { part = await reader.read(); }
+    catch (e) { if (e.name === 'AbortError') throw e; throw new Error(LOST); }
+    if (part.done) throw new Error(LOST);          // the end came before "done"
+    const lines = (rest + decoder.decode(part.value, { stream: true })).split('\n');
+    rest = lines.pop();
+    for (const line of lines) {
+      if (!line) continue;
+      const event = JSON.parse(line);
+      if (event.type === 'done') return event;
+      if (event.type === 'error') throw new Error(event.message);
+      onEvent(event);
+    }
+  }
 }
 
 // ---------------------------------------------------------------- answer text
@@ -11214,6 +11434,34 @@ function renderAnswerText(text, cited, onCite) {
     addInline(paragraph, line, cited, onCite);
   }
   return box;
+}
+
+/**
+ * The part of an unfinished answer that can be shown now. A citation, bold
+ * text or a formula whose end has not come yet would show as raw signs
+ * ("[1", "**Mar", "$\\frac{") and then jump, so it waits for the next piece.
+ */
+function finishedPart(text) {
+  text = text.replace(/\[[\d\s,–-]*$/, '');                      // "[1, " -> wait for "]"
+  for (const [open, close] of [['$$', '$$'], ['\\[', '\\]'], ['\\(', '\\)']]) {
+    let at = 0;
+    for (;;) {
+      const start = text.indexOf(open, at);
+      if (start < 0) break;
+      const end = text.indexOf(close, start + 2);
+      if (end < 0) { text = text.slice(0, start); break; }
+      at = end + 2;
+    }
+  }
+  const lineStart = text.lastIndexOf('\n') + 1;
+  let line = text.slice(lineStart);
+  let closed = 0;                                                   // the end of the last complete formula
+  for (const m of line.matchAll(/\$\$.+?\$\$|(?<![\\$\w])\$(?=[^\s$])[^$]+?(?<=\S)\$(?![\w$])/g)) closed = m.index + m[0].length;
+  line = line.slice(0, closed)
+    + line.slice(closed).replace(/(?<![\\$\w])\$(?=[^\s$\d])[^$]{0,200}$/, '')   // "$x^" waits; "$5" is money
+      .replace(/(?<!\*)\*$/, '');                                   // half of "**"
+  if (line.split('**').length % 2 === 0) line = (line + '**').replace(/\*\*\*\*$/, '');   // open bold: show it bold already
+  return text.slice(0, lineStart) + line;
 }
 
 const plainText = (text) => text
@@ -11432,12 +11680,44 @@ function renderMsgs(scrollToEnd) {
   if (scrollToEnd) { const s = $('msgs'); s.scrollTop = s.scrollHeight; }
 }
 
+const ANY_NUMBER = { has: () => true };     // while the answer is written, its sources are not known yet
+
+/** The answer that arrives now: "Thinking…" (or what the app does), then the text so far. */
+function drawLive(box, { text, status }) {
+  if (text) {
+    const shown = renderAnswerText(finishedPart(text), ANY_NUMBER, () => {});
+    shown.classList.add('live');
+    box.replaceChildren(shown);
+    return;
+  }
+  const t = el('div', 'thinking');
+  t.append(el('i'), el('i'), el('i'), document.createTextNode(` ${status || 'Thinking'}…`));
+  box.replaceChildren(t);
+}
+
+const nearEnd = () => { const s = $('msgs'); return s.scrollHeight - s.scrollTop - s.clientHeight < 80; };
+
+/** One event of /ask/stream. Many can come in one screen frame, so draw at most once per frame. */
+function onLiveEvent(event) {
+  if (event.type === 'text') live.text += event.text;
+  else if (event.type === 'clear') live.text = '';
+  else if (event.type === 'status') live.status = event.text;
+  if (live.frame) return;
+  const now = live;
+  live.frame = requestAnimationFrame(() => {
+    now.frame = 0;
+    if (live !== now || !now.box || !now.box.isConnected) return;   // finished, or another chat is open
+    const follow = nearEnd();              // the user scrolled up to read: do not pull them down
+    drawLive(now.box, now);
+    if (follow) { const s = $('msgs'); s.scrollTop = s.scrollHeight; }
+  });
+}
+
 function renderAnswer(m) {
   const box = el('div', 'answer');
   if (!m.a && !m.error) {
-    const t = el('div', 'thinking');
-    t.append(el('i'), el('i'), el('i'), document.createTextNode(' Thinking…'));
-    box.append(t);
+    if (live && live.id === m.id) live.box = box;
+    drawLive(box, live && live.id === m.id ? live : { text: '', status: '' });
     return box;
   }
   if (m.error) {
@@ -11649,24 +11929,36 @@ async function send(chat, m) {
   setBusy(true);
   m.a = null; m.error = null;
   sourcesOpen.delete(m.id);
+  live = { id: m.id, text: '', status: '', box: null, frame: 0 };
+  $('msgs').setAttribute('aria-busy', 'true');       // screen readers wait for the full answer
   save(); renderMsgs(true);
   try {
-    const r = await api('/ask', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null }),
-      signal: controller.signal,
-    });
+    const r = await askStream(
+      { question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null },
+      controller.signal, onLiveEvent);
     chat.cid = r.conversation_id;
     m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [],
             passages: !!r.passages_only };   // no AI answer: only the best passages
   } catch (e) {
-    m.error = e.name === 'AbortError' ? 'You stopped this answer. Click ↻ to ask again.' : e.message;
+    if (e.name !== 'AbortError') m.error = e.message;
+    else if (live.text) {                            // stopped in the middle: keep what the user has read
+      m.a = { answer: finishedPart(live.text), sources: [], passages: false,
+              warnings: ['You stopped this answer, so it is not complete and its sources are not listed. Click ↻ to ask again.'] };
+    } else m.error = 'You stopped this answer. Click ↻ to ask again.';
   }
+  const streamed = live.text !== '';
+  live = null;
   controller = null;
   setBusy(false);
   save();
-  if (state.current === chat.id) renderMsgs(true);
+  if (state.current === chat.id) {
+    const s = $('msgs'), top = s.scrollTop, follow = !streamed || nearEnd();
+    renderMsgs(follow);
+    // The sources now appear below the text. Show the start of them, but keep the
+    // last lines of the answer on the screen; if the user reads further up, stay there.
+    if (streamed) s.scrollTop = follow ? Math.min(s.scrollTop, top + s.clientHeight * 0.4) : top;
+  }
+  $('msgs').removeAttribute('aria-busy');
   renderChats();
 }
 
