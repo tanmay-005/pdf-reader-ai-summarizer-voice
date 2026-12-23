@@ -324,3 +324,10 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | The same words can mean something else later ("How many does it have?") | "it" depends on the messages before | Look up at once only if no word points back; else complete the question first | "it" = Mars and then "it" = Venus give two different answers; a repeat costs 1 call |
 | "What is the largest planet and how big is it?" was never found again | My first version looked again only if the completion step had changed the question | Read the code again before the test | It looks again after every completion that worked |
 | A chat that starts with "hi" was named "Hi" | The name comes from the first message | Seen in the live test | The name comes from the first real question |
+
+### 10.14 Gemma 4 as a last fallback (24 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| When both Gemini models reach their daily limit, the user gets passages and no answer | Free limits: 500 and 20 requests per day | Tested Gemma 4 26B (14,400 per day): routing 44 of 50, follow-ups 12 of 13, 1 of 14 hidden instructions worked | **Not added.** The answers were acceptable, but the server was not reliable. The app still shows the best passages |
+| The long test stopped after 1 of 60 questions | 503 and 504 errors from the Gemma server | Longer waits (15 to 180 s) and automatic restarts; then a very small request, to see if our question was the cause | 31 of 31 attempts failed in about 75 minutes, and the small request failed 4 of 4: the server was the cause. Test stopped |

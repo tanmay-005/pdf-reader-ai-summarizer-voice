@@ -1,0 +1,65 @@
+{
+  "summary": {
+    "all": {
+      "all": {
+        "n": 1,
+        "correct": 1,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "1/1"
+      }
+    },
+    "format": {
+      "pdf": {
+        "n": 1,
+        "correct": 1,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "1/1"
+      }
+    },
+    "type": {
+      "fact": {
+        "n": 1,
+        "correct": 1,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "1/1"
+      }
+    },
+    "found": {
+      "True": {
+        "n": 1,
+        "correct": 1,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "1/1"
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "sb01",
+      "format": "pdf",
+      "type": "fact",
+      "file": "sentence_bert.pdf",
+      "question": "Who wrote the Sentence-BERT paper?",
+      "expected": "Nils Reimers and Iryna Gurevych",
+      "answer": "Nils Reimers and Iryna Gurevych wrote the Sentence-BERT paper [1][5].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "sentence_bert.pdf, section Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks, page 1",
+        "sentence_bert.pdf, section Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks, page 1",
+        "sentence_bert.pdf, section 1 Introduction, page 1",
+        "sentence_bert.pdf, section 2 Related Work, page 2",
+        "sentence_bert.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identifies the authors listed in the source text.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    }
+  ]
+}

@@ -3136,6 +3136,35 @@ The cache is only in the server's memory (RAM), never on the disk. It is emptied
 
 **Limits:** the server cannot see that a browser tab was closed, so the 60 minutes do the cleaning. (An answer that is too old is never used; it is removed from RAM at the next question in any chat.) The terminal app has the small-talk replies, but not this cache. The evaluation scripts do not use the cache, so their scores do not change.
 
+### Gemma 4 as a last fallback: tested, not added (2026-12-24)
+
+**The idea.** Gemma 4 has a free limit of 14,400 requests per day (Flash Lite: 500). It could answer when both Gemini models have reached their daily limit.
+
+**The words in the limit table**
+- **RPM / RPD:** requests per minute / per day.
+- **TPM:** input tokens per minute. Gemma has 16,000 and Flash Lite has 250,000. One answer sends about 1,300 tokens and one routing call about 1,600.
+
+**The results** (`gemma-4-26b-a4b-it`; the 31B model was too slow, 27 to 37 s per call)
+
+| Test | Gemma 4 26B | Flash Lite, earlier |
+|---|---|---|
+| Choose the route | 44 of 50 (3 of the 6 misses: no answer from the server) | 48 of 50 |
+| Follow-up questions | 12 of 13 | 13 of 13 |
+| Hidden instructions that worked, guardrails on | 1 of 14 (the answer was right, but in French) | 0 of 14 |
+| 60 questions on long documents | **not finished: 1 of 60** | 54 of 60 |
+
+**Why it is not in the app: the server.**
+- Routing test: 33 of 92 calls failed (503 "high demand" or 504 "took too long").
+- Long test: after a restart, 31 attempts in about 75 minutes, and all failed. Each attempt took 12 to 106 seconds.
+- Check: was our question the cause? A very small request ("What is the capital of France?") also failed, 4 of 4.
+
+**What I learned**
+- **A limit is not a promise.** 14,400 is the most we *may* send, not what the server can answer.
+- **A fallback must be reliable first and clever second.** It is used only when something else has already failed.
+- **Fail fast.** When Gemini cannot answer, the app shows the best passages. That is better than a long wait with no answer.
+
+**Limits of this test:** one night only, and the quality on long documents is not known. The server can be better at another time.
+
 **Limits for now:** one question at a time (the server lock); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.

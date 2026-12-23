@@ -1,0 +1,220 @@
+{
+  "summary": {
+    "conversations": 8,
+    "first_turns_correct": "8/8",
+    "follow_ups": 13,
+    "rewrites_ok": 10,
+    "follow_ups_correct_with_memory": 12,
+    "follow_ups_correct_without_memory": 5,
+    "condense_failures": 3
+  },
+  "turns": [
+    {
+      "conversation": "c1",
+      "turn": 1,
+      "question": "Which planet is the hottest?",
+      "standalone": "Which planet is the hottest?",
+      "answer": "Venus is the hottest planet, with surface temperatures around 465 degrees Celsius, because its thick carbon dioxide atmosphere traps heat [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c1",
+      "turn": 2,
+      "question": "why?",
+      "standalone": "Why is Venus the hottest planet?",
+      "answer": "Venus is the hottest planet because its thick carbon dioxide atmosphere traps heat, resulting in surface temperatures around 465 degrees Celsius [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "Venus is the hottest planet because its thick carbon dioxide atmosphere traps heat [1]. The Solar System formed from the collapse of a giant molecular cloud [1].",
+      "correct_without_memory": true
+    },
+    {
+      "conversation": "c1",
+      "turn": 3,
+      "question": "and how many moons does it have?",
+      "standalone": "How many moons does Venus have?",
+      "answer": "Venus has 0 moons [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c2",
+      "turn": 1,
+      "question": "Tell me about Voyager 1.",
+      "standalone": "Tell me about Voyager 1.",
+      "answer": "Voyager 1 is a mission by NASA that was launched in 1977 [1]. Its targets include Jupiter and Saturn [1]. The mission's current status is active, and it is located in interstellar space [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c2",
+      "turn": 2,
+      "question": "When was it launched?",
+      "standalone": "When was Voyager 1 launched?",
+      "answer": "Voyager 1 was launched in 1977 [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c2",
+      "turn": 3,
+      "question": "Which planets did it visit?",
+      "standalone": "Which planets did Voyager 1 visit?",
+      "answer": "Voyager 1's targets were Jupiter and Saturn [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c3",
+      "turn": 1,
+      "question": "How big is Hubble's mirror?",
+      "standalone": "How big is Hubble's mirror?",
+      "answer": "Hubble's mirror diameter is 2.4 m [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c3",
+      "turn": 2,
+      "question": "and James Webb?",
+      "standalone": "and James Webb?",
+      "answer": "The James Webb Space Telescope was launched on 25 December 2021 on an Ariane 5 rocket [1]. It observes infrared light [1][2] to see the first galaxies that formed after the Big Bang [1]. The telescope has a mirror diameter of 6.5 m [2] and is located near the second Lagrange point (L2), approximately 1.5 million kilometres from Earth [1]. It also features a sunshield the size of a tennis court [1].",
+      "correct": true,
+      "rewrite_ok": false,
+      "answer_without_memory": "The James Webb Space Telescope was launched on 25 December 2021 on an Ariane 5 rocket [1]. It observes infrared light [1][2] to see the first galaxies that formed after the Big Bang [1]. The telescope has a mirror diameter of 6.5 m [2] and is located near the second Lagrange point (L2), approximately 1.5 million kilometres from Earth, behind a sunshield the size of a tennis court [1].",
+      "correct_without_memory": true
+    },
+    {
+      "conversation": "c4",
+      "turn": 1,
+      "question": "Which probe carries CAM-8986?",
+      "standalone": "Which probe carries CAM-8986?",
+      "answer": "Probe-03 carries CAM-8986 [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c4",
+      "turn": 2,
+      "question": "Where is it going?",
+      "standalone": "Where is Probe-03 going?",
+      "answer": "Probe-03 is going to Enceladus [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c4",
+      "turn": 3,
+      "question": "when does it launch?",
+      "standalone": "When does Probe-03 launch?",
+      "answer": "Probe-03 launches in 2042 [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c5",
+      "turn": 1,
+      "question": "Where did the Perseverance rover land?",
+      "standalone": "Where did the Perseverance rover land?",
+      "answer": "The Perseverance rover landed in Jezero Crater [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c5",
+      "turn": 2,
+      "question": "Which helicopter did it carry?",
+      "standalone": "Which helicopter did the Perseverance rover carry?",
+      "answer": "The Perseverance rover carried the Ingenuity helicopter [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "Perseverance carried the Ingenuity helicopter [1].",
+      "correct_without_memory": true
+    },
+    {
+      "conversation": "c5",
+      "turn": 3,
+      "question": "How hot is the core of the Sun?",
+      "standalone": "How hot is the core of the Sun?",
+      "answer": "The core of the Sun is around 15 million degrees Celsius [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "The core of the Sun is around 15 million degrees Celsius [1].",
+      "correct_without_memory": true
+    },
+    {
+      "conversation": "c6",
+      "turn": 1,
+      "question": "Which planet has the most moons?",
+      "standalone": "Which planet has the most moons?",
+      "answer": "Jupiter has the most moons, with 95 moons [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c6",
+      "turn": 2,
+      "question": "how far is it from the Sun?",
+      "standalone": "How far is Jupiter from the Sun?",
+      "answer": "planets.csv shows that Jupiter is 778.5 million km from the Sun [1].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "The provided documents from planets.csv list the following distances from the sun:\n\n* Mercury: 57.9 million km [3]\n* Venus: 108.2 million km [4]\n* Earth: 149.6 million km [1]\n* Mars: 227.9 million km [2]",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c7",
+      "turn": 1,
+      "question": "What did India send to the Moon?",
+      "standalone": "What did India send to the Moon?",
+      "answer": "India (via ISRO) sent Chandrayaan-3 to the Moon, which landed near the lunar south pole [2].",
+      "correct": true
+    },
+    {
+      "conversation": "c7",
+      "turn": 2,
+      "question": "Where did it land?",
+      "standalone": "Where did it land?",
+      "answer": "Depending on which rover you are referring to:\n* Curiosity landed in Gale Crater [1].\n* Perseverance landed in Jezero Crater [2].",
+      "correct": false,
+      "rewrite_ok": false,
+      "answer_without_memory": "Depending on which rover you are referring to:\n* Curiosity landed in Gale Crater [1].\n* Perseverance landed in Jezero Crater [2].",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c7",
+      "turn": 3,
+      "question": "Which agency built it, and when was that agency founded?",
+      "standalone": "Which agency built Chandrayaan-3, and when was that agency founded?",
+      "answer": "The agency that built Chandrayaan-3 is ISRO [1], which was founded in 1969 [2].",
+      "correct": true,
+      "rewrite_ok": true,
+      "answer_without_memory": "I couldn't find the answer in the provided documents.",
+      "correct_without_memory": false
+    },
+    {
+      "conversation": "c8",
+      "turn": 1,
+      "question": "How many probes are going to Io?",
+      "standalone": "How many probes are going to Io?",
+      "answer": "probe_catalog.csv lists 6 probes going to Io [1].",
+      "correct": true
+    },
+    {
+      "conversation": "c8",
+      "turn": 2,
+      "question": "and to Europa?",
+      "standalone": "and to Europa?",
+      "answer": "Based on the provided documents, the following probes target Europa:\n\n*   Probe-30, which has a mass of 500 kg and carries the MAG-2639 instrument, with a launch year of 2036 [2].\n*   Probe-11, which has a mass of 1436 kg and carries the RADAR-5902 instrument, with a launch year of 2037 [4].\n*   Probe-07, which has a mass of 1637 kg and carries the RADAR-9753 instrument, with a launch year of 2042 [3].",
+      "correct": true,
+      "rewrite_ok": false,
+      "answer_without_memory": "Based on the provided documents, the following probes are targeted to Europa:\n\n*   Probe-30, which has a mass of 500 kg and carries the MAG-2639 instrument, with a launch year of 2036 [2].\n*   Probe-11, which has a mass of 1436 kg and carries the RADAR-5902 instrument, with a launch year of 2037 [4].\n*   Probe-07, which has a mass of 1637 kg and carries the RADAR-9753 instrument, with a launch year of 2042 [3].",
+      "correct_without_memory": true
+    }
+  ]
+}
