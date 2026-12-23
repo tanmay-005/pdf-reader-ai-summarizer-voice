@@ -169,6 +169,7 @@ input, textarea { font: inherit; color: var(--text); }
 .actions { display: flex; gap: 6px; align-items: center; margin: -4px 0 0 -4px; }
 .act { color: var(--muted); font-size: 17px; padding: 3px; border-radius: 5px; line-height: 1; display: inline-flex; }
 .act:hover { color: var(--acc); background: var(--acc-soft); }
+.saved { color: var(--muted); font-size: 12px; margin-left: 4px; }
 .act:disabled { opacity: .4; cursor: default; }
 
 .composer { width: 100%; max-width: 760px; margin: 0 auto; padding: 6px 28px 18px;

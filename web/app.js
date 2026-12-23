@@ -679,6 +679,11 @@ function renderAnswer(m) {
   const again = button('act', 'refresh', 'Ask again', () => askAgain(m));
   again.disabled = busy;
   actions.append(copy, read, again);
+  if (m.a.saved) {
+    const saved = el('span', 'saved', 'Saved answer');
+    saved.title = 'You asked this before in this chat, so the answer came from memory. Click ↻ for a new answer.';
+    actions.append(saved);
+  }
   box.append(actions);
   return box;
 }
@@ -807,7 +812,8 @@ function setBusy(value) {
   b.setAttribute('aria-label', b.title);
 }
 
-async function send(chat, m) {
+/** fresh: true for "Ask again", so the server does not send its kept answer. */
+async function send(chat, m, fresh = false) {
   controller = new AbortController();
   setBusy(true);
   m.a = null; m.error = null;
@@ -817,11 +823,12 @@ async function send(chat, m) {
   save(); renderMsgs(true);
   try {
     const r = await askStream(
-      { question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null },
+      { question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null, fresh },
       controller.signal, onLiveEvent);
-    chat.cid = r.conversation_id;
+    chat.cid = r.conversation_id || chat.cid;
+    if (r.route === 'small_talk' && chat.title === chatTitle(m.q)) chat.title = 'New chat';   // not "Hi": wait for a real question
     m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [],
-            passages: !!r.passages_only };   // no AI answer: only the best passages
+            passages: !!r.passages_only, saved: !!r.saved };   // no AI answer: only the best passages
   } catch (e) {
     if (e.name !== 'AbortError') m.error = e.message;
     else if (live.text) {                            // stopped in the middle: keep what the user has read
@@ -864,7 +871,7 @@ function ask() {
 function askAgain(m) {
   if (busy) { toast('Wait for the answer, or press Stop.'); return; }
   const chat = state.chats.find((c) => c.msgs.includes(m));
-  if (chat) send(chat, m);
+  if (chat) send(chat, m, true);
 }
 
 function growQuestionBox() {

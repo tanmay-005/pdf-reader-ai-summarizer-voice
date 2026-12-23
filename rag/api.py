@@ -27,6 +27,8 @@ What is new in a web server:
     user on one computer; a Qdrant server would remove this limit, Phase 8.)
   - Each chat has its own conversation memory (6.2), found by its
     conversation_id. Two browser tabs never mix their follow-up questions.
+  - Each chat also keeps its answers for an hour (rag/session_cache.py): the
+    same question again needs no Gemini call.
   - Files come from outside. Every upload is checked: its name, its type and
     its size, BEFORE anything is written.
 
@@ -53,10 +55,12 @@ from pydantic import BaseModel
 from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model, user_message
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
+from rag import memory
 from rag.memory import Conversation, condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
 from rag.router import route_note
+from rag.session_cache import SessionAnswers, stands_alone
 from rag.small_talk import small_talk
 from rag.table_qa import TableDB
 from rag.vector_store import sync_index
@@ -68,13 +72,21 @@ MAX_CONVERSATIONS = 200       # the oldest conversation is forgotten after this
 SOURCE_TEXT_CHARS = 1500      # how much of each source's text /ask returns
 
 
+class Chat(Conversation):
+    """One chat of the web page: the last turns (6.2) and its kept answers."""
+
+    def __init__(self):
+        super().__init__()
+        self.kept = SessionAnswers()
+
+
 class State:
     """Everything the requests share. Only use it while holding `lock`."""
     lock = threading.Lock()
     store = None
     tables = None
     files = {}                                   # {stored source: type}, as list_files()
-    conversations = OrderedDict()                # conversation_id -> Conversation
+    conversations = OrderedDict()                # conversation_id -> Chat
 
     @classmethod
     def load(cls, sync=False):
@@ -85,14 +97,18 @@ class State:
             cls.store, report = load_or_build_store(str(DATA_FOLDER), verbose=False), None
         cls.tables = TableDB(str(DATA_FOLDER))
         cls.files = list_files(cls.store)
+        for chat in cls.conversations.values():      # a document changed: kept answers may be wrong now
+            chat.kept.clear()
         return report
 
     @classmethod
     def conversation(cls, conversation_id):
         """The conversation with this id; a new one (and a new id) if unknown."""
+        for chat in cls.conversations.values():      # empty the kept answers of chats nobody uses
+            chat.kept.drop_old()
         if conversation_id not in cls.conversations:
             conversation_id = conversation_id or uuid.uuid4().hex
-            cls.conversations[conversation_id] = Conversation()
+            cls.conversations[conversation_id] = Chat()
             while len(cls.conversations) > MAX_CONVERSATIONS:
                 cls.conversations.popitem(last=False)   # forget the oldest
         cls.conversations.move_to_end(conversation_id)
@@ -208,6 +224,7 @@ class AskRequest(BaseModel):
     question: str
     conversation_id: str | None = None   # None: start a new conversation
     only: list[str] | None = None         # file names or types, as /only in the terminal app
+    fresh: bool = False                   # True ("Ask again"): do not use a kept answer
 
     # The example on the /docs page ("Try it out"). Without it, FastAPI fills
     # every field with "string", and "only": ["string"] means a file named "string".
@@ -273,8 +290,16 @@ def answer_request(request, question, stream=None):
             only, unknown = resolve_files(State.files, request.only)
             if unknown:
                 raise HTTPException(400, f"No file or type matches {unknown}.")
+        # The same question again in this chat? Then no Gemini call at all.
+        if not request.fresh and stands_alone(question):
+            if kept := conversation.kept.get(question, only):
+                return kept_answer(conversation, question, *kept)
         try:
             standalone = condense(conversation, question)      # Phase 6.2: follow-up questions
+            condensed = not memory.last_failed
+            if not request.fresh and condensed:                # "and Mars?" is complete now: look again
+                if kept := conversation.kept.get(standalone, only):
+                    return kept_answer(conversation, question, *kept)
             sources = files_named_in(standalone, State.files) or only
             if stream:
                 stream.check()
@@ -301,18 +326,30 @@ def answer_request(request, question, stream=None):
                 "warnings": [],
             }
         conversation.add(standalone, answer, results)
+        note = route_note(route, detail)
+        result = {
+            "answer": answer,
+            "passages_only": False,
+            "conversation_id": conversation_id,
+            "understood_as": standalone if standalone != question else None,
+            "route": route,                 # "search", "table", "document" (or "small_talk", above)
+            "detail": detail,               # the SQL, or the files read, or why search was used
+            "searched_only": [Path(s).name for s in sources] if sources else None,
+            "sources": source_list(answer, results),
+            "warnings": ([note] if note else []) + warnings_for(answer, results),
+        }
+        # Keep only a complete, good answer: not a "not found", not a question back to
+        # the user (no sources), and not an answer made while Gemini was partly busy.
+        if results and NOT_FOUND_ANSWER not in answer and condensed and not note:
+            conversation.kept.put(standalone, only, (standalone, results, result))
+        return result
 
-    return {
-        "answer": answer,
-        "passages_only": False,
-        "conversation_id": conversation_id,
-        "understood_as": standalone if standalone != question else None,
-        "route": route,                 # "search", "table", "document" (or "small_talk", above)
-        "detail": detail,               # the SQL, or the files read, or why search was used
-        "searched_only": [Path(s).name for s in sources] if sources else None,
-        "sources": source_list(answer, results),
-        "warnings": ([note] if (note := route_note(route, detail)) else []) + warnings_for(answer, results),
-    }
+
+def kept_answer(conversation, question, standalone, results, result):
+    """A kept answer, as a new result. It is also a new turn of the conversation,
+    so a follow-up ("and its size?") points to it."""
+    conversation.add(standalone, result["answer"], results)
+    return {**result, "saved": True, "understood_as": standalone if standalone != question else None}
 
 
 @app.post("/ask")

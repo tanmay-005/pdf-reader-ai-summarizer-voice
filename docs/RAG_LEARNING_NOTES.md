@@ -3103,6 +3103,39 @@ The terminal app shows the answer while Gemini writes it (Phase 6.3). Now the we
 
 **Tests:** 53 of 53 messages right (26 small talk, 27 that are not). None of the 511 questions in our test sets is taken for small talk. With Gemini blocked, `/ask` and `/ask/stream` still reply.
 
+### Fewer Gemini calls, step 2: each chat keeps its answers for some time (2026-12-24)
+
+The same question twice in one chat cost 2 or 3 calls each time. Now each chat has a small **cache** (`SessionAnswers` in the new file `rag/session_cache.py`). The same question again gets the kept answer with its sources: 0 calls, no search, and the label "Saved answer".
+
+**How long an answer stays**
+
+| Rule | Value | Name |
+|---|---|---|
+| Time after its LAST use | 60 minutes; each use starts the time again | TTL (time to live) |
+| Number of answers for each chat | 50; the one that was not used for the longest time goes out | LRU (least recently used) |
+
+The cache is only in the server's memory (RAM), never on the disk. It is emptied when the chat is deleted, the server stops, or a document is added, replaced or deleted.
+
+**The order of the steps for a question**
+
+1. Does the question mean the same at every moment of the chat (`stands_alone()`)? Then look it up now. Found: **0 calls**.
+2. It has a word such as "it", "that" or "they", or starts with "And ...". The same words can mean something else later in the chat, so `condense()` completes it first (1 call). Then look up the complete question. Found: **1 call** and not 3.
+3. Not found: the normal way, and the answer is kept.
+
+**Not kept:** "couldn't find the answer", errors, stopped answers, "which document do you mean?", and answers made while Gemini was partly busy (the completion or the router failed).
+
+**Decisions**
+- **Only the same question, not a similar one.** Capitals, spaces and the last "?" do not matter. "Moons of Mars" and "moons of Venus" are almost the same for an embedding model, and a wrong answer is worse than one more call.
+- **"Ask again" (↻) sends `fresh: true`,** so it always makes a new answer. The new one replaces the kept one.
+- **The "Search only in" choice is part of the match,** because other files can give another answer.
+- **A kept answer is also a new turn in the conversation memory,** so "and its size?" points to it.
+- **One cache for each chat, not one for all.** Answers contain text from private documents. With many users (Phase 8), nobody can get the answer of another user.
+- A chat is not named after "Hi": it gets its name from the first real question.
+
+**Tests:** 21 of 21 offline checks, with a fake Gemini that counts its calls and a fake clock. Real page: "Which planet has the most moons?" took 7.8 s the first time and 0.02 s the second time.
+
+**Limits:** the server cannot see that a browser tab was closed, so the 60 minutes do the cleaning. (An answer that is too old is never used; it is removed from RAM at the next question in any chat.) The terminal app has the small-talk replies, but not this cache. The evaluation scripts do not use the cache, so their scores do not change.
+
 **Limits for now:** one question at a time (the server lock); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -10375,6 +10408,100 @@ if __name__ == "__main__":
     print(small_talk(text) or "(not small talk: this goes to Gemini)")
 ```
 
+### `rag/session_cache.py`
+
+```python
+"""
+THE SESSION MEMORY FOR ANSWERS (a cache)
+========================================
+
+Asking the same question twice in one chat cost two or three Gemini calls each
+time. Now each chat keeps its answers for some time, and the same question gets
+the kept answer: no Gemini call and no search.
+
+How long an answer stays:
+  - KEEP_SECONDS after its LAST use (TTL, "time to live"). Each use starts the
+    time again, so a question that is asked often stays.
+  - at most MAX_ANSWERS for each chat. When it is full, the answer that was not
+    used for the longest time goes out (LRU, "least recently used").
+It is only in the server's memory (RAM), never on the disk. It is empty after
+the chat is deleted, the server stops, or a document changes (an old answer
+could then be wrong).
+
+Only the SAME question is found (capitals, spaces and the last "?" do not
+matter), never a similar one: "How many moons does Mars have?" and "... Venus
+have?" are almost the same for an embedding model, and a wrong answer is much
+worse than one more call.
+"""
+
+import re
+import time
+from collections import OrderedDict
+
+KEEP_SECONDS = 60 * 60
+MAX_ANSWERS = 50
+
+# Words that point back to earlier messages. The same text can then mean
+# something else later in the chat ("How many does it have?"), so it must be
+# completed (rag/memory.py, one call) BEFORE it is looked up.
+POINTS_BACK = re.compile(
+    r"\b(it|its|they|them|their|theirs|he|him|his|she|her|hers|this|that|these|those|there|one|ones|same|"
+    r"other|others|another|former|latter|above|previous|last|next|again|more|else|both)\b"
+    r"|^(and|but|or|so|also|then|what about|how about|why|how|when|where|who|which one)\W*$"
+    r"|^(and|but|or|so|also|then|what about|how about)\b", re.IGNORECASE)
+
+
+def stands_alone(question):
+    """True if the question means the same at every moment of the chat."""
+    return not POINTS_BACK.search(question.strip())
+
+
+def same_question(question):
+    """The form in which two questions are compared."""
+    return " ".join(question.lower().split()).rstrip(" ?!.")
+
+
+class SessionAnswers:
+    """The kept answers of ONE chat. clock: replaced in tests."""
+
+    def __init__(self, keep_seconds=KEEP_SECONDS, max_answers=MAX_ANSWERS, clock=time.monotonic):
+        self.keep_seconds, self.max_answers, self.clock = keep_seconds, max_answers, clock
+        self.answers = OrderedDict()     # key -> (time of last use, value); the oldest use is first
+
+    def __len__(self):
+        return len(self.answers)
+
+    @staticmethod
+    def key(question, only=None):
+        """only: the files chosen in "Search only in"; another choice can give another answer."""
+        return same_question(question), tuple(sorted(only or ()))
+
+    def drop_old(self):
+        limit = self.clock() - self.keep_seconds
+        while self.answers and next(iter(self.answers.values()))[0] <= limit:
+            self.answers.popitem(last=False)
+
+    def get(self, question, only=None):
+        """The kept value, or None. A use starts its time again."""
+        self.drop_old()
+        key = self.key(question, only)
+        if key not in self.answers:
+            return None
+        _, value = self.answers.pop(key)
+        self.answers[key] = (self.clock(), value)      # back in, as the newest
+        return value
+
+    def put(self, question, only, value):
+        key = self.key(question, only)
+        self.answers.pop(key, None)
+        self.answers[key] = (self.clock(), value)
+        while len(self.answers) > self.max_answers:
+            self.answers.popitem(last=False)
+
+    def clear(self):
+        self.answers.clear()
+```
+
 ### `rag/api.py`
 
 ```python
@@ -10407,6 +10534,8 @@ What is new in a web server:
     user on one computer; a Qdrant server would remove this limit, Phase 8.)
   - Each chat has its own conversation memory (6.2), found by its
     conversation_id. Two browser tabs never mix their follow-up questions.
+  - Each chat also keeps its answers for an hour (rag/session_cache.py): the
+    same question again needs no Gemini call.
   - Files come from outside. Every upload is checked: its name, its type and
     its size, BEFORE anything is written.
 
@@ -10433,10 +10562,12 @@ from pydantic import BaseModel
 from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model, user_message
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
+from rag import memory
 from rag.memory import Conversation, condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
 from rag.router import route_note
+from rag.session_cache import SessionAnswers, stands_alone
 from rag.small_talk import small_talk
 from rag.table_qa import TableDB
 from rag.vector_store import sync_index
@@ -10448,13 +10579,21 @@ MAX_CONVERSATIONS = 200       # the oldest conversation is forgotten after this
 SOURCE_TEXT_CHARS = 1500      # how much of each source's text /ask returns
 
 
+class Chat(Conversation):
+    """One chat of the web page: the last turns (6.2) and its kept answers."""
+
+    def __init__(self):
+        super().__init__()
+        self.kept = SessionAnswers()
+
+
 class State:
     """Everything the requests share. Only use it while holding `lock`."""
     lock = threading.Lock()
     store = None
     tables = None
     files = {}                                   # {stored source: type}, as list_files()
-    conversations = OrderedDict()                # conversation_id -> Conversation
+    conversations = OrderedDict()                # conversation_id -> Chat
 
     @classmethod
     def load(cls, sync=False):
@@ -10465,14 +10604,18 @@ class State:
             cls.store, report = load_or_build_store(str(DATA_FOLDER), verbose=False), None
         cls.tables = TableDB(str(DATA_FOLDER))
         cls.files = list_files(cls.store)
+        for chat in cls.conversations.values():      # a document changed: kept answers may be wrong now
+            chat.kept.clear()
         return report
 
     @classmethod
     def conversation(cls, conversation_id):
         """The conversation with this id; a new one (and a new id) if unknown."""
+        for chat in cls.conversations.values():      # empty the kept answers of chats nobody uses
+            chat.kept.drop_old()
         if conversation_id not in cls.conversations:
             conversation_id = conversation_id or uuid.uuid4().hex
-            cls.conversations[conversation_id] = Conversation()
+            cls.conversations[conversation_id] = Chat()
             while len(cls.conversations) > MAX_CONVERSATIONS:
                 cls.conversations.popitem(last=False)   # forget the oldest
         cls.conversations.move_to_end(conversation_id)
@@ -10588,6 +10731,7 @@ class AskRequest(BaseModel):
     question: str
     conversation_id: str | None = None   # None: start a new conversation
     only: list[str] | None = None         # file names or types, as /only in the terminal app
+    fresh: bool = False                   # True ("Ask again"): do not use a kept answer
 
     # The example on the /docs page ("Try it out"). Without it, FastAPI fills
     # every field with "string", and "only": ["string"] means a file named "string".
@@ -10653,8 +10797,16 @@ def answer_request(request, question, stream=None):
             only, unknown = resolve_files(State.files, request.only)
             if unknown:
                 raise HTTPException(400, f"No file or type matches {unknown}.")
+        # The same question again in this chat? Then no Gemini call at all.
+        if not request.fresh and stands_alone(question):
+            if kept := conversation.kept.get(question, only):
+                return kept_answer(conversation, question, *kept)
         try:
             standalone = condense(conversation, question)      # Phase 6.2: follow-up questions
+            condensed = not memory.last_failed
+            if not request.fresh and condensed:                # "and Mars?" is complete now: look again
+                if kept := conversation.kept.get(standalone, only):
+                    return kept_answer(conversation, question, *kept)
             sources = files_named_in(standalone, State.files) or only
             if stream:
                 stream.check()
@@ -10681,18 +10833,30 @@ def answer_request(request, question, stream=None):
                 "warnings": [],
             }
         conversation.add(standalone, answer, results)
+        note = route_note(route, detail)
+        result = {
+            "answer": answer,
+            "passages_only": False,
+            "conversation_id": conversation_id,
+            "understood_as": standalone if standalone != question else None,
+            "route": route,                 # "search", "table", "document" (or "small_talk", above)
+            "detail": detail,               # the SQL, or the files read, or why search was used
+            "searched_only": [Path(s).name for s in sources] if sources else None,
+            "sources": source_list(answer, results),
+            "warnings": ([note] if note else []) + warnings_for(answer, results),
+        }
+        # Keep only a complete, good answer: not a "not found", not a question back to
+        # the user (no sources), and not an answer made while Gemini was partly busy.
+        if results and NOT_FOUND_ANSWER not in answer and condensed and not note:
+            conversation.kept.put(standalone, only, (standalone, results, result))
+        return result
 
-    return {
-        "answer": answer,
-        "passages_only": False,
-        "conversation_id": conversation_id,
-        "understood_as": standalone if standalone != question else None,
-        "route": route,                 # "search", "table", "document" (or "small_talk", above)
-        "detail": detail,               # the SQL, or the files read, or why search was used
-        "searched_only": [Path(s).name for s in sources] if sources else None,
-        "sources": source_list(answer, results),
-        "warnings": ([note] if (note := route_note(route, detail)) else []) + warnings_for(answer, results),
-    }
+
+def kept_answer(conversation, question, standalone, results, result):
+    """A kept answer, as a new result. It is also a new turn of the conversation,
+    so a follow-up ("and its size?") points to it."""
+    conversation.add(standalone, result["answer"], results)
+    return {**result, "saved": True, "understood_as": standalone if standalone != question else None}
 
 
 @app.post("/ask")
@@ -11152,6 +11316,7 @@ input, textarea { font: inherit; color: var(--text); }
 .actions { display: flex; gap: 6px; align-items: center; margin: -4px 0 0 -4px; }
 .act { color: var(--muted); font-size: 17px; padding: 3px; border-radius: 5px; line-height: 1; display: inline-flex; }
 .act:hover { color: var(--acc); background: var(--acc-soft); }
+.saved { color: var(--muted); font-size: 12px; margin-left: 4px; }
 .act:disabled { opacity: .4; cursor: default; }
 
 .composer { width: 100%; max-width: 760px; margin: 0 auto; padding: 6px 28px 18px;
@@ -11912,6 +12077,11 @@ function renderAnswer(m) {
   const again = button('act', 'refresh', 'Ask again', () => askAgain(m));
   again.disabled = busy;
   actions.append(copy, read, again);
+  if (m.a.saved) {
+    const saved = el('span', 'saved', 'Saved answer');
+    saved.title = 'You asked this before in this chat, so the answer came from memory. Click ↻ for a new answer.';
+    actions.append(saved);
+  }
   box.append(actions);
   return box;
 }
@@ -12040,7 +12210,8 @@ function setBusy(value) {
   b.setAttribute('aria-label', b.title);
 }
 
-async function send(chat, m) {
+/** fresh: true for "Ask again", so the server does not send its kept answer. */
+async function send(chat, m, fresh = false) {
   controller = new AbortController();
   setBusy(true);
   m.a = null; m.error = null;
@@ -12050,11 +12221,12 @@ async function send(chat, m) {
   save(); renderMsgs(true);
   try {
     const r = await askStream(
-      { question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null },
+      { question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null, fresh },
       controller.signal, onLiveEvent);
-    chat.cid = r.conversation_id;
+    chat.cid = r.conversation_id || chat.cid;
+    if (r.route === 'small_talk' && chat.title === chatTitle(m.q)) chat.title = 'New chat';   // not "Hi": wait for a real question
     m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [],
-            passages: !!r.passages_only };   // no AI answer: only the best passages
+            passages: !!r.passages_only, saved: !!r.saved };   // no AI answer: only the best passages
   } catch (e) {
     if (e.name !== 'AbortError') m.error = e.message;
     else if (live.text) {                            // stopped in the middle: keep what the user has read
@@ -12097,7 +12269,7 @@ function ask() {
 function askAgain(m) {
   if (busy) { toast('Wait for the answer, or press Stop.'); return; }
   const chat = state.chats.find((c) => c.msgs.includes(m));
-  if (chat) send(chat, m);
+  if (chat) send(chat, m, true);
 }
 
 function growQuestionBox() {

@@ -320,3 +320,7 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | Problem | Cause | Approach | Fix and result |
 |---|---|---|---|
 | "Hi" and "thanks" used up to 3 Gemini calls, and the reply was "I couldn't find the answer" | Every message went through the full pipeline | A list of phrases; the whole message must match. Checked against all 511 test questions | `rag/small_talk.py`: fixed replies, 0 calls; 53 of 53 cases right, no real question taken for small talk |
+| The same question in a chat cost 2 or 3 calls each time | No answer was kept | A cache for each chat, tested with a fake Gemini that counts its calls | `rag/session_cache.py`: 60 minutes, 50 answers; second time 0 calls and 0.02 s (first time 7.8 s); 21 of 21 checks |
+| The same words can mean something else later ("How many does it have?") | "it" depends on the messages before | Look up at once only if no word points back; else complete the question first | "it" = Mars and then "it" = Venus give two different answers; a repeat costs 1 call |
+| "What is the largest planet and how big is it?" was never found again | My first version looked again only if the completion step had changed the question | Read the code again before the test | It looks again after every completion that worked |
+| A chat that starts with "hi" was named "Hi" | The name comes from the first message | Seen in the live test | The name comes from the first real question |
