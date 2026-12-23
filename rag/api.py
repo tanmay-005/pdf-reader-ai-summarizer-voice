@@ -57,6 +57,7 @@ from rag.memory import Conversation, condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
 from rag.router import route_note
+from rag.small_talk import small_talk
 from rag.table_qa import TableDB
 from rag.vector_store import sync_index
 
@@ -259,6 +260,12 @@ def answer_request(request, question, stream=None):
     result as a dict. stream: an AnswerSender, to send the text while it is
     written; the dict at the end is the same with and without it.
     """
+    reply = small_talk(question)
+    if reply:                    # "hi", "thanks": no Gemini call, no search, not in the memory
+        return {"answer": reply, "passages_only": False, "conversation_id": request.conversation_id,
+                "understood_as": None, "route": "small_talk", "detail": "", "searched_only": None,
+                "sources": [], "warnings": []}
+
     with State.lock:
         conversation_id, conversation = State.conversation(request.conversation_id)
         only = None
@@ -300,7 +307,7 @@ def answer_request(request, question, stream=None):
         "passages_only": False,
         "conversation_id": conversation_id,
         "understood_as": standalone if standalone != question else None,
-        "route": route,                 # "search", "table" or "document"
+        "route": route,                 # "search", "table", "document" (or "small_talk", above)
         "detail": detail,               # the SQL, or the files read, or why search was used
         "searched_only": [Path(s).name for s in sources] if sources else None,
         "sources": source_list(answer, results),

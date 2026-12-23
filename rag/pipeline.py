@@ -52,6 +52,7 @@ from rag.documents import MAX_FILES, answer_document
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.memory import Conversation, condense, memory_enabled
 from rag.router import choose_route, route_note, routing_enabled
+from rag.small_talk import small_talk
 from rag.table_qa import TableDB, UnsafeQuery, ask_tables, result_to_sources, run_sql
 from rag.vector_store import backend_name
 
@@ -457,6 +458,10 @@ def main():
         problem = check_question(question)   # Phase 6.4
         if problem:
             print(problem + "\n")
+            continue
+        reply = small_talk(question)         # "hi", "thanks": a fixed reply, no Gemini call
+        if reply:
+            print(f"\nAI: {reply}\n")
             continue
 
         try:

@@ -3091,6 +3091,18 @@ The terminal app shows the answer while Gemini writes it (Phase 6.3). Now the we
 
 **Limit:** streaming shortens only the writing part. The search and the routing still happen before the first word.
 
+### Fewer Gemini calls, step 1: fixed replies for small talk (2026-12-24)
+
+"Hi", "how are you" and "thanks" cost up to 3 Gemini calls each (complete the follow-up, choose the route, write the answer), and the answer was "I couldn't find the answer in the provided documents". Now `small_talk()` in the new file `rag/small_talk.py` gives a fixed reply: 0 calls, and no search.
+
+- **The WHOLE message must be small talk.** The message is cut into known phrases ("hi" + "how are you") and filler words ("there", "so much"). One unknown word, and it goes to Gemini as before. So "Hi, how many moons does Mars have?" is a real question.
+- **Why so strict?** A missed "hi" costs a few calls. A wrong fixed reply would hide the user's real question. The second mistake is much worse.
+- Spelling is forgiving: "hiiii", "how r u", "thx", capitals, "!!" and emoji.
+- Small talk is not put in the conversation memory, so the next follow-up still points to the last real answer.
+- It works in the web page and in the terminal app.
+
+**Tests:** 53 of 53 messages right (26 small talk, 27 that are not). None of the 511 questions in our test sets is taken for small talk. With Gemini blocked, `/ask` and `/ask/stream` still reply.
+
 **Limits for now:** one question at a time (the server lock); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -7779,6 +7791,7 @@ from rag.documents import MAX_FILES, answer_document
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.memory import Conversation, condense, memory_enabled
 from rag.router import choose_route, route_note, routing_enabled
+from rag.small_talk import small_talk
 from rag.table_qa import TableDB, UnsafeQuery, ask_tables, result_to_sources, run_sql
 from rag.vector_store import backend_name
 
@@ -8184,6 +8197,10 @@ def main():
         problem = check_question(question)   # Phase 6.4
         if problem:
             print(problem + "\n")
+            continue
+        reply = small_talk(question)         # "hi", "thanks": a fixed reply, no Gemini call
+        if reply:
+            print(f"\nAI: {reply}\n")
             continue
 
         try:
@@ -10266,6 +10283,98 @@ if __name__ == "__main__":
     main()
 ```
 
+### `rag/small_talk.py`
+
+```python
+"""
+SMALL TALK: FIXED REPLIES WITHOUT GEMINI
+========================================
+
+"hi", "how are you" and "thanks" are not questions about a document. Before
+this file, each of them cost up to three Gemini calls (complete the follow-up,
+choose the route, write the answer), and the answer was "I couldn't find the
+answer in the provided documents".
+
+small_talk(message) returns a fixed reply, or None for everything else. The
+rule is strict on purpose: the WHOLE message must be small talk.
+
+    "Hii, how are u?"                     -> a reply
+    "Hi, how many moons does Mars have?"  -> None: a real question
+
+A wrong None costs a few calls. A wrong reply would hide the user's real
+question, so when in doubt the message goes to Gemini.
+"""
+
+import re
+
+# Kind of small talk -> (its phrases, the reply). A message can have several
+# kinds ("hi, thanks!"): the FIRST kind in this list that is found gives the reply.
+SMALL_TALK = {
+    "help": (["who are you", "what are you", "what is your name", "whats your name", "what can you do",
+              "what do you do", "how do you work", "how does this work", "help", "help me"],
+             "I am DocTalkie. I answer questions about your documents and show the sources I used. You can ask "
+             "for a fact, compare numbers in a table, or write \"Summarize\" and a file name."),
+    "how": (["how are you", "how are you doing", "how is it going", "hows it going", "how do you do", "whats up",
+             "what is up", "sup", "wassup", "how was your day", "kaise ho", "kaise ho aap", "aap kaise ho"],
+            "I'm ready to help! What would you like to know about your documents?"),
+    "bye": (["bye", "bye bye", "goodbye", "good bye", "see you", "see you later", "good night"],
+            "Goodbye! Your documents stay here for the next time."),
+    "thanks": (["thanks", "thank you", "thankyou", "thx", "ty", "tysm", "many thanks", "dhanyavad", "shukriya"],
+               "You're welcome! Ask me if you want to know more about your documents."),
+    "hi": (["hi", "hey", "hello", "helo", "hola", "yo", "hii", "heyy", "greetings", "good morning",
+            "good afternoon", "good evening", "namaste", "namaskar"],
+           "Hello! Ask me a question about your documents."),
+    "ok": (["ok", "okay", "cool", "nice", "great", "awesome", "perfect", "good", "very good", "got it", "i see",
+            "good job", "well done", "lol", "haha"],
+           "Good! Ask me another question about your documents when you are ready."),
+}
+# Words that may stand around the phrases, but are not small talk alone.
+FILLERS = ["there", "doctalkie", "friend", "bro", "sir", "madam", "buddy", "dear", "everyone", "all", "again",
+           "today", "so much", "very much", "a lot", "and", "so", "please", "now", "for your help", "for the help"]
+SHORT_FORMS = {"u": "you", "ur": "your", "r": "are", "im": "i am"}
+MAX_WORDS = 12
+
+_kind_of = {phrase: kind for kind, (phrases, _) in SMALL_TALK.items() for phrase in phrases}
+_longest = max(len(p.split()) for p in [*_kind_of, *FILLERS])
+
+
+def words_of(message):
+    """'Hiiii, how r u?? 😊' -> ['hii', 'how', 'are', 'you']"""
+    text = re.sub(r"['’`]", "", message.lower())          # "what's" -> "whats"
+    text = re.sub(r"(.)\1{2,}", r"\1\1", text)            # "hiiii" -> "hii"
+    words = re.findall(r"\w+", text)                      # drops punctuation and emoji
+    return [SHORT_FORMS.get(w, w) for w in words]
+
+
+def small_talk(message):
+    """A fixed reply if the whole message is small talk, else None."""
+    words = words_of(message)
+    if not words or len(words) > MAX_WORDS:
+        return None
+    # "helloo", "okk": a double last letter that is no phrase by itself
+    words = [w[:-1] if len(w) > 2 and w[-1] == w[-2] and w not in _kind_of and w[:-1] in _kind_of else w
+             for w in words]
+    kinds, i = set(), 0
+    while i < len(words):                                 # cut the message into known phrases, longest first
+        for n in range(min(_longest, len(words) - i), 0, -1):
+            phrase = " ".join(words[i:i + n])
+            if phrase in _kind_of or phrase in FILLERS:
+                break
+        else:
+            return None                                   # a word that is not small talk: a real question
+        if phrase in _kind_of:
+            kinds.add(_kind_of[phrase])
+        i += n
+    return next((reply for kind, (_, reply) in SMALL_TALK.items() if kind in kinds), None)
+
+
+if __name__ == "__main__":
+    # Try it:  python -m rag.small_talk "hii how are u"
+    import sys
+    text = " ".join(sys.argv[1:]) or "hi"
+    print(small_talk(text) or "(not small talk: this goes to Gemini)")
+```
+
 ### `rag/api.py`
 
 ```python
@@ -10328,6 +10437,7 @@ from rag.memory import Conversation, condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
 from rag.router import route_note
+from rag.small_talk import small_talk
 from rag.table_qa import TableDB
 from rag.vector_store import sync_index
 
@@ -10530,6 +10640,12 @@ def answer_request(request, question, stream=None):
     result as a dict. stream: an AnswerSender, to send the text while it is
     written; the dict at the end is the same with and without it.
     """
+    reply = small_talk(question)
+    if reply:                    # "hi", "thanks": no Gemini call, no search, not in the memory
+        return {"answer": reply, "passages_only": False, "conversation_id": request.conversation_id,
+                "understood_as": None, "route": "small_talk", "detail": "", "searched_only": None,
+                "sources": [], "warnings": []}
+
     with State.lock:
         conversation_id, conversation = State.conversation(request.conversation_id)
         only = None
@@ -10571,7 +10687,7 @@ def answer_request(request, question, stream=None):
         "passages_only": False,
         "conversation_id": conversation_id,
         "understood_as": standalone if standalone != question else None,
-        "route": route,                 # "search", "table" or "document"
+        "route": route,                 # "search", "table", "document" (or "small_talk", above)
         "detail": detail,               # the SQL, or the files read, or why search was used
         "searched_only": [Path(s).name for s in sources] if sources else None,
         "sources": source_list(answer, results),

@@ -314,3 +314,9 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | A finished formula could be cut again at its last `$` | My rule looked only for "a `$` with no `$` after it" | Read the function again, then wrote 17 cases | The rule looks only at the text after the last complete formula; 17 of 17 |
 | At the end the page jumped below all 25 sources | It always scrolled to the bottom | Live test in the browser | The last lines of the answer stay on the screen; nothing moves if the user scrolled up |
 | "Explain the attention mechanism ... with its formula" was not found (seen in this test) | A search miss: section 3.2.1 is at rank 12, and only 4 chunks go to Gemini | Searched with 20 and with 30 candidates: the same rank, so it is not a new fault | NOT fixed yet |
+
+### 10.13 Fewer Gemini calls (24 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| "Hi" and "thanks" used up to 3 Gemini calls, and the reply was "I couldn't find the answer" | Every message went through the full pipeline | A list of phrases; the whole message must match. Checked against all 511 test questions | `rag/small_talk.py`: fixed replies, 0 calls; 53 of 53 cases right, no real question taken for small talk |
