@@ -3465,7 +3465,7 @@ Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** 
   - **Tablet layout (iPad, your request):** the final mockup has Laptop / Tablet / Phone, and Tablet has Portrait / Landscape. **Landscape** (about 1024 px wide) uses the laptop layout with a 280 px side panel (hide / show works; no resize, because it is a touch screen). **Portrait** (about 768 px wide) uses the drawer layout like the phone, but the drawer is 340 px wide and dialogs stay centered (not a bottom sheet). On every tablet, ⋯ is always visible (no hover), and text, icons and the send button are a little bigger for touch. CSS: laptop above 1024 px, tablet landscape 1024 px, the drawer layout at 900 px and below, phone sizes at 600 px and below (`@media (hover: none)` for the always-visible ⋯)
   - **"Your chats" saved in the browser** (`localStorage`): each browser keeps its own chat list; the server keeps only the short conversation memory for follow-ups
   - ~~**"Thinking…", then the full answer.** Streaming is decided at production time~~ changed 2026-12-23: the answer is streamed (section 36)
-  - The app name is decided later ("Doc Ask" is a placeholder). The final design is decided before the build
+  - The app name is decided later ("Doc Ask" is a placeholder; since 2026-12-23 the page shows the real name, **DocTalkie**). The final design is decided before the build
   - Answers, questions and sources are shown as plain text (`textContent`), never as HTML, so nothing in an answer can load an image or a link
 - 7.3 Bring back the original features: summarizing a document is done by 5.3; ~~reading answers aloud~~ done (section 37): the browser's most natural voice (decision of 2026-12-18)
 
@@ -10377,7 +10377,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="Question any document", lifespan=lifespan)
+app = FastAPI(title="DocTalkie", lifespan=lifespan)
 
 
 # ---------------------------------------------------------------- /files
@@ -10742,7 +10742,7 @@ if __name__ == "__main__":
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Doc Ask</title>
+<title>DocTalkie</title>
 <link rel="stylesheet" href="/web/app.css">
 <script src="/web/vendor/katex/katex.min.js" defer></script>   <!-- math (KaTeX, MIT); optional -->
 <script src="/web/app.js" defer></script>
@@ -10788,7 +10788,7 @@ if __name__ == "__main__":
     <div class="side-in">
       <div class="side-head">
         <button type="button" class="ib" id="hideSide" title="Hide sidebar" aria-label="Hide sidebar" data-icon="side-close"></button>
-        <span class="brand">DOC ASK</span>
+        <span class="brand">DocTalkie</span>
         <button type="button" class="ib" id="closeDrawer" title="Close menu" aria-label="Close menu" data-icon="x"></button>
         <span class="spacer"></span>
       </div>
@@ -10827,7 +10827,7 @@ if __name__ == "__main__":
   <main class="main">
     <div class="topbar">
       <button type="button" class="ib big" id="menuBtn" title="Menu" aria-label="Open menu" data-icon="menu"></button>
-      <span class="brand">DOC ASK</span>
+      <span class="brand">DocTalkie</span>
       <button type="button" class="ib big accent" id="newChat2" title="New chat" aria-label="New chat" data-icon="circle-plus"></button>
     </div>
     <button type="button" class="ib" id="showSide" title="Show sidebar" aria-label="Show sidebar" data-icon="side-open"></button>
@@ -10921,7 +10921,7 @@ input, textarea { font: inherit; color: var(--text); }
 .app.closed .grip { display: none; }
 
 .side-head { display: flex; align-items: center; justify-content: space-between; }
-.brand { font-size: 16px; font-weight: 600; letter-spacing: 1px; }
+.brand { font-size: 17px; font-weight: 600; letter-spacing: .2px; }
 .spacer { width: 28px; }
 #closeDrawer { display: none; }
 
@@ -11136,7 +11136,7 @@ input, textarea { font: inherit; color: var(--text); }
 */
 'use strict';
 
-const STORE_KEY = 'docask.v1';
+const STORE_KEY = 'docask.v1';   // the app's old name: a new key would lose the saved chats
 const MAX_UPLOAD_MB = 20;               // the same limit as MAX_UPLOAD_MB in rag/api.py
 const SIDE_MIN = 200, SIDE_MAX = 420, SIDE_DEFAULT = 260;
 

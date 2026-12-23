@@ -106,7 +106,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="Question any document", lifespan=lifespan)
+app = FastAPI(title="DocTalkie", lifespan=lifespan)
 
 
 # ---------------------------------------------------------------- /files

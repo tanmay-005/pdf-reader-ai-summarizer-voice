@@ -19,7 +19,7 @@
 */
 'use strict';
 
-const STORE_KEY = 'docask.v1';
+const STORE_KEY = 'docask.v1';   // the app's old name: a new key would lose the saved chats
 const MAX_UPLOAD_MB = 20;               // the same limit as MAX_UPLOAD_MB in rag/api.py
 const SIDE_MIN = 200, SIDE_MAX = 420, SIDE_DEFAULT = 260;
 

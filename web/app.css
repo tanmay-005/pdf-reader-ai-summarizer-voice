@@ -54,7 +54,7 @@ input, textarea { font: inherit; color: var(--text); }
 .app.closed .grip { display: none; }
 
 .side-head { display: flex; align-items: center; justify-content: space-between; }
-.brand { font-size: 16px; font-weight: 600; letter-spacing: 1px; }
+.brand { font-size: 17px; font-weight: 600; letter-spacing: .2px; }
 .spacer { width: 28px; }
 #closeDrawer { display: none; }
 
