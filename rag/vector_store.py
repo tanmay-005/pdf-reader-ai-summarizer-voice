@@ -49,7 +49,8 @@ from typing import NamedTuple
 import numpy as np
 
 from rag.chunking import chunk_documents, chunk_settings
-from rag.embeddings import DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, embed_model_key, embed_texts
+from rag.embeddings import (DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, count_tokens, embed_model_key,
+                            embed_texts)
 from rag.loaders import LOADERS, load_file
 
 
@@ -210,12 +211,13 @@ def open_store(backend, folder):
 # Bump this when loaders or chunking change the TEXT they produce: file hashes
 # can't see code changes, so the version is part of the settings (any settings
 # change = rebuild everything).
-INDEX_VERSION = 7   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
+INDEX_VERSION = 8   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
                     # 3 = 2026-12-20: PDF words split by a font change are joined ("28.4", not "28 . 4")
                     # 4 = 2026-12-21: PDF words split at a line end are joined ("computations")
                     # 5 = 2026-12-21: PDF running headers, footers and page numbers are removed
                     # 6 = 2026-12-21: HTML source lists, link boxes and [12] marks are removed
                     # 7 = 2026-12-21: rows of Word tables start with the table's title
+                    # 8 = 2026-12-23: the manifest keeps each document's opening (title page)
 
 
 def file_hash(path):
@@ -307,6 +309,28 @@ def previous_files(store, folder, settings):
     return manifest["files"], ""
 
 
+OPENING_TOKENS = 300
+
+
+def opening_of(chunks):
+    """
+    The start of a document (title, authors, date ...), at least OPENING_TOKENS, or
+    "" for a table file. Search does not find a title page well, because it has
+    almost no sentences: "Who wrote the note?" has nothing to match. So the text
+    is kept in the manifest, and rag/pipeline.py gives it to Gemini as one more
+    source when the user asks about ONE document.
+    """
+    parts, size = [], 0
+    for chunk in chunks:
+        if any(key in chunk.metadata for key in ("table", "row", "record", "sheet")):
+            continue
+        parts.append(chunk.text)
+        size += count_tokens(chunk.text)
+        if size >= OPENING_TOKENS:      # after the chunk that crosses the limit: a scan starts
+            break                       # with noise, and its author line comes late
+    return "\n".join(parts)
+
+
 def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overlap=None,
                rebuild=False, backend=None, only=None, unit=None):
     """
@@ -357,7 +381,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
         except Exception as e:
             report.errors[path] = f"{type(e).__name__}: {e}"
             continue
-        files[path] = {"hash": on_disk[path], "chunks": len(chunks)}
+        files[path] = {"hash": on_disk[path], "chunks": len(chunks), "opening": opening_of(chunks)}
         report.chunks_added += len(chunks)
 
     # 4. Save the store first, the manifest last: if we crash in between, the
@@ -370,6 +394,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
         tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         os.replace(tmp, folder / "manifest.json")
 
+    store.openings = {path: f.get("opening", "") for path, f in files.items()}
     report.total_chunks = len(store)
     report.seconds = time.time() - start
     return store, report

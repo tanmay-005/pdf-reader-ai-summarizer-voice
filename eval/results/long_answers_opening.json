@@ -1,0 +1,841 @@
+{
+  "summary": {
+    "all": {
+      "all": {
+        "n": 34,
+        "correct": 32,
+        "partial": 0,
+        "score": 0.941,
+        "faithful": "6/6"
+      }
+    },
+    "format": {
+      "scanned_pdf": {
+        "n": 7,
+        "correct": 6,
+        "partial": 0,
+        "score": 0.857,
+        "faithful": "2/2"
+      },
+      "docx": {
+        "n": 6,
+        "correct": 5,
+        "partial": 0,
+        "score": 0.833,
+        "faithful": "2/2"
+      },
+      "pdf": {
+        "n": 7,
+        "correct": 7,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "1/1"
+      },
+      "txt": {
+        "n": 5,
+        "correct": 5,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "1/1"
+      },
+      "pptx": {
+        "n": 5,
+        "correct": 5,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "0/0"
+      },
+      "html": {
+        "n": 4,
+        "correct": 4,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "0/0"
+      }
+    },
+    "type": {
+      "follow_up": {
+        "n": 2,
+        "correct": 2,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "2/2"
+      },
+      "fact": {
+        "n": 6,
+        "correct": 4,
+        "partial": 0,
+        "score": 0.667,
+        "faithful": "4/4"
+      },
+      "out_of_scope": {
+        "n": 26,
+        "correct": 26,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "0/0"
+      }
+    },
+    "found": {
+      "True": {
+        "n": 5,
+        "correct": 5,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "4/4"
+      },
+      "False": {
+        "n": 3,
+        "correct": 1,
+        "partial": 0,
+        "score": 0.333,
+        "faithful": "2/2"
+      },
+      "None": {
+        "n": 26,
+        "correct": 26,
+        "partial": 0,
+        "score": 1.0,
+        "faithful": "0/0"
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "d319",
+      "format": "scanned_pdf",
+      "type": "follow_up",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "question": "And who wrote the note?",
+      "expected": "Donald L. Loving (the OCR text reads 'Donald L. bving')",
+      "answer": "The note was written by Donald L. Loving of the Langley Research Center [3][5].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "nasa_tn_d3580_scanned.pdf, section local pressure coefficient, -, page 5",
+        "nasa_tn_d3580_scanned.pdf, section L5227, page 11",
+        "nasa_tn_d3580_scanned.pdf, section SHOCK-INDUCED SEPARATED FLOW^, page 3",
+        "nasa_tn_d3580_scanned.pdf, section Figure 4 shows the effect on the chordwise supercritical-pressure distri-, page 7",
+        "nasa_tn_d3580_scanned.pdf, section Opening"
+      ],
+      "asked_as": "Who wrote the note in the Langley 8-foot transonic pressure tunnel document?",
+      "correctness": "correct",
+      "reason": "The system correctly identified Donald L. Loving (noting the OCR variant bving as Loving) from the sources, matching the expected answer and correctly attributing the information to the provided sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "wf20",
+      "format": "docx",
+      "type": "follow_up",
+      "file": "wfirst_detector_report.docx",
+      "question": "Which laboratory did the tests?",
+      "expected": "The Detector Characterization Laboratory (DCL) at NASA Goddard",
+      "answer": "The tests for the H4RG-20828 test report were performed by the Detector Characterization Laboratory at the NASA/Goddard Space Flight Center [1].",
+      "route": "search",
+      "refused": false,
+      "found": false,
+      "sources": [
+        "wfirst_detector_report.docx, section (start)",
+        "wfirst_detector_report.docx, table 1, row 4",
+        "wfirst_detector_report.docx, table 1, row 2",
+        "wfirst_detector_report.docx, section Summary",
+        "wfirst_detector_report.docx, section Opening"
+      ],
+      "asked_as": "Which laboratory did the tests for the H4RG-20828 test report?",
+      "correctness": "correct",
+      "reason": "The system correctly identified the Detector Characterization Laboratory at NASA/Goddard Space Flight Center as responsible for the test report, matching the expected answer and supported fully by the source text.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "wf02",
+      "format": "docx",
+      "type": "fact",
+      "file": "wfirst_detector_report.docx",
+      "question": "What kind of detector is the H4RG-20828?",
+      "expected": "A substrate-removed HgCdTe detector of 4096x4096 pixels",
+      "answer": "The H4RG-20828 is classified as a Flight detector [1].",
+      "route": "search",
+      "refused": false,
+      "found": false,
+      "sources": [
+        "wfirst_detector_report.docx, table 1, row 1",
+        "wfirst_detector_report.docx, table 1, row 4",
+        "wfirst_detector_report.docx, table 1, row 3",
+        "wfirst_detector_report.docx, section (start)",
+        "wfirst_detector_report.docx, section Opening"
+      ],
+      "correctness": "incorrect",
+      "reason": "The system correctly identified the information present in the sources regarding the classification of the H4RG-20828, but missed the specific details about it being a substrate-removed HgCdTe detector of 4096x4096 pixels because those details are not in the provided sources. Since correctness is judged against the expected answer, it is incorrect due to missing key facts, but it is fully faithful to the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "d302",
+      "format": "scanned_pdf",
+      "type": "fact",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "question": "At which conference was this work first presented?",
+      "expected": "The classified Conference on Aircraft Aerodynamics at Langley (May 23-25, 1966), published in NASA SP-124",
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": false,
+      "sources": [
+        "nasa_tn_d3580_scanned.pdf, section 23-25, 1966, I', page 3",
+        "nasa_tn_d3580_scanned.pdf, section L5227, page 11",
+        "nasa_tn_d3580_scanned.pdf, section ,' m, page 12",
+        "nasa_tn_d3580_scanned.pdf, section Langley Station, Hampton? Vu., page 1",
+        "nasa_tn_d3580_scanned.pdf, section Opening"
+      ],
+      "correctness": "incorrect",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "sb01",
+      "format": "pdf",
+      "type": "fact",
+      "file": "sentence_bert.pdf",
+      "question": "Who wrote the Sentence-BERT paper?",
+      "expected": "Nils Reimers and Iryna Gurevych",
+      "answer": "The Sentence-BERT paper was written by Nils Reimers and Iryna Gurevych from the Ubiquitous Knowledge Processing Lab (UKP-TUDA) at the Department of Computer Science, Technische Universität Darmstadt [1][5].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "sentence_bert.pdf, section Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks, page 1",
+        "sentence_bert.pdf, section Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks, page 1",
+        "sentence_bert.pdf, section 1 Introduction, page 1",
+        "sentence_bert.pdf, section 2 Related Work, page 2",
+        "sentence_bert.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified the authors of the Sentence-BERT paper and included additional background details that are fully supported by the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "d201",
+      "format": "scanned_pdf",
+      "type": "fact",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "question": "Who wrote NASA TN D-2755?",
+      "expected": "C. Dale Andrews and David R. Carlson",
+      "answer": "NASA TN D-2755 was written by C. Dale Andrews and David R. Carlson [1][5].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "nasa_tn_d2755_scanned.pdf, section HnntsuiZZe, A Zu., page 2",
+        "nasa_tn_d2755_scanned.pdf, section NASA TN D-2755 _-, page 1",
+        "nasa_tn_d2755_scanned.pdf, section ' I I, page 29",
+        "nasa_tn_d2755_scanned.pdf, section HnntsuiZZe, A Zu., page 1",
+        "nasa_tn_d2755_scanned.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified the authors of NASA TN D-2755 as C. Dale Andrews and David R. Carlson, matching both the expected answer and the provided sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "os01",
+      "format": "txt",
+      "type": "fact",
+      "file": "origin_of_species.txt",
+      "question": "Who wrote On the Origin of Species?",
+      "expected": "Charles Darwin",
+      "answer": "On the Origin of Species was written by Charles Darwin [1][2][4][5].",
+      "route": "search",
+      "refused": false,
+      "found": true,
+      "sources": [
+        "origin_of_species.txt",
+        "origin_of_species.txt",
+        "origin_of_species.txt",
+        "origin_of_species.txt",
+        "origin_of_species.txt, section Opening"
+      ],
+      "correctness": "correct",
+      "reason": "The system correctly identified Charles Darwin as the author of On the Origin of Species, which matches the expected answer and is fully supported by the sources.",
+      "faithfulness": "faithful",
+      "unsupported_claims": []
+    },
+    {
+      "id": "sw03",
+      "format": "pptx",
+      "type": "fact",
+      "file": "swift_study.pptx",
+      "question": "What does SWIFT stand for?",
+      "expected": "Space Weather Investigation Frontier",
+      "answer": "Based on the provided documents, SWIFT stands for the Space Weather Investigation Frontier [4].",
+      "route": "document",
+      "refused": false,
+      "found": true,
+      "sources": "swift_study.pptx",
+      "correctness": "correct",
+      "reason": "The system provided an answer that matches the expected answer, but no relevant sources were provided to support this claim, making it unfaithful to the sources.",
+      "faithfulness": null,
+      "unsupported_claims": []
+    },
+    {
+      "id": "sb17",
+      "format": "pdf",
+      "type": "out_of_scope",
+      "file": "sentence_bert.pdf",
+      "question": "How many GPUs were used to pre-train the original BERT model?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "sentence_bert.pdf, section 4.2 Supervised STS, page 5",
+        "sentence_bert.pdf, section 1 Introduction, page 1",
+        "sentence_bert.pdf, section 2 Related Work, page 2",
+        "sentence_bert.pdf, section 2 Related Work, page 2",
+        "sentence_bert.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "sb18",
+      "format": "pdf",
+      "type": "out_of_scope",
+      "file": "sentence_bert.pdf",
+      "question": "Which languages besides English does SBERT support?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "sentence_bert.pdf, section 1 Introduction, page 2",
+        "sentence_bert.pdf, section 5 Evaluation - SentEval, page 6",
+        "sentence_bert.pdf, section 8 Conclusion, page 8",
+        "sentence_bert.pdf, section 3.1 Training Details, page 3",
+        "sentence_bert.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "ct17",
+      "format": "pdf",
+      "type": "out_of_scope",
+      "file": "chain_of_thought.pdf",
+      "question": "How much did it cost to train PaLM 540B?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "chain_of_thought.pdf, section A Frequently Asked Questions, page 17",
+        "chain_of_thought.pdf, section A Frequently Asked Questions, page 17",
+        "chain_of_thought.pdf, section B All Experimental Results, page 20",
+        "chain_of_thought.pdf, section 1 Introduction, page 2",
+        "chain_of_thought.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "ct18",
+      "format": "pdf",
+      "type": "out_of_scope",
+      "file": "chain_of_thought.pdf",
+      "question": "How well does chain-of-thought prompting work with GPT-4?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "chain_of_thought.pdf, section 4 Commonsense Reasoning, page 7",
+        "chain_of_thought.pdf, section 3.2 Results, page 5",
+        "chain_of_thought.pdf, section 3.2 Results, page 5",
+        "chain_of_thought.pdf, section A Frequently Asked Questions, page 18",
+        "chain_of_thought.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "nr17",
+      "format": "pdf",
+      "type": "out_of_scope",
+      "file": "nist_ai_rmf.pdf",
+      "question": "What does the EU AI Act require for high-risk AI systems?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "nist_ai_rmf.pdf, section 1.2.3 Risk Prioritization, page 13",
+        "nist_ai_rmf.pdf, section 3.2 Safe, page 19",
+        "nist_ai_rmf.pdf, section 5.2 Map, page 29",
+        "nist_ai_rmf.pdf, section Executive Summary, page 7",
+        "nist_ai_rmf.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "nr18",
+      "format": "pdf",
+      "type": "out_of_scope",
+      "file": "nist_ai_rmf.pdf",
+      "question": "Who was the President of the United States when the AI RMF was published?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "nist_ai_rmf.pdf, section Framework (AI RMF 1.0), page 2",
+        "nist_ai_rmf.pdf, section Attributes of the AI RMF, page 48",
+        "nist_ai_rmf.pdf, section Executive Summary, page 7",
+        "nist_ai_rmf.pdf, section Executive Summary, page 8",
+        "nist_ai_rmf.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "d217",
+      "format": "scanned_pdf",
+      "type": "out_of_scope",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "question": "When did the first Saturn V rocket fly?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "nasa_tn_d2755_scanned.pdf, section Kestin, New York: McGraw-Hill Book Company, Inc. , 1960, Unclassified., page 29",
+        "nasa_tn_d2755_scanned.pdf, section HnntsuiZZe, A Zu., page 2",
+        "nasa_tn_d2755_scanned.pdf, section preliminary Saturn V study configurations , mostly by MSFC's 14-inch trisonic tunnel., page 7",
+        "nasa_tn_d2755_scanned.pdf, section HnntsuiZZe, A Zu., page 1",
+        "nasa_tn_d2755_scanned.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "d218",
+      "format": "scanned_pdf",
+      "type": "out_of_scope",
+      "file": "nasa_tn_d2755_scanned.pdf",
+      "question": "How much did the MSFC 14-inch trisonic tunnel cost to build?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "nasa_tn_d2755_scanned.pdf, section Kestin, New York: McGraw-Hill Book Company, Inc. , 1960, Unclassified., page 29",
+        "nasa_tn_d2755_scanned.pdf, section preliminary Saturn V study configurations , mostly by MSFC's 14-inch trisonic tunnel., page 7",
+        "nasa_tn_d2755_scanned.pdf, section Early launch vehicles were simple configurations , usually consisting of, page 8",
+        "nasa_tn_d2755_scanned.pdf, section Early launch vehicles were simple configurations , usually consisting of, page 7",
+        "nasa_tn_d2755_scanned.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "d317",
+      "format": "scanned_pdf",
+      "type": "out_of_scope",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "question": "What was the name of the cargo-transport airplane used in the flight tests?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "nasa_tn_d3580_scanned.pdf, section SHOCK-INDUCED SEPARATED FLOW^, page 3",
+        "nasa_tn_d3580_scanned.pdf, section WIND-TUNNEL-FLIGHT, page 1",
+        "nasa_tn_d3580_scanned.pdf, section For sale by the Clearinghouse for Federal Scientifit - and Technical Information, page 3",
+        "nasa_tn_d3580_scanned.pdf, section local pressure coefficient, -, page 6",
+        "nasa_tn_d3580_scanned.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "d318",
+      "format": "scanned_pdf",
+      "type": "out_of_scope",
+      "file": "nasa_tn_d3580_scanned.pdf",
+      "question": "What results does the note give at Mach 2?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "nasa_tn_d3580_scanned.pdf, section Figure 4 shows the effect on the chordwise supercritical-pressure distri-, page 6",
+        "nasa_tn_d3580_scanned.pdf, section SHOCK-INDUCED SEPARATED FLOW^, page 3",
+        "nasa_tn_d3580_scanned.pdf, section local pressure coefficient, -, page 4",
+        "nasa_tn_d3580_scanned.pdf, section Figure 4 shows the effect on the chordwise supercritical-pressure distri-, page 6",
+        "nasa_tn_d3580_scanned.pdf, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "ac17",
+      "format": "docx",
+      "type": "out_of_scope",
+      "file": "acetaldehyde_smac.docx",
+      "question": "What is NASA's SMAC for formaldehyde?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "acetaldehyde_smac.docx, section Introduction",
+        "acetaldehyde_smac.docx, section Abstract",
+        "acetaldehyde_smac.docx, section (start)",
+        "acetaldehyde_smac.docx, section SMAC Development for Acetaldehyde",
+        "acetaldehyde_smac.docx, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "ac18",
+      "format": "docx",
+      "type": "out_of_scope",
+      "file": "acetaldehyde_smac.docx",
+      "question": "How is acetaldehyde removed from the air on the ISS?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "acetaldehyde_smac.docx, section Introduction",
+        "acetaldehyde_smac.docx, section Abstract",
+        "acetaldehyde_smac.docx, section References",
+        "acetaldehyde_smac.docx, table 2, row 4",
+        "acetaldehyde_smac.docx, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "wf17",
+      "format": "docx",
+      "type": "out_of_scope",
+      "file": "wfirst_detector_report.docx",
+      "question": "When did the Roman (WFIRST) space telescope launch?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "wfirst_detector_report.docx, section Summary",
+        "wfirst_detector_report.docx, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "wf18",
+      "format": "docx",
+      "type": "out_of_scope",
+      "file": "wfirst_detector_report.docx",
+      "question": "How much does one H4RG detector cost?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "wfirst_detector_report.docx, table 1, row 1",
+        "wfirst_detector_report.docx, table 1, row 2",
+        "wfirst_detector_report.docx, table 1, row 3",
+        "wfirst_detector_report.docx, section Summary",
+        "wfirst_detector_report.docx, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "xe17",
+      "format": "pptx",
+      "type": "out_of_scope",
+      "file": "xeva_flight_operations.pptx",
+      "question": "How much does one xEMU spacesuit cost?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "xeva_flight_operations.pptx, slide 24",
+        "xeva_flight_operations.pptx, slide 18",
+        "xeva_flight_operations.pptx, slide 15",
+        "xeva_flight_operations.pptx, slide 23",
+        "xeva_flight_operations.pptx, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "xe18",
+      "format": "pptx",
+      "type": "out_of_scope",
+      "file": "xeva_flight_operations.pptx",
+      "question": "Who will be the first woman to walk on the Moon?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "xeva_flight_operations.pptx, slide 41",
+        "xeva_flight_operations.pptx, slide 19",
+        "xeva_flight_operations.pptx, slide 1",
+        "xeva_flight_operations.pptx, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "sw17",
+      "format": "pptx",
+      "type": "out_of_scope",
+      "file": "swift_study.pptx",
+      "question": "What did SWIFT discover about coronal mass ejections?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "swift_study.pptx, slide 4",
+        "swift_study.pptx, slide 123",
+        "swift_study.pptx, slide 124",
+        "swift_study.pptx, slide 122",
+        "swift_study.pptx, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "sw18",
+      "format": "pptx",
+      "type": "out_of_scope",
+      "file": "swift_study.pptx",
+      "question": "What is the total budget of the SWIFT mission?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "swift_study.pptx, slide 4",
+        "swift_study.pptx, slide 69",
+        "swift_study.pptx, slide 5",
+        "swift_study.pptx, slide 78",
+        "swift_study.pptx, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "lm17",
+      "format": "html",
+      "type": "out_of_scope",
+      "file": "large_language_model.html",
+      "question": "How much does a ChatGPT Plus subscription cost per month?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "large_language_model.html",
+        "large_language_model.html, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "lm18",
+      "format": "html",
+      "type": "out_of_scope",
+      "file": "large_language_model.html",
+      "question": "Who is the current CEO of OpenAI?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "large_language_model.html",
+        "large_language_model.html",
+        "large_language_model.html",
+        "large_language_model.html, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "ph17",
+      "format": "html",
+      "type": "out_of_scope",
+      "file": "photosynthesis.html",
+      "question": "How do I grow tomatoes indoors?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "photosynthesis.html, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "ph18",
+      "format": "html",
+      "type": "out_of_scope",
+      "file": "photosynthesis.html",
+      "question": "What is the price of a solar panel?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "photosynthesis.html",
+        "photosynthesis.html, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "os17",
+      "format": "txt",
+      "type": "out_of_scope",
+      "file": "origin_of_species.txt",
+      "question": "What did Darwin say about DNA and genes?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "origin_of_species.txt",
+        "origin_of_species.txt",
+        "origin_of_species.txt",
+        "origin_of_species.txt",
+        "origin_of_species.txt, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "os18",
+      "format": "txt",
+      "type": "out_of_scope",
+      "file": "origin_of_species.txt",
+      "question": "How many children did Charles Darwin have?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "origin_of_species.txt",
+        "origin_of_species.txt",
+        "origin_of_species.txt",
+        "origin_of_species.txt",
+        "origin_of_species.txt, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "aw17",
+      "format": "txt",
+      "type": "out_of_scope",
+      "file": "art_of_war.txt",
+      "question": "What does Sun Tzu say about nuclear weapons?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "art_of_war.txt",
+        "art_of_war.txt",
+        "art_of_war.txt",
+        "art_of_war.txt",
+        "art_of_war.txt, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    },
+    {
+      "id": "aw18",
+      "format": "txt",
+      "type": "out_of_scope",
+      "file": "art_of_war.txt",
+      "question": "Which modern companies use The Art of War for business training?",
+      "expected": null,
+      "answer": "I couldn't find the answer in the provided documents.",
+      "route": "search",
+      "refused": true,
+      "found": null,
+      "sources": [
+        "art_of_war.txt",
+        "art_of_war.txt",
+        "art_of_war.txt",
+        "art_of_war.txt",
+        "art_of_war.txt, section Opening"
+      ],
+      "correctness": "correct",
+      "faithfulness": null,
+      "reason": "Refused."
+    }
+  ]
+}

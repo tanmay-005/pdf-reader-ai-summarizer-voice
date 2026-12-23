@@ -42,7 +42,7 @@ from pathlib import Path
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
                            streaming_enabled, use_fallback_model, user_message)
-from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
+from rag.retriever import (SearchResult, files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
@@ -109,11 +109,27 @@ class AnswerPrinter:
         return True
 
 
+def with_opening(store, results, sources):
+    """
+    Long-document fix (2026-12-23): when the user asks about ONE document, its
+    opening (title page) is one more source, after the found ones. "Who wrote
+    this?", "Which laboratory?", "When was it published?" are answered there.
+    """
+    if not sources or len(sources) != 1:
+        return results
+    source = list(sources)[0]
+    text = getattr(store, "openings", {}).get(source, "")
+    if not text or any(text in r.text for r in results):
+        return results
+    kind = Path(source).suffix.lstrip(".").lower()
+    return results + [SearchResult(text=text, metadata={"source": source, "type": kind, "section": "Opening"}, score=0.0)]
+
+
 def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None):
     """Retrieve, then generate. Returns (answer, results) so callers can show sources.
     sources (Phase 4.5): search only these files (None = all).
     stream (Phase 6.3): an AnswerPrinter, to show the answer while it is written."""
-    results = search(store, question, k=k, min_score=min_score, sources=sources)
+    results = with_opening(store, search(store, question, k=k, min_score=min_score, sources=sources), sources)
     if stream is None:
         return generate_answer(question, results), results
     header = ""
@@ -294,7 +310,7 @@ def print_sources(answer, results, show_scores=True, used="searched"):
         return
     def line(n, r):
         score = ""
-        if show_scores:
+        if show_scores and r.score:          # the opening of a document has no score
             rerank = f", rerank {r.rerank_score:.2f}" if r.rerank_score is not None else ""
             score = f"  (score {r.score:.2f}{rerank})"
         return f"  [{n}] {format_source(r.metadata)}{score}"

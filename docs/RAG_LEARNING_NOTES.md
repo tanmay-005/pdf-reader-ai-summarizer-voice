@@ -3032,6 +3032,25 @@ Results: `eval/results/long_answers_v2.json`.
 
 The first version of the rules lost aw19: "that list" was treated as a place, and the question got a file name. The rule now says that a list, a number or a study is not a place. Still missed: d319 and wf20. My first idea about d319 (step 7: "too many old words") was wrong: not even "Who wrote the note?" finds the title page. See 10b.
 
+**10b: the opening of a document as an extra source** (`opening_of` in `rag/vector_store.py`, `with_opening` in `rag/pipeline.py`; `INDEX_VERSION` 8). "Who wrote the note?" and "Which laboratory did the tests?" are answered on the title page. A title page has almost no sentences, so neither the embedding nor the reranker finds it.
+
+- When a file is indexed, its first text chunks (at least 300 tokens, no table rows) are saved in `manifest.json`. So it works for all three databases, and it needs no vector.
+- When the user asks about exactly ONE document (chosen with /only, or named in the question), the opening is added after the found chunks, as "section Opening".
+- `search()` itself does not change, so the search scores stay the same (long set 86% in file mode, short set 98%).
+- The first version stopped BEFORE the chunk that crosses 300 tokens. In the scanned report the start is noise ("4 v)", "f 0-"), and the author line came just after the limit. Now it stops after that chunk.
+
+| Test (answers, with Gemini) | Before | After |
+|---|---|---|
+| d319 "And who wrote the note?" | not found | **correct** (Donald L. Loving) |
+| wf20 "Which laboratory did the tests?" | evidence not found by the search | **correct** |
+| all 26 out-of-scope questions of the text formats: refused | 6 of 6 tested | **26 of 26** |
+| sb01, d201, os01, sw03 (facts at the start) | correct | correct |
+| wf02, d302 | wrong | still wrong |
+
+The out-of-scope questions matter most here: one more source could tempt Gemini to answer. It did not. The full 60-question test was not run again after this change. Results: `eval/results/long_answers_opening.json`.
+
+Limit: if all files are searched and the rewritten question does not name the file, there is no single document, so no opening is added.
+
 **Limits for now:** one question at a time (the server lock); a long Gemini wait shows only "Thinking…" (streaming is a decision for production); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -4764,7 +4783,8 @@ from typing import NamedTuple
 import numpy as np
 
 from rag.chunking import chunk_documents, chunk_settings
-from rag.embeddings import DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, embed_model_key, embed_texts
+from rag.embeddings import (DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, count_tokens, embed_model_key,
+                            embed_texts)
 from rag.loaders import LOADERS, load_file
 
 
@@ -4925,12 +4945,13 @@ def open_store(backend, folder):
 # Bump this when loaders or chunking change the TEXT they produce: file hashes
 # can't see code changes, so the version is part of the settings (any settings
 # change = rebuild everything).
-INDEX_VERSION = 7   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
+INDEX_VERSION = 8   # 2 = Phase 4.2: Qdrant points also hold a keyword (BM25) vector
                     # 3 = 2026-12-20: PDF words split by a font change are joined ("28.4", not "28 . 4")
                     # 4 = 2026-12-21: PDF words split at a line end are joined ("computations")
                     # 5 = 2026-12-21: PDF running headers, footers and page numbers are removed
                     # 6 = 2026-12-21: HTML source lists, link boxes and [12] marks are removed
                     # 7 = 2026-12-21: rows of Word tables start with the table's title
+                    # 8 = 2026-12-23: the manifest keeps each document's opening (title page)
 
 
 def file_hash(path):
@@ -5022,6 +5043,28 @@ def previous_files(store, folder, settings):
     return manifest["files"], ""
 
 
+OPENING_TOKENS = 300
+
+
+def opening_of(chunks):
+    """
+    The start of a document (title, authors, date ...), at least OPENING_TOKENS, or
+    "" for a table file. Search does not find a title page well, because it has
+    almost no sentences: "Who wrote the note?" has nothing to match. So the text
+    is kept in the manifest, and rag/pipeline.py gives it to Gemini as one more
+    source when the user asks about ONE document.
+    """
+    parts, size = [], 0
+    for chunk in chunks:
+        if any(key in chunk.metadata for key in ("table", "row", "record", "sheet")):
+            continue
+        parts.append(chunk.text)
+        size += count_tokens(chunk.text)
+        if size >= OPENING_TOKENS:      # after the chunk that crosses the limit: a scan starts
+            break                       # with noise, and its author line comes late
+    return "\n".join(parts)
+
+
 def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overlap=None,
                rebuild=False, backend=None, only=None, unit=None):
     """
@@ -5072,7 +5115,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
         except Exception as e:
             report.errors[path] = f"{type(e).__name__}: {e}"
             continue
-        files[path] = {"hash": on_disk[path], "chunks": len(chunks)}
+        files[path] = {"hash": on_disk[path], "chunks": len(chunks), "opening": opening_of(chunks)}
         report.chunks_added += len(chunks)
 
     # 4. Save the store first, the manifest last: if we crash in between, the
@@ -5085,6 +5128,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
         tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         os.replace(tmp, folder / "manifest.json")
 
+    store.openings = {path: f.get("opening", "") for path, f in files.items()}
     report.total_chunks = len(store)
     report.seconds = time.time() - start
     return store, report
@@ -7685,7 +7729,7 @@ from pathlib import Path
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
                            streaming_enabled, use_fallback_model, user_message)
-from rag.retriever import (files_named_in, format_source, list_files, load_or_build_store,
+from rag.retriever import (SearchResult, files_named_in, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
@@ -7752,11 +7796,27 @@ class AnswerPrinter:
         return True
 
 
+def with_opening(store, results, sources):
+    """
+    Long-document fix (2026-12-23): when the user asks about ONE document, its
+    opening (title page) is one more source, after the found ones. "Who wrote
+    this?", "Which laboratory?", "When was it published?" are answered there.
+    """
+    if not sources or len(sources) != 1:
+        return results
+    source = list(sources)[0]
+    text = getattr(store, "openings", {}).get(source, "")
+    if not text or any(text in r.text for r in results):
+        return results
+    kind = Path(source).suffix.lstrip(".").lower()
+    return results + [SearchResult(text=text, metadata={"source": source, "type": kind, "section": "Opening"}, score=0.0)]
+
+
 def ask(store, question, k=TOP_K, min_score=MIN_SCORE, sources=None, stream=None):
     """Retrieve, then generate. Returns (answer, results) so callers can show sources.
     sources (Phase 4.5): search only these files (None = all).
     stream (Phase 6.3): an AnswerPrinter, to show the answer while it is written."""
-    results = search(store, question, k=k, min_score=min_score, sources=sources)
+    results = with_opening(store, search(store, question, k=k, min_score=min_score, sources=sources), sources)
     if stream is None:
         return generate_answer(question, results), results
     header = ""
@@ -7937,7 +7997,7 @@ def print_sources(answer, results, show_scores=True, used="searched"):
         return
     def line(n, r):
         score = ""
-        if show_scores:
+        if show_scores and r.score:          # the opening of a document has no score
             rerank = f", rerank {r.rerank_score:.2f}" if r.rerank_score is not None else ""
             score = f"  (score {r.score:.2f}{rerank})"
         return f"  [{n}] {format_source(r.metadata)}{score}"
