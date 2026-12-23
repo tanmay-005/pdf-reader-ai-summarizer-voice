@@ -1,9 +1,5 @@
-PyPDF2>=3.0.0
 pdfplumber>=0.10.0
-edge-tts>=6.1.0
 transformers==4.44.2
-sentencepiece>=0.2.0
-pygame>=2.5.0
 sentence-transformers>=3.0,<4  # 4.x+ needs transformers 5, which would break the pin above
 google-genai>=3.0
 python-dotenv>=1.0

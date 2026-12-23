@@ -70,7 +70,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 
 ## 1. Project background and goal
 
-The project started as a **Tkinter desktop app**: upload a PDF, extract its text with `pdfplumber`, summarize it with the `facebook/bart-large-cnn` model (using my own `chunk_text()` with map-reduce summarization), and read it aloud with `edge-tts`. Those older files (`main.py`, `pdf_utils.py`, `summarizer.py`, `tts_utils.py`, `gui.py`) are still in the repo, untouched.
+The project started as a **Tkinter desktop app**: upload a PDF, extract its text with `pdfplumber`, summarize it with the `facebook/bart-large-cnn` model (using my own `chunk_text()` with map-reduce summarization), and read it aloud with `edge-tts`. Those older files (`main.py`, `pdf_utils.py`, `summarizer.py`, `tts_utils.py`, and the empty `gui.py`, `exporter.py`, `translator.py`) were **deleted on 2026-12-24**, because DocTalkie does not use them. Their libraries (`PyPDF2`, `edge-tts`, `pygame`, `sentencepiece`) left `requirements.txt` too. Checked with these libraries blocked: all loaders, the server and one real question work, and the search score is still 98%. Git history keeps the old code.
 
 **Change of plan (2026-12-03):** turn it into a **Gen AI project with RAG and an LLM**.
 - **Goal:** give the app **any type of document** (structured or unstructured) and ask questions about it. The sample files in `data/` (solar system facts) are **test data only**.
@@ -18435,12 +18435,8 @@ telescopes.docx
 ### `requirements.txt`
 
 ```text
-PyPDF2>=3.0.0
 pdfplumber>=0.10.0
-edge-tts>=6.1.0
 transformers==4.44.2
-sentencepiece>=0.2.0
-pygame>=2.5.0
 sentence-transformers>=3.0,<4  # 4.x+ needs transformers 5, which would break the pin above
 google-genai>=3.0
 python-dotenv>=1.0
@@ -18469,6 +18465,7 @@ __pycache__/
 *.mp3
 vector_db/
 .env
+data_long/
 ```
 
 ### `.env.example`
