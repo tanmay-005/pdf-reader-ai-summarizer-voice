@@ -199,7 +199,7 @@ Commits: `43c2d29` (FastAPI), `6ff5a37` (web page), `0a08621`, `bca6418`, `47f89
 
 ## Part 10. The long-document test set (20–21 December)
 
-Why: real users upload long documents (10–20+ pages), but our tests used short ones. Commits: `959c5f3` (16 files), `7ac8ea5`, `d076796`, `e82e841`, `4c14047`, `f4e96bc`, `699e688`, `61f54ac` (320 questions), `ba9d79a` (first test run).
+Why: real users upload long documents (10–20+ pages), but our tests used short ones. Commits: `959c5f3` (16 files), `7ac8ea5`, `d076796`, `e82e841`, `4c14047`, `f4e96bc`, `699e688`, `61f54ac` (300 questions), `ba9d79a` (first test run).
 
 ### 10.1 Problems while building the test set
 
