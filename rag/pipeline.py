@@ -477,7 +477,7 @@ def main():
             standalone = condense(conversation, question)
             if standalone != question:
                 print(f"(understood as: {standalone})")
-            elif memory.last_failed:
+            elif memory.last_failed():
                 print("(could not use the conversation for this question: it is searched alone)")
             question = standalone
 

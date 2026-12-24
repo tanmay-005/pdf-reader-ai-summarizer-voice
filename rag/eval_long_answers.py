@@ -96,7 +96,7 @@ def full_question(store, q, by_id, sources):
 
     def rewrite():
         question = memory.condense(conversation, q["question"])
-        if memory.last_failed:                # condense() hides the error from the user
+        if memory.last_failed():                # condense() hides the error from the user
             check_quota_now()
             raise RuntimeError("the question was not rewritten")
         return question

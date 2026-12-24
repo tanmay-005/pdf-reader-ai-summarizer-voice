@@ -28,6 +28,7 @@ turn makes the prompt longer). /new forgets everything.
 $env:RAG_MEMORY="off" turns memory off (every question alone, as before).
 """
 
+import threading
 import re
 from collections import deque
 from pathlib import Path
@@ -114,7 +115,12 @@ class Conversation:
 
 
 failures = 0        # how often condensing failed (the evaluation reports it)
-last_failed = False # did the LAST call fail? (the app then tells the user)
+_this_thread = threading.local()     # Phase 8.4: two users ask at the same time, each in a thread
+
+
+def last_failed():
+    """Did the LAST condense() of this thread fail? (The app then tells the user.)"""
+    return getattr(_this_thread, "failed", False)
 
 
 def condense(conversation, question, model=None):
@@ -122,8 +128,8 @@ def condense(conversation, question, model=None):
     The standalone version of `question`, using the conversation so far.
     No history (first question), memory off, or an error -> the question unchanged.
     """
-    global failures, last_failed
-    last_failed = False
+    global failures
+    _this_thread.failed = False
     if not memory_enabled() or len(conversation) == 0:
         return question
     from google.genai import types
@@ -143,6 +149,6 @@ def condense(conversation, question, model=None):
     except Exception as e:     # no internet, quota ... : use the question as typed
         log.problem("memory_failed", e)
         failures += 1
-        last_failed = True
+        _this_thread.failed = True
         return question
     return standalone or question

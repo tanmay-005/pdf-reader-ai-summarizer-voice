@@ -57,6 +57,11 @@ SETTINGS = {
     "RAG_LOG_FOLDER": Setting("logs", "the log files (off = only the screen)"),
     "RAG_HOST": Setting("127.0.0.1", "127.0.0.1 = only this computer; 0.0.0.0 = the network too"),
     "RAG_PORT": Setting(8000, "the port of the web page", high=65535),
+    # --- users ---
+    "RAG_ACCOUNTS": Setting(False, "each visitor has their own documents (off = one user, your own computer)"),
+    "RAG_USERS_FOLDER": Setting("users", "with accounts: the user database and the files of each user"),
+    "RAG_GUEST_HOURS": Setting(24, "a guest who does not come back for this time is deleted, with all files"),
+    "RAG_OPEN_SPACES": Setting(50, "users whose index stays open in memory"),
     # --- limits ---
     "RAG_MAX_UPLOAD_MB": Setting(20, "biggest file that can be uploaded", high=1000),
     "RAG_MAX_QUESTION_CHARS": Setting(2000, "longest question"),
@@ -131,6 +136,8 @@ def check():
     # A name with a spelling mistake (RAG_PROT) would do nothing, and nobody would see it.
     mistakes += [f"{name} is not a setting of this app (a spelling mistake?)"
                  for name in sorted(os.environ) if name.startswith("RAG_") and name not in SETTINGS]
+    if not mistakes and get("RAG_ACCOUNTS") and get("RAG_REWRITE"):
+        mistakes.append("RAG_REWRITE cannot be on with RAG_ACCOUNTS: it keeps the questions of all users in one file")
     if mistakes:
         raise ConfigError("Wrong settings:\n  - " + "\n  - ".join(mistakes))
 

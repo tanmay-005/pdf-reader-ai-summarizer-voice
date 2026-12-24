@@ -405,6 +405,35 @@ def sync_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None,
     return store, report
 
 
+def copy_index(from_db, to_data, to_db):
+    """
+    Phase 8.4: give a new user a copy of a finished index (the sample files),
+    whose files were copied to `to_data`. The next sync_index() then finds
+    every file unchanged. Only for Qdrant; with another backend nothing is
+    copied, and the sync indexes the files itself: slower, same result.
+    """
+    if backend_name() != "qdrant":
+        return
+    name = index_folder_name("qdrant")
+    old, new = Path(from_db) / name, Path(to_db) / name
+    manifest = json.loads((old / "manifest.json").read_text(encoding="utf-8"))
+    sources = {path: str(Path(to_data) / Path(path).name) for path in manifest["files"]}
+    open_store("qdrant", new).copy_from(open_store("qdrant", old), sources)
+    new.mkdir(parents=True, exist_ok=True)
+    manifest["files"] = {sources[path]: facts for path, facts in manifest["files"].items()}
+    (new / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+
+def close_index(db_folder, forget=False):
+    """Phase 8.4: free the memory of an index. forget: the user is gone, so also delete it from a Qdrant server."""
+    if backend_name() == "qdrant":
+        from rag.qdrant_store import close_client, drop_collection
+        folder = Path(db_folder) / index_folder_name("qdrant")
+        if config.get("QDRANT_URL") and forget:
+            drop_collection(folder)
+        close_client(folder)
+
+
 def build_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None, backend=None):
     """Rebuild the whole index from scratch (Steps 1-3), saved to disk."""
     store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True, backend=backend)

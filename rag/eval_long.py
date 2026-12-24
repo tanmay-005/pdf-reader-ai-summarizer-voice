@@ -145,7 +145,7 @@ def run_follow_ups(store, questions):
         history = history_before(store, by_id[q["follows"]], sources)
         for wait in (20, 60, None):
             question = memory.condense(history, q["question"])
-            if not memory.last_failed:
+            if not memory.last_failed():
                 break
             if wait is None:
                 raise SystemExit("The question could not be rewritten (Gemini limit?). Nothing was saved.")

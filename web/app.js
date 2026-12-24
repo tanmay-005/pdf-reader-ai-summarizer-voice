@@ -2,6 +2,8 @@
   PHASE 7.2: THE WEB PAGE (behaviour)
 
   The page talks to the API of Phase 7.1 (rag/api.py) on the same server:
+      GET    /me             who am I? Without a user, the start screen is shown (Phase 8.4)
+      POST   /guest, /leave  start as a guest; leave and delete everything
       GET    /files          the documents (name, type, chunks)
       POST   /upload         add or replace a document
       DELETE /files/{name}   delete a document
@@ -19,7 +21,8 @@
 */
 'use strict';
 
-const STORE_KEY = 'docask.v1';   // the app's old name: a new key would lose the saved chats
+const OWNER_KEY = 'docask.v1';   // the app's old name: a new key would lose the saved chats
+let storeKey = OWNER_KEY;              // with accounts, each user has a key of their own (enter())
 let maxUploadMb = 20;                  // the server sends its own limit with GET /files
 const SIDE_MIN = 200, SIDE_MAX = 420, SIDE_DEFAULT = 260;
 
@@ -45,7 +48,7 @@ let state = loadState();
 
 function loadState() {
   try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    const s = JSON.parse(localStorage.getItem(storeKey));
     if (s && Array.isArray(s.chats)) {
       for (const chat of s.chats) {
         for (const m of chat.msgs) {
@@ -59,7 +62,7 @@ function loadState() {
 }
 
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  try { localStorage.setItem(storeKey, JSON.stringify(state)); }
   catch (e) { toast('This browser did not save your chats (its storage is full or blocked).'); }
 }
 
@@ -161,6 +164,7 @@ async function request(path, options = {}) {
     throw new Error('The server does not answer. Is "python -m rag.api" running?');
   }
   if (!response.ok) {
+    if (response.status === 401) showGate('Your session has ended, and the files of a guest are deleted then. You can start again.');
     let data = null;
     try { data = await response.json(); } catch (e) { /* not JSON */ }
     const detail = data && data.detail;
@@ -972,6 +976,65 @@ function setupGrip() {
   grip.addEventListener('dblclick', () => { setSideWidth(SIDE_DEFAULT); save(); });
 }
 
+// ---------------------------------------------------------------- who is it? (Phase 8.4)
+
+/** The start screen, in front of the app. */
+function showGate(message = '') {
+  $('gate').hidden = false;
+  app.hidden = true;
+  $('gateErr').textContent = message;
+  $('guest').disabled = false;
+  $('guest').focus();
+}
+
+/** Open the app for this user. Chats of an earlier guest of this browser are removed: that guest is gone. */
+function enter(user, guestHours) {
+  if (user.kind !== 'owner') {
+    storeKey = OWNER_KEY + '.' + user.key;
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith(OWNER_KEY + '.') && k !== storeKey).forEach((k) => localStorage.removeItem(k));
+    } catch (e) { /* blocked storage: nothing was saved */ }
+    const { theme } = state;
+    state = loadState();
+    state.theme = state.theme || theme;
+    chosen.clear();
+    $('account').hidden = false;
+    $('accountNote').textContent = `You are a guest. Your files and chats are deleted when you are away for ${guestHours} hours.`;
+  }
+  $('gate').hidden = true;
+  app.hidden = false;
+  currentChat();
+  save();
+  renderChats();
+  renderMsgs(true);
+  refreshFiles();
+}
+
+async function openApp() {
+  let me;
+  try { me = await api('/me'); }
+  catch (e) { me = { user: { kind: 'owner' } }; }      // no server: show the app with its usual error
+  const hours = me.guest_hours;
+  $('gateNote').textContent = `No sign-up. You start with 11 sample files about space, and you can add your own. Everything is deleted when you are away for ${hours} hours.`;
+  $('guest').addEventListener('click', async () => {
+    $('guest').disabled = true;
+    $('gateErr').textContent = '';
+    try { enter(await api('/guest', { method: 'POST' }), hours); }
+    catch (e) { showGate(e.message); }
+  });
+  $('leave').addEventListener('click', async () => {
+    const ok = await confirmDialog('Leave and delete your data?', 'Your files and all your chats are deleted now. You cannot undo this.', 'Delete all');
+    if (!ok) return;
+    if (controller) controller.abort();
+    try { await api('/leave', { method: 'POST' }); }
+    catch (e) { toast(e.message, 6000); return; }
+    try { localStorage.removeItem(storeKey); } catch (e) { /* blocked storage */ }
+    closeMenus(); closeDrawer();
+    showGate('Your files and chats are deleted.');
+  });
+  if (me.user) enter(me.user, hours); else showGate();
+}
+
 // ---------------------------------------------------------------- start
 
 function start() {
@@ -1009,11 +1072,7 @@ function start() {
   document.addEventListener('click', closeMenus);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenus(); closeDrawer(); } });
 
-  currentChat();
-  save();
-  renderChats();
-  renderMsgs(true);
-  refreshFiles();
+  openApp();
 }
 
 start();

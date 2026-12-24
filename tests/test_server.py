@@ -131,7 +131,7 @@ def test_a_fault_in_our_code_is_an_error_with_its_place(ask, gemini, events):
 
 
 def test_an_error_that_nobody_expected(web, events, monkeypatch):
-    monkeypatch.setattr(api.State, "store", None)
+    monkeypatch.setattr(api.SPACES.open["owner"], "store", None)
     reply = web.get("/files")
     assert reply.status_code == 500 and events("request_failed")[-1]["id"] in reply.json()["detail"]
     assert "Traceback" not in reply.text and "NoneType" not in reply.text
@@ -142,9 +142,9 @@ def test_stop(web, gemini, events):
     sender = api.AnswerSender(lambda event: None, stopped)
     stopped.set()
     with pytest.raises(api.Stopped):
-        api.logged_answer(api.AskRequest(question=QUESTION), QUESTION, sender)
+        api.logged_answer(api.AskRequest(question=QUESTION), QUESTION, api.users.OWNER, sender)
     assert events("question")[-1]["outcome"] == "stopped" and "answer" not in gemini.calls
-    assert not api.State.lock.locked()                               # the next question can start
+    assert not api.SPACES.open["owner"].lock.locked()                               # the next question can start
 
 
 # ---- files
@@ -230,3 +230,8 @@ def test_no_private_text_is_in_the_log(web, gemini, events, capsys):
     assert len(events("question")) >= 6 and "SECRET" not in log_text
     assert "SECRET" not in capsys.readouterr().out                  # the screen of the server
     assert Path(web.docs / "SECRETbroken.pdf").exists() is False
+
+
+def test_without_accounts_there_are_no_guests(web):
+    assert web.post("/guest").status_code == 404
+    assert web.get("/me").json()["user"]["kind"] == "owner"

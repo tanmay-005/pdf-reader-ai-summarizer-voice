@@ -6,6 +6,9 @@ Until now the app was a loop in a terminal (python -m rag.pipeline). An API
 lets ANY program use the same RAG code over HTTP: the web page of Phase 7.2,
 a test script, or curl.
 
+    GET  /me       who am I? The page asks this first (Phase 8.4)
+    POST /guest    "Try as guest": a new user with the sample files
+    POST /leave    a guest leaves, and all data of the guest is deleted
     GET  /files    the indexed files
     POST /upload   send a file: it is checked, saved to data/, and indexed
                    (only the new file: incremental indexing, Phase 2.4)
@@ -21,10 +24,11 @@ whole-document answers (5.3), guardrails (6.4) and citations (6.1) all work
 here too, and every earlier test still measures this code.
 
 What is new in a web server:
-  - Many requests can arrive at the same time. Local Qdrant allows one user
-    of its folder, and our index, tables and file list change on upload. So
-    ONE lock lets one request at a time use them. (Simple and safe for one
-    user on one computer; a Qdrant server would remove this limit, Phase 8.)
+  - Many requests can arrive at the same time, and an upload changes the index,
+    the tables and the file list. So a lock lets one request at a time use
+    them. Since Phase 8.4 each user has a space with its own lock
+    (rag/spaces.py): users do not wait for each other.
+  - With RAG_ACCOUNTS=on, every request needs a user (current_user, below).
   - Each chat has its own conversation memory (6.2), found by its
     conversation_id. Two browser tabs never mix their follow-up questions.
   - Each chat also keeps its answers for an hour (rag/session_cache.py): the
@@ -44,12 +48,10 @@ import json
 import logging
 import threading
 import time
-import uuid
-from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -60,64 +62,25 @@ from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time
                            user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
-from rag import memory
-from rag.memory import Conversation, condense
+from rag import memory, users
+from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
-from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
+from rag.retriever import files_named_in, format_source, resolve_files
 from rag.router import route_note
-from rag.session_cache import SessionAnswers, stands_alone
+from rag.session_cache import stands_alone
 from rag.small_talk import small_talk
-from rag.table_qa import TableDB
-from rag.vector_store import sync_index
+from rag.spaces import Spaces
+from rag.users import User
 
-DATA_FOLDER = Path(config.get("RAG_DATA_FOLDER"))        # Phase 8.1: these come from rag/config.py
 WEB_FOLDER = Path(__file__).resolve().parent.parent / "web"   # the page of Phase 7.2
 MAX_UPLOAD_MB = config.get("RAG_MAX_UPLOAD_MB")          # a bigger file is refused before it is saved
-MAX_CONVERSATIONS = config.get("RAG_MAX_CONVERSATIONS")  # the oldest conversation is forgotten after this
 SOURCE_TEXT_CHARS = 1500      # how much of each source's text /ask returns
 
 
-class Chat(Conversation):
-    """One chat of the web page: the last turns (6.2) and its kept answers."""
-
-    def __init__(self):
-        super().__init__()
-        self.kept = SessionAnswers()
-
-
-class State:
-    """Everything the requests share. Only use it while holding `lock`."""
-    lock = threading.Lock()
-    store = None
-    tables = None
-    files = {}                                   # {stored source: type}, as list_files()
-    conversations = OrderedDict()                # conversation_id -> Chat
-
-    @classmethod
-    def load(cls, sync=False):
-        """Open (or bring up to date) the index, then the tables and the file list."""
-        if sync:
-            cls.store, report = sync_index(str(DATA_FOLDER))
-        else:
-            cls.store, report = load_or_build_store(str(DATA_FOLDER), verbose=False), None
-        cls.tables = TableDB(str(DATA_FOLDER))
-        cls.files = list_files(cls.store)
-        for chat in cls.conversations.values():      # a document changed: kept answers may be wrong now
-            chat.kept.clear()
-        return report
-
-    @classmethod
-    def conversation(cls, conversation_id):
-        """The conversation with this id; a new one (and a new id) if unknown."""
-        for chat in cls.conversations.values():      # empty the kept answers of chats nobody uses
-            chat.kept.drop_old()
-        if conversation_id not in cls.conversations:
-            conversation_id = conversation_id or uuid.uuid4().hex
-            cls.conversations[conversation_id] = Chat()
-            while len(cls.conversations) > MAX_CONVERSATIONS:
-                cls.conversations.popitem(last=False)   # forget the oldest
-        cls.conversations.move_to_end(conversation_id)
-        return conversation_id, cls.conversations[conversation_id]
+SPACES = Spaces()             # Phase 8.4: the documents, index and chats of each user
+COOKIE = "doctalkie_session"
+COOKIE_SECONDS = 30 * 24 * 3600   # the browser forgets it then; the server decides earlier (rag/users.py)
+CLEAN_EVERY = 600             # seconds between two looks for guests who did not come back
 
 
 @asynccontextmanager
@@ -125,33 +88,111 @@ async def lifespan(app):
     log.start()                  # Phase 8.2: logs/app.log
     begin = time.monotonic()
     use_fallback_model()         # the main model's daily limit used up -> the fallback model
-    with State.lock:
-        State.load()             # once, when the server starts
-    log.event("start", "Ready", files=len(State.files), chunks=len(State.store), model=config.get("GEMINI_MODEL"),
-              seconds=round(time.monotonic() - begin, 1))
+    stop = threading.Event()
+    if config.get("RAG_ACCOUNTS"):
+        users.prepare()
+        SPACES.prepare_samples()
+        threading.Thread(target=clean_up_often, args=(stop,), daemon=True).start()
+        facts = {"accounts": "on", "users": len(users.all_ids())}
+    else:
+        with SPACES.use(users.OWNER) as space:       # open it now, so that the first question is fast
+            facts = {"files": len(space.files), "chunks": len(space.store)}
+    log.event("start", "Ready", **facts, model=config.get("GEMINI_MODEL"), seconds=round(time.monotonic() - begin, 1))
     yield
+    stop.set()
+    SPACES.close()
     log.event("stop")
+
+
+def clean_up_often(stop):
+    while True:
+        try:
+            SPACES.clean_up()
+        except Exception as e:           # must not end this thread: the next look can work
+            log.problem("clean_up_failed", e)
+        if stop.wait(CLEAN_EVERY):
+            return
 
 
 app = FastAPI(title="DocTalkie", lifespan=lifespan)
 
 
+# ---------------------------------------------------------------- who is it? (Phase 8.4)
+
+def current_user(request: Request):
+    """
+    The user of this request. Every address that touches documents or chats
+    has `user: User = Depends(current_user)`, and without a valid cookie it
+    ends here with 401. tests/test_users.py checks that none was forgotten.
+    """
+    if not config.get("RAG_ACCOUNTS"):
+        return users.OWNER
+    user = users.user_of(request.cookies.get(COOKIE))
+    if user is None:
+        raise HTTPException(401, "Your session has ended. Start again.")
+    return user
+
+
+def about(user):
+    """What the page may know. `key`: under this name the browser saves the chats of this user."""
+    return {"kind": user.kind, "name": user.name, "key": user.id[:12]}
+
+
+@app.get("/me")
+def me(request: Request):
+    """The page asks this first: show the app, or the start screen?"""
+    accounts = config.get("RAG_ACCOUNTS")
+    user = users.user_of(request.cookies.get(COOKIE)) if accounts else users.OWNER
+    return {"accounts": accounts, "user": about(user) if user else None, "guest_hours": config.get("RAG_GUEST_HOURS")}
+
+
+@app.post("/guest")
+def start_as_guest(request: Request, response: Response):
+    """"Try as guest": a new user with the sample files, and the cookie."""
+    if not config.get("RAG_ACCOUNTS"):
+        raise HTTPException(404, "This app has only one user.")
+    user = users.user_of(request.cookies.get(COOKIE))
+    if user is None:
+        user, token = users.new_guest()
+        try:
+            SPACES.fill_with_samples(user)
+        except Exception:
+            SPACES.delete(user.id)       # no half-made user
+            raise
+        # HttpOnly, SameSite: see rag/users.py. secure: with https, never send it without encryption.
+        response.set_cookie(COOKIE, token, max_age=COOKIE_SECONDS, httponly=True,
+                            samesite="lax", secure=request.url.scheme == "https")
+        log.event("guest", user=user.id[:8])
+    return about(user)
+
+
+@app.post("/leave")
+def leave(response: Response, user: User = Depends(current_user)):
+    """A guest leaves: the user, the files and the chats are deleted now."""
+    if user.kind != "guest":
+        raise HTTPException(400, "Only a guest can do this.")
+    SPACES.delete(user.id)
+    response.delete_cookie(COOKIE)
+    log.event("guest_left", user=user.id[:8])
+    return {"left": True}
+
+
 # ---------------------------------------------------------------- /files
 
 @app.get("/files")
-def get_files():
-    with State.lock:
+def get_files(user: User = Depends(current_user)):
+    with SPACES.use(user) as space, space.lock:
         per_file = {}
-        for m in State.store.all_metadata():          # Phase 7.2: chunks per file, for "Delete? (N parts)"
+        for m in space.store.all_metadata():          # Phase 7.2: chunks per file, for "Delete? (N parts)"
             per_file[m["source"]] = per_file.get(m["source"], 0) + 1
         return {"files": [{"name": Path(s).name, "type": kind, "chunks": per_file.get(s, 0)}
-                          for s, kind in sorted(State.files.items())],
-                "chunks": len(State.store),
+                          for s, kind in sorted(space.files.items())],
+                "chunks": len(space.store),
                 "max_upload_mb": MAX_UPLOAD_MB}       # the page checks the size before it sends a file
 
 
 @app.delete("/files/{name}")
-def delete_file(name: str):
+def delete_file(name: str, user: User = Depends(current_user)):
     """
     Phase 7.2: delete a document. The file is removed from data/, then the
     same incremental sync as /upload removes its chunks (sync_index keeps
@@ -167,13 +208,13 @@ def delete_file(name: str):
     if safe != name:                                   # it had a folder part
         raise HTTPException(400, "Give only the file name.")
 
-    with State.lock:
-        source = next((s for s in State.files if Path(s).name == name), None)
-        path = DATA_FOLDER / name
+    with SPACES.use(user) as space, space.lock:
+        source = next((s for s in space.files if Path(s).name == name), None)
+        path = space.docs / name
         if source is None or not path.is_file():
             raise HTTPException(404, f"There is no document named {name}.")
         path.unlink()
-        report = State.load(sync=True)
+        report = space.load()
     log.event("delete", type=Path(name).suffix.lower(), chunks=report.chunks_removed)
     return {"name": name, "chunks_removed": report.chunks_removed, "total_chunks": report.total_chunks}
 
@@ -207,7 +248,7 @@ def safe_upload_name(filename):
 
 
 @app.post("/upload")
-def upload(file: UploadFile = File(...)):
+def upload(file: UploadFile = File(...), user: User = Depends(current_user)):
     try:
         name = safe_upload_name(file.filename or "")
     except ValueError as e:
@@ -218,12 +259,12 @@ def upload(file: UploadFile = File(...)):
     if not content:
         raise HTTPException(400, "The file is empty.")
 
-    with State.lock:
-        path = DATA_FOLDER / name
+    with SPACES.use(user) as space, space.lock:
+        path = space.docs / name
         old = path.read_bytes() if path.exists() else None
         replaced = old is not None
         path.write_bytes(content)
-        report = State.load(sync=True)           # indexes only new or changed files
+        report = space.load()           # indexes only new or changed files
         if any(Path(p).name == name for p in report.errors):
             # Not readable: take it away again (Phase 8.2). It would be in no list, so
             # nobody could delete it. If it replaced a good file, that one comes back.
@@ -231,7 +272,7 @@ def upload(file: UploadFile = File(...)):
                 path.write_bytes(old)
             else:
                 path.unlink()
-            State.load(sync=True)
+            space.load()
             # The user gets plain words; the log has the error ("file_failed").
             raise HTTPException(422, "The text of this file could not be read, so it was not added. "
                                      "It may be damaged, or protected with a password.")
@@ -295,7 +336,7 @@ def outcome_of(result):
     return "not_found" if NOT_FOUND_ANSWER in result["answer"] else "ok"
 
 
-def logged_answer(request, question, stream=None):
+def logged_answer(request, question, user, stream=None):
     """
     answer_request() with ONE line in the log for each question, also when it
     fails or the user stops it. If it fails because of the server, the user
@@ -305,7 +346,8 @@ def logged_answer(request, question, stream=None):
     with log.request() as facts, time_limit():
         outcome, level = "error", logging.ERROR
         try:
-            result = answer_request(request, question, stream)
+            log.note(user=user.id[:8])
+            result = answer_request(request, question, user, stream)
             outcome, level = outcome_of(result), logging.INFO
             log.note(route=result["route"], sources=len(result["sources"]))
             return result
@@ -334,9 +376,9 @@ def checked_question(request):
     return question
 
 
-def answer_request(request, question, stream=None):
+def answer_request(request, question, user, stream=None):
     """
-    Answer one question: the work of /ask and of /ask/stream. Returns the full
+    Answer one question from the space of this user: the work of /ask and of /ask/stream. Returns the full
     result as a dict. stream: an AnswerSender, to send the text while it is
     written; the dict at the end is the same with and without it.
     """
@@ -347,12 +389,12 @@ def answer_request(request, question, stream=None):
                 "sources": [], "warnings": []}
 
     arrived = time.monotonic()
-    with State.lock:
-        log.note(waited=round(time.monotonic() - arrived, 1))    # for the question of somebody else
-        conversation_id, conversation = State.conversation(request.conversation_id)
+    with SPACES.use(user) as space, space.lock:
+        log.note(waited=round(time.monotonic() - arrived, 1))    # for another question of this user
+        conversation_id, conversation = space.conversation(request.conversation_id)
         only = None
         if request.only:
-            only, unknown = resolve_files(State.files, request.only)
+            only, unknown = resolve_files(space.files, request.only)
             if unknown:
                 raise HTTPException(400, f"No file or type matches {unknown}.")
         # The same question again in this chat? Then no Gemini call at all.
@@ -361,19 +403,19 @@ def answer_request(request, question, stream=None):
                 return kept_answer(conversation, question, *kept)
         try:
             standalone = condense(conversation, question)      # Phase 6.2: follow-up questions
-            condensed = not memory.last_failed
+            condensed = not memory.last_failed()
             if not request.fresh and condensed:                # "and Mars?" is complete now: look again
                 if kept := conversation.kept.get(standalone, only):
                     return kept_answer(conversation, question, *kept)
-            sources = files_named_in(standalone, State.files) or only
+            sources = files_named_in(standalone, space.files) or only
             if stream:
                 stream.check()
-            answer, results, route, detail = answer_question(State.store, State.tables, standalone,
-                                                             sources=sources, files=State.files, stream=stream)
+            answer, results, route, detail = answer_question(space.store, space.tables, standalone,
+                                                             sources=sources, files=space.files, stream=stream)
         except Stopped:
             raise
         except Exception as e:   # no API key, no internet, quota used up ...
-            passages = passages_answer(State.store, standalone, e, sources)
+            passages = passages_answer(space.store, standalone, e, sources)
             if passages is None:
                 raise gemini_error(e)
             log.problem("gemini_failed", e)
@@ -418,8 +460,8 @@ def kept_answer(conversation, question, standalone, results, result):
 
 
 @app.post("/ask")
-def ask(request: AskRequest):
-    return logged_answer(request, checked_question(request))
+def ask(request: AskRequest, user: User = Depends(current_user)):
+    return logged_answer(request, checked_question(request), user)
 
 
 # ---------------------------------------------------------------- /ask/stream
@@ -470,7 +512,7 @@ class AnswerSender(AnswerPrinter):
 
 
 @app.post("/ask/stream")
-async def ask_stream(request: AskRequest):
+async def ask_stream(request: AskRequest, user: User = Depends(current_user)):
     """
     The answer while Gemini writes it. The body is NDJSON: one JSON object on
     each line. The types:
@@ -501,7 +543,7 @@ async def ask_stream(request: AskRequest):
     def work():
         try:
             sender = AnswerSender(send, stopped) if streaming_enabled() else None
-            send({"type": "done", **logged_answer(request, question, sender)})
+            send({"type": "done", **logged_answer(request, question, user, sender)})
         except Stopped:
             pass                         # nobody waits; the log has it
         except HTTPException as e:       # logged_answer() makes one of every error
@@ -525,10 +567,10 @@ async def ask_stream(request: AskRequest):
 
 
 @app.post("/new")
-def new_conversation(conversation_id: str):
+def new_conversation(conversation_id: str, user: User = Depends(current_user)):
     """Forget a conversation (the terminal app's /new)."""
-    with State.lock:
-        State.conversations.pop(conversation_id, None)
+    with SPACES.use(user) as space, space.lock:
+        space.conversations.pop(conversation_id, None)
     return {"forgotten": conversation_id}
 
 

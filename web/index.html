@@ -49,7 +49,17 @@
   </defs>
 </svg>
 
-<div class="app" id="app">
+<div class="gate" id="gate" hidden>
+  <div class="gate-in">
+    <div class="gate-brand">DocTalkie</div>
+    <p class="gate-lead">Ask your documents a question. Get an answer that shows its sources.</p>
+    <button type="button" class="new-chat gate-btn" id="guest">Try as guest</button>
+    <p class="small muted" id="gateNote"></p>
+    <p class="qerr" id="gateErr" role="alert"></p>
+  </div>
+</div>
+
+<div class="app" id="app" hidden>
 
   <aside class="side" id="side" aria-label="Documents and chats">
     <div class="side-in">
@@ -83,6 +93,10 @@
           <div class="segs" role="radiogroup" aria-label="Theme">
             <button type="button" class="seg" data-theme="light" role="radio"><span data-icon="sun"></span> Light</button>
             <button type="button" class="seg" data-theme="dark" role="radio"><span data-icon="moon"></span> Dark</button>
+          </div>
+          <div class="account" id="account" hidden>
+            <div class="small muted" id="accountNote"></div>
+            <button type="button" class="link danger-text" id="leave">Leave and delete my data</button>
           </div>
         </div>
         <button type="button" class="settings" id="settings" aria-haspopup="true"><span data-icon="settings"></span> Settings</button>

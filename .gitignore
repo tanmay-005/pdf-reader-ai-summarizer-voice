@@ -4,5 +4,6 @@ __pycache__/
 *.mp3
 vector_db/
 logs/
+users/
 .env
 data_long/

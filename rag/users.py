@@ -1,0 +1,115 @@
+"""
+WHO IS IT? USERS AND SESSIONS (Phase 8.4)
+=========================================
+
+With RAG_ACCOUNTS=on, every request must belong to a user. A small SQLite
+database (users/app.db) knows the users and their sessions.
+
+How the browser proves who it is:
+  1. "Try as guest" makes a user and a TOKEN: 32 random bytes, impossible to guess.
+  2. The browser keeps the token in a cookie and sends it with every request.
+     HttpOnly: no script on the page can read it. SameSite=Lax: another site
+     cannot use it to send requests in the user's name.
+  3. The database has only the SHA-256 HASH of the token. Somebody who steals
+     the database cannot use it to get in.
+
+A guest who was away for RAG_GUEST_HOURS is deleted, with all files
+(rag/spaces.py does the files).
+
+With RAG_ACCOUNTS=off (your own computer) there is one user, the OWNER, with
+the folder data/, exactly as before.
+"""
+
+import hashlib
+import secrets
+import sqlite3
+import time
+import uuid
+from contextlib import closing
+from pathlib import Path
+from typing import NamedTuple
+
+from rag import config
+
+_now = time.time              # the tests replace it
+SEEN_EVERY = 60               # seconds; "last seen" is not written more often than this
+
+
+class User(NamedTuple):
+    id: str                   # 32 random letters and digits; also the name of the user's folder
+    kind: str                 # "owner", "guest" (later: "google")
+    name: str
+
+
+OWNER = User("owner", "owner", "")
+
+
+def folder():
+    return Path(config.get("RAG_USERS_FOLDER"))
+
+
+def _connect():
+    """A new connection for each use: SQLite connections must not be shared by threads."""
+    folder().mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(folder() / "app.db", timeout=10)
+    db.execute("PRAGMA foreign_keys = ON")
+    return db
+
+
+def prepare():
+    """Make the tables (once, when the server starts)."""
+    with closing(_connect()) as db, db:
+        db.execute("PRAGMA journal_mode = WAL")       # reading and writing at the same time
+        db.execute("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, "
+                   "created REAL NOT NULL, seen REAL NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL "
+                   "REFERENCES users (id) ON DELETE CASCADE, created REAL NOT NULL)")
+
+
+def _hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def new_guest():
+    """(user, token). The token goes to the browser and is saved nowhere."""
+    user, token, now = User(uuid.uuid4().hex, "guest", "Guest"), secrets.token_urlsafe(32), _now()
+    with closing(_connect()) as db, db:
+        db.execute("INSERT INTO users VALUES (?, ?, ?, ?, ?)", (*user, now, now))
+        db.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_hash(token), user.id, now))
+    return user, token
+
+
+def user_of(token):
+    """The user of this token, or None (unknown, signed out, or a guest whose time is over)."""
+    if not token:
+        return None
+    now = _now()
+    with closing(_connect()) as db, db:
+        row = db.execute("SELECT u.id, u.kind, u.name, u.seen FROM sessions s JOIN users u ON u.id = s.user_id "
+                         "WHERE s.token_hash = ?", (_hash(token),)).fetchone()
+        if row is None or (row[1] == "guest" and row[3] <= _guest_limit()):
+            return None
+        if now - row[3] > SEEN_EVERY:
+            db.execute("UPDATE users SET seen = ? WHERE id = ?", (now, row[0]))
+    return User(*row[:3])
+
+
+def _guest_limit():
+    return _now() - config.get("RAG_GUEST_HOURS") * 3600
+
+
+def old_guests():
+    """The ids of the guests whose time is over."""
+    with closing(_connect()) as db:
+        return [r[0] for r in db.execute("SELECT id FROM users WHERE kind = 'guest' AND seen <= ?", (_guest_limit(),))]
+
+
+def delete(user_id):
+    """Delete the user and the sessions (ON DELETE CASCADE). From now on the token opens nothing."""
+    with closing(_connect()) as db, db:
+        db.execute("DELETE FROM users WHERE id = ?", (user_id,))
+
+
+def all_ids():
+    with closing(_connect()) as db:
+        return {r[0] for r in db.execute("SELECT id FROM users")}

@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-25. Phase 8.3 (automatic tests) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
+**Last updated:** 2026-12-25. Phase 8.4 part 1 (separate spaces, guests) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
 
 ---
 
@@ -62,12 +62,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 38. Phase 8.1: One file for all settings
 39. Phase 8.2: The log and error handling
 40. Phase 8.3: Automatic tests
-41. Problems we hit and how we fixed them
-42. Concept questions I asked
-43. How to run everything
-44. Commit history
-45. Roadmap (what's next)
-46. Appendix: full source code
+41. Phase 8.4: Separate users
+42. Problems we hit and how we fixed them
+43. Concept questions I asked
+44. How to run everything
+45. Commit history
+46. Roadmap (what's next)
+47. Appendix: full source code
 
 ---
 
@@ -2452,7 +2453,7 @@ python -m rag.api
 # then open http://127.0.0.1:8000
 ```
 
-The design is the FINAL mockup of section 45 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
+The design is the FINAL mockup of section 46 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
 
 | Part | What it does | API call |
 |---|---|---|
@@ -3424,7 +3425,67 @@ The code of the tests is not in the appendix below: read it in the folder `tests
 
 ---
 
-## 41. Problems we hit and how we fixed them
+## 41. Phase 8.4: Separate users
+
+**Goal:** many people can use the app at the same time, and nobody can see the files of somebody else. An interviewer clicks one button and can ask at once.
+
+The step has three parts. **Part 1 (this section) is built:** separate spaces and "Try as guest". Part 2 moves the chats to a database. Part 3 adds Google sign-in.
+
+### Two ways to run the app
+
+| Setting | Who uses it | What happens |
+|---|---|---|
+| `RAG_ACCOUNTS=off` (default) | You, on your own computer | One user, the "owner", with the folder `data/`. As before |
+| `RAG_ACCOUNTS=on` | Visitors | Each visitor has a separate space. Your `data/` folder is not used, except the 11 public sample files |
+
+### How the server knows who you are
+
+1. "Try as guest" makes a user and a **token**: 32 random bytes that nobody can guess.
+2. The browser keeps the token in a **cookie** and sends it with every request.
+3. The server looks in a small SQLite database: which user has this token?
+
+| Protection | Against what |
+|---|---|
+| `HttpOnly` cookie | A script on the page cannot read the token |
+| `SameSite=Lax` | Another site cannot send requests in your name (CSRF) |
+| `Secure` (with https) | The token is never sent without encryption |
+| Only the SHA-256 hash is in the database | A stolen database does not open any account |
+
+Two words that are often mixed: **authentication** = who are you? **Authorization** = what may you do?
+
+### A space for each user (`rag/spaces.py`)
+
+```
+users/app.db              users and sessions
+users/<random id>/docs/   the files of one user
+users/<random id>/index/  the search index of these files
+```
+
+**Why not one big index with a "user" field?** Then every search needs the filter, and one forgotten filter shows the files of somebody else. With separate spaces, a question gets one space, and no text of another user is in it. The price: more memory for each open user. So only `RAG_OPEN_SPACES` (50) stay open; the one that was not used for the longest time is closed, and opens again when needed.
+
+**The door:** each address has `user: User = Depends(current_user)`. Without a valid cookie it stops with 401. A test reads the list of all addresses, so a new address without this line fails the tests.
+
+### Users do not wait for each other
+
+Before, one lock was for the whole server. Now each space has a lock. But some things are still shared: the embedding model, the reranker and the OCR. Each has a small lock of its own, because their code can do only one thing at a time. And `memory.last_failed` was one variable for all: user A could get the warning of user B. It is now kept for each thread (`threading.local`).
+
+### A guest starts in less than a second
+
+Reading and indexing the 11 sample files takes many seconds, because two of them need OCR. So the server does it once, and each guest gets a copy of the files **and of the finished vectors** (`copy_index`). Only names from the public list `eval/documents.txt` are copied, never everything in `data/`.
+
+### The end of a guest
+
+A guest who is away for `RAG_GUEST_HOURS` (24) cannot get in any more, and a thread that looks every 10 minutes deletes the files. "Leave and delete my data" does it at once. The order is important: first the user (nobody can get in), then the files. If a question is still running, the files wait for the next look.
+
+### Tests
+
+16 new tests: user B tries to list, ask about, filter on, delete, overwrite, continue the chat of, and use the tables of user A. They also check that nothing of A is in a prompt for B. I then put 10 faults in copies of the code (for example "all users share one folder"): the tests caught 10 of 10.
+
+**Limits for now:** a guest can ask as many questions as they want, and can use up the free Gemini limit of the day. Phase 8.5 adds limits. Do not put the app on the internet before that.
+
+**Question for you:** why does the server save only the hash of the token, and not the token itself?
+
+## 42. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -3520,7 +3581,7 @@ The code of the tests is not in the appendix below: read it in the folder `tests
 
 ---
 
-## 42. Concept questions I asked
+## 43. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -3546,12 +3607,13 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 43. How to run everything (PowerShell, from the project folder)
+## 44. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.config         # Phase 8.1: every setting, its value and where it comes from
 .\.venv\Scripts\python.exe -m rag.log            # Phase 8.2: the last problems; with an error number: that request
 .\.venv\Scripts\python.exe -m pytest             # Phase 8.3: all tests, no Gemini calls
+$env:RAG_ACCOUNTS="on"; .\.venv\Scripts\python.exe -m rag.api   # Phase 8.4: as visitors see it, with "Try as guest"
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
 .\.venv\Scripts\python.exe scripts\make_sample_docs.py   # Phase 2.1: recreate the .docx/.xlsx/.pptx/.html samples
 .\.venv\Scripts\python.exe scripts\get_long_docs.py      # long-document test set: download to data_long/, check SHA-256, make the summary .xlsx
@@ -3621,7 +3683,7 @@ python -m rag.api                         # Phase 7.1 + 7.2: the server; open ht
 
 ---
 
-## 44. Commit history (RAG part)
+## 45. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -3669,7 +3731,7 @@ Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 45. Roadmap (what's next)
+## 46. Roadmap (what's next)
 
 Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). **3.3** ✅ (chunk sizes: 230/46 stays). Phase 3 complete. **7.1** ✅ (FastAPI backend). Next up: **Phase 7.2** (the web page).
 
@@ -3750,7 +3812,7 @@ Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so tha
 | 8.1 Config file ✅ | One place for all settings (folders, models, limits, port). Keys stay in `.env` | The app starts on another folder and port with no code change |
 | 8.2 Logging and error handling ✅ | A log with time, route, seconds and errors. No document text and no keys in it | Every failed question can be found in the log |
 | 8.3 Automated tests (pytest) ✅ | Our offline checks as real tests, with a fake Gemini (0 calls) | One command runs all; GitHub runs them at each push |
-| 8.4 Separate users | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
+| 8.4 Separate users (part 1 of 3 ✅) | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
 | 8.5 Limits and safety | Questions per user per day, number and size of files, a time limit for reading a file, `/docs` off, delete my account and data | One user cannot use all 500 daily calls or fill the disk |
 | 8.6 Monitoring | A health address, calls used today, answer times, failures | We see a problem before a user tells us |
 
@@ -3811,7 +3873,7 @@ New things for the user. Not part of the build now.
 
 ---
 
-## 46. Appendix: full source code
+## 47. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -4626,11 +4688,14 @@ Each box comes back in the same shape as pdfplumber's words
 and headings works on OCR output unchanged.
 """
 
+import threading
+
 import numpy as np
 
 MIN_CONFIDENCE = 0.5   # drop boxes the model itself isn't sure about (usually specks or smudges)
 
 _engine = None
+_lock = threading.Lock()     # Phase 8.4: one image at a time
 
 
 def get_engine():
@@ -4653,7 +4718,8 @@ def ocr_image(image, scale=1.0):
                   (scale 300/72) comes back in PDF points, like real PDF words.
       confidence  average confidence of the kept boxes (0-1), or None if nothing was read.
     """
-    result, _ = get_engine()(np.array(image.convert("RGB")))
+    with _lock:
+        result, _ = get_engine()(np.array(image.convert("RGB")))
     words = []
     for box, text, score in result or []:
         score = float(score)
@@ -4957,6 +5023,7 @@ Two things change with the model and are kept in EMBED_MODELS:
     text ~0.0-0.2; BGE gives it ~0.4-0.6. So MIN_SCORE must be set per model.
 """
 
+import threading
 import warnings
 from typing import NamedTuple
 
@@ -4997,15 +5064,20 @@ MODEL = EMBED_MODELS[embed_model_key()]   # read once, at start
 MODEL_NAME = MODEL.name
 DIMENSIONS = MODEL.dimensions
 
+# Phase 8.4: questions of several users run at the same time, but the model and
+# its tokenizer can do only one thing at a time ("Already borrowed" error).
+# RLock: the same thread may take it twice (encode -> get_model).
+MODEL_LOCK = threading.RLock()
 _model = None  # loaded once, on first use (loading takes a few seconds)
 
 
 def get_model():
     global _model
-    if _model is None:
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-        _model = SentenceTransformer(MODEL_NAME, device=device)
-    return _model
+    with MODEL_LOCK:
+        if _model is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            _model = SentenceTransformer(MODEL_NAME, device=device)
+        return _model
 
 
 def embed_texts(texts, batch_size=32):
@@ -5018,13 +5090,14 @@ def embed_texts(texts, batch_size=32):
     similarity of two vectors is just their dot product (see cosine_similarity).
     """
     model = get_model()
-    vectors = model.encode(
-        texts,
-        batch_size=batch_size,            # embed 32 texts at a time (faster on GPU)
-        normalize_embeddings=True,
-        convert_to_numpy=True,
-        show_progress_bar=len(texts) > 100,
-    )
+    with MODEL_LOCK:
+        vectors = model.encode(
+            texts,
+            batch_size=batch_size,            # embed 32 texts at a time (faster on GPU)
+            normalize_embeddings=True,
+            convert_to_numpy=True,
+            show_progress_bar=len(texts) > 100,
+        )
     return vectors.astype(np.float32)
 
 
@@ -5038,7 +5111,9 @@ def count_tokens(text):
     """Phase 3.1: the number of tokens (word pieces) the model sees in `text`,
     without the 2 special tokens it adds around every text ([CLS], [SEP]).
     "Kestrel" -> ["kest", "##rel"] = 2 tokens; numbers and rare words cost more."""
-    return len(get_model().tokenizer.tokenize(text))
+    model = get_model()
+    with MODEL_LOCK:
+        return len(model.tokenizer.tokenize(text))
 
 
 def embed_query(text):
@@ -5490,6 +5565,35 @@ def sync_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None,
     return store, report
 
 
+def copy_index(from_db, to_data, to_db):
+    """
+    Phase 8.4: give a new user a copy of a finished index (the sample files),
+    whose files were copied to `to_data`. The next sync_index() then finds
+    every file unchanged. Only for Qdrant; with another backend nothing is
+    copied, and the sync indexes the files itself: slower, same result.
+    """
+    if backend_name() != "qdrant":
+        return
+    name = index_folder_name("qdrant")
+    old, new = Path(from_db) / name, Path(to_db) / name
+    manifest = json.loads((old / "manifest.json").read_text(encoding="utf-8"))
+    sources = {path: str(Path(to_data) / Path(path).name) for path in manifest["files"]}
+    open_store("qdrant", new).copy_from(open_store("qdrant", old), sources)
+    new.mkdir(parents=True, exist_ok=True)
+    manifest["files"] = {sources[path]: facts for path, facts in manifest["files"].items()}
+    (new / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+
+def close_index(db_folder, forget=False):
+    """Phase 8.4: free the memory of an index. forget: the user is gone, so also delete it from a Qdrant server."""
+    if backend_name() == "qdrant":
+        from rag.qdrant_store import close_client, drop_collection
+        folder = Path(db_folder) / index_folder_name("qdrant")
+        if config.get("QDRANT_URL") and forget:
+            drop_collection(folder)
+        close_client(folder)
+
+
 def build_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None, backend=None):
     """Rebuild the whole index from scratch (Steps 1-3), saved to disk."""
     store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True, backend=backend)
@@ -5863,6 +5967,18 @@ def close_clients():
     _clients.clear()
 
 
+def close_client(folder):
+    """Phase 8.4: free one local index (its memory, and its files on Windows). A server stays connected."""
+    client = _clients.pop(str(Path(folder).resolve()), None)
+    if client:
+        client.close()
+
+
+def drop_collection(folder):
+    """Phase 8.4: delete an index on a Qdrant SERVER (a local one is deleted with its folder)."""
+    get_client(folder).delete_collection(collection_name(folder))
+
+
 class QdrantStore:
     """Qdrant backend ("qdrant"): local folder by default, a server if QDRANT_URL is set."""
 
@@ -5915,6 +6031,24 @@ class QdrantStore:
                 payload={"text": d.text, "metadata": d.metadata}))
         for i in range(0, len(points), BATCH):
             self.client.upsert(self.name, points=points[i:i + BATCH])
+
+    def copy_from(self, other, new_sources):
+        """
+        Phase 8.4: copy all points of another store, with their vectors, so
+        nothing is read or embedded again.
+        new_sources: {source in the other store: source here}.
+        """
+        offset = None
+        while True:
+            points, offset = other.client.scroll(other.name, limit=BATCH, offset=offset,
+                                                 with_payload=True, with_vectors=True)
+            self.client.upsert(self.name, points=[self.models.PointStruct(
+                id=uuid.uuid4().hex, vector=p.vector,
+                payload={**p.payload, "metadata": {**p.payload["metadata"],
+                                                   "source": new_sources[p.payload["metadata"]["source"]]}})
+                for p in points])
+            if offset is None:
+                return
 
     def keep_only_sources(self, sources):
         """Delete points whose metadata.source is NOT in `sources`; returns how many."""
@@ -6198,6 +6332,8 @@ Its scores are "logits": any number, higher = better (about -11 for an
 unrelated chunk, +1 or more for a good match). They are NOT 0-1 similarities.
 """
 
+import threading
+
 from rag import config
 
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
@@ -6207,6 +6343,7 @@ RERANK_CANDIDATES = 30     # how many search results the reranker re-sorts
 #   20: 152 / 146 of 182    30: 153 / 150    40: 152 / 149    60: 153 / 151, but slower
 
 _model = None
+_lock = threading.Lock()     # Phase 8.4: one question at a time, as for the embedding model
 
 
 def rerank_enabled():
@@ -6231,7 +6368,8 @@ def rerank(question, results, k):
     """
     if not results:
         return []
-    scores = get_reranker().predict([(question, r.text) for r in results])
+    with _lock:
+        scores = get_reranker().predict([(question, r.text) for r in results])
     for r, s in zip(results, scores):
         r.rerank_score = float(s)
     return sorted(results, key=lambda r: r.rerank_score, reverse=True)[:k]
@@ -7849,6 +7987,7 @@ turn makes the prompt longer). /new forgets everything.
 $env:RAG_MEMORY="off" turns memory off (every question alone, as before).
 """
 
+import threading
 import re
 from collections import deque
 from pathlib import Path
@@ -7935,7 +8074,12 @@ class Conversation:
 
 
 failures = 0        # how often condensing failed (the evaluation reports it)
-last_failed = False # did the LAST call fail? (the app then tells the user)
+_this_thread = threading.local()     # Phase 8.4: two users ask at the same time, each in a thread
+
+
+def last_failed():
+    """Did the LAST condense() of this thread fail? (The app then tells the user.)"""
+    return getattr(_this_thread, "failed", False)
 
 
 def condense(conversation, question, model=None):
@@ -7943,8 +8087,8 @@ def condense(conversation, question, model=None):
     The standalone version of `question`, using the conversation so far.
     No history (first question), memory off, or an error -> the question unchanged.
     """
-    global failures, last_failed
-    last_failed = False
+    global failures
+    _this_thread.failed = False
     if not memory_enabled() or len(conversation) == 0:
         return question
     from google.genai import types
@@ -7964,7 +8108,7 @@ def condense(conversation, question, model=None):
     except Exception as e:     # no internet, quota ... : use the question as typed
         log.problem("memory_failed", e)
         failures += 1
-        last_failed = True
+        _this_thread.failed = True
         return question
     return standalone or question
 ```
@@ -8572,7 +8716,7 @@ def main():
             standalone = condense(conversation, question)
             if standalone != question:
                 print(f"(understood as: {standalone})")
-            elif memory.last_failed:
+            elif memory.last_failed():
                 print("(could not use the conversation for this question: it is searched alone)")
             question = standalone
 
@@ -9728,7 +9872,7 @@ def run_follow_ups(store, questions):
         history = history_before(store, by_id[q["follows"]], sources)
         for wait in (20, 60, None):
             question = memory.condense(history, q["question"])
-            if not memory.last_failed:
+            if not memory.last_failed():
                 break
             if wait is None:
                 raise SystemExit("The question could not be rewritten (Gemini limit?). Nothing was saved.")
@@ -9929,7 +10073,7 @@ def full_question(store, q, by_id, sources):
 
     def rewrite():
         question = memory.condense(conversation, q["question"])
-        if memory.last_failed:                # condense() hides the error from the user
+        if memory.last_failed():                # condense() hides the error from the user
             check_quota_now()
             raise RuntimeError("the question was not rewritten")
         return question
@@ -10898,6 +11042,11 @@ SETTINGS = {
     "RAG_LOG_FOLDER": Setting("logs", "the log files (off = only the screen)"),
     "RAG_HOST": Setting("127.0.0.1", "127.0.0.1 = only this computer; 0.0.0.0 = the network too"),
     "RAG_PORT": Setting(8000, "the port of the web page", high=65535),
+    # --- users ---
+    "RAG_ACCOUNTS": Setting(False, "each visitor has their own documents (off = one user, your own computer)"),
+    "RAG_USERS_FOLDER": Setting("users", "with accounts: the user database and the files of each user"),
+    "RAG_GUEST_HOURS": Setting(24, "a guest who does not come back for this time is deleted, with all files"),
+    "RAG_OPEN_SPACES": Setting(50, "users whose index stays open in memory"),
     # --- limits ---
     "RAG_MAX_UPLOAD_MB": Setting(20, "biggest file that can be uploaded", high=1000),
     "RAG_MAX_QUESTION_CHARS": Setting(2000, "longest question"),
@@ -10972,6 +11121,8 @@ def check():
     # A name with a spelling mistake (RAG_PROT) would do nothing, and nobody would see it.
     mistakes += [f"{name} is not a setting of this app (a spelling mistake?)"
                  for name in sorted(os.environ) if name.startswith("RAG_") and name not in SETTINGS]
+    if not mistakes and get("RAG_ACCOUNTS") and get("RAG_REWRITE"):
+        mistakes.append("RAG_REWRITE cannot be on with RAG_ACCOUNTS: it keeps the questions of all users in one file")
     if mistakes:
         raise ConfigError("Wrong settings:\n  - " + "\n  - ".join(mistakes))
 
@@ -11192,6 +11343,313 @@ if __name__ == "__main__":
     main()
 ```
 
+### `rag/users.py`
+
+```python
+"""
+WHO IS IT? USERS AND SESSIONS (Phase 8.4)
+=========================================
+
+With RAG_ACCOUNTS=on, every request must belong to a user. A small SQLite
+database (users/app.db) knows the users and their sessions.
+
+How the browser proves who it is:
+  1. "Try as guest" makes a user and a TOKEN: 32 random bytes, impossible to guess.
+  2. The browser keeps the token in a cookie and sends it with every request.
+     HttpOnly: no script on the page can read it. SameSite=Lax: another site
+     cannot use it to send requests in the user's name.
+  3. The database has only the SHA-256 HASH of the token. Somebody who steals
+     the database cannot use it to get in.
+
+A guest who was away for RAG_GUEST_HOURS is deleted, with all files
+(rag/spaces.py does the files).
+
+With RAG_ACCOUNTS=off (your own computer) there is one user, the OWNER, with
+the folder data/, exactly as before.
+"""
+
+import hashlib
+import secrets
+import sqlite3
+import time
+import uuid
+from contextlib import closing
+from pathlib import Path
+from typing import NamedTuple
+
+from rag import config
+
+_now = time.time              # the tests replace it
+SEEN_EVERY = 60               # seconds; "last seen" is not written more often than this
+
+
+class User(NamedTuple):
+    id: str                   # 32 random letters and digits; also the name of the user's folder
+    kind: str                 # "owner", "guest" (later: "google")
+    name: str
+
+
+OWNER = User("owner", "owner", "")
+
+
+def folder():
+    return Path(config.get("RAG_USERS_FOLDER"))
+
+
+def _connect():
+    """A new connection for each use: SQLite connections must not be shared by threads."""
+    folder().mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(folder() / "app.db", timeout=10)
+    db.execute("PRAGMA foreign_keys = ON")
+    return db
+
+
+def prepare():
+    """Make the tables (once, when the server starts)."""
+    with closing(_connect()) as db, db:
+        db.execute("PRAGMA journal_mode = WAL")       # reading and writing at the same time
+        db.execute("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, "
+                   "created REAL NOT NULL, seen REAL NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL "
+                   "REFERENCES users (id) ON DELETE CASCADE, created REAL NOT NULL)")
+
+
+def _hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def new_guest():
+    """(user, token). The token goes to the browser and is saved nowhere."""
+    user, token, now = User(uuid.uuid4().hex, "guest", "Guest"), secrets.token_urlsafe(32), _now()
+    with closing(_connect()) as db, db:
+        db.execute("INSERT INTO users VALUES (?, ?, ?, ?, ?)", (*user, now, now))
+        db.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_hash(token), user.id, now))
+    return user, token
+
+
+def user_of(token):
+    """The user of this token, or None (unknown, signed out, or a guest whose time is over)."""
+    if not token:
+        return None
+    now = _now()
+    with closing(_connect()) as db, db:
+        row = db.execute("SELECT u.id, u.kind, u.name, u.seen FROM sessions s JOIN users u ON u.id = s.user_id "
+                         "WHERE s.token_hash = ?", (_hash(token),)).fetchone()
+        if row is None or (row[1] == "guest" and row[3] <= _guest_limit()):
+            return None
+        if now - row[3] > SEEN_EVERY:
+            db.execute("UPDATE users SET seen = ? WHERE id = ?", (now, row[0]))
+    return User(*row[:3])
+
+
+def _guest_limit():
+    return _now() - config.get("RAG_GUEST_HOURS") * 3600
+
+
+def old_guests():
+    """The ids of the guests whose time is over."""
+    with closing(_connect()) as db:
+        return [r[0] for r in db.execute("SELECT id FROM users WHERE kind = 'guest' AND seen <= ?", (_guest_limit(),))]
+
+
+def delete(user_id):
+    """Delete the user and the sessions (ON DELETE CASCADE). From now on the token opens nothing."""
+    with closing(_connect()) as db, db:
+        db.execute("DELETE FROM users WHERE id = ?", (user_id,))
+
+
+def all_ids():
+    with closing(_connect()) as db:
+        return {r[0] for r in db.execute("SELECT id FROM users")}
+```
+
+### `rag/spaces.py`
+
+```python
+"""
+A SEPARATE SPACE FOR EACH USER (Phase 8.4)
+==========================================
+
+A space is everything that belongs to one user:
+
+    users/<id>/docs/      the uploaded files
+    users/<id>/index/     the search index of these files
+    in memory             the tables (SQLite), the chats and their kept answers
+
+Why separate folders, and not one big index with a "user" field? With one
+index, EVERY search must have the filter, and one forgotten filter shows the
+files of somebody else. Here a question gets one Space, and there is no other
+user's text in it. Nothing can leak by a forgotten line.
+
+A question of user A does not wait for user B: each space has its own lock.
+(The search models are shared; they have a small lock of their own.)
+
+Only RAG_OPEN_SPACES spaces stay open in memory. The one that nobody used for
+the longest time is closed; its files stay, and it opens again when needed.
+"""
+
+import shutil
+import threading
+import uuid
+from collections import OrderedDict
+from contextlib import contextmanager
+from pathlib import Path
+
+from rag import config, log, users
+from rag.evaluation import load_eval_documents
+from rag.memory import Conversation
+from rag.retriever import list_files
+from rag.session_cache import SessionAnswers
+from rag.table_qa import TableDB
+from rag.vector_store import close_index, copy_index, sync_index
+
+SAMPLES_FOLDER = "data"        # a new guest gets copies of the public sample files, to ask at once.
+                               # Only the names in eval/documents.txt: data/ can have private files too
+
+
+class Chat(Conversation):
+    """One chat of the web page: the last turns (6.2) and its kept answers."""
+
+    def __init__(self):
+        super().__init__()
+        self.kept = SessionAnswers()
+
+
+class Space:
+    """The files, index, tables and chats of one user. Only use them while holding `lock`."""
+
+    def __init__(self, docs, index):
+        self.docs, self.index = Path(docs), Path(index)
+        self.lock = threading.Lock()
+        self.using = 0                         # requests that have this space now (Spaces.use)
+        self.ready = False
+        self.store = self.tables = None
+        self.files = {}                        # {stored source: type}, as list_files()
+        self.conversations = OrderedDict()     # conversation_id -> Chat
+
+    def load(self):
+        """Bring the index up to date with the folder, then the tables and the file list."""
+        self.docs.mkdir(parents=True, exist_ok=True)
+        self.store, report = sync_index(str(self.docs), str(self.index))
+        self.tables = TableDB(str(self.docs))
+        self.files = list_files(self.store)
+        for chat in self.conversations.values():     # a document changed: kept answers may be wrong now
+            chat.kept.clear()
+        self.ready = True
+        return report
+
+    def conversation(self, conversation_id):
+        """The conversation with this id; a new one (and a new id) if unknown."""
+        for chat in self.conversations.values():     # empty the kept answers of chats nobody uses
+            chat.kept.drop_old()
+        if conversation_id not in self.conversations:
+            conversation_id = conversation_id or uuid.uuid4().hex
+            self.conversations[conversation_id] = Chat()
+            while len(self.conversations) > config.get("RAG_MAX_CONVERSATIONS"):
+                self.conversations.popitem(last=False)   # forget the oldest
+        self.conversations.move_to_end(conversation_id)
+        return conversation_id, self.conversations[conversation_id]
+
+
+class Spaces:
+    """All open spaces. `with spaces.use(user) as space:` is the only way to get one."""
+
+    def __init__(self):
+        self.lock = threading.Lock()           # only for the list below, never held during slow work
+        self.open = OrderedDict()              # user id -> Space, the newest use last
+        self.samples_lock = threading.Lock()
+
+    @staticmethod
+    def folder(user_id):
+        return users.folder() / user_id
+
+    def _new(self, user):
+        if user == users.OWNER:                # accounts are off: the folders of the settings
+            return Space(config.get("RAG_DATA_FOLDER"), config.get("RAG_DB_FOLDER"))
+        return Space(self.folder(user.id) / "docs", self.folder(user.id) / "index")
+
+    @contextmanager
+    def use(self, user):
+        """The space of this user, loaded. It stays open until the block ends."""
+        with self.lock:
+            space = self.open.get(user.id)
+            if space is None:
+                space = self.open[user.id] = self._new(user)
+            self.open.move_to_end(user.id)
+            space.using += 1
+            self._close_some()
+        try:
+            with space.lock:
+                if not space.ready:
+                    space.load()
+            yield space
+        finally:
+            with self.lock:
+                space.using -= 1
+
+    def _close_some(self):
+        """Too many spaces in memory: close those that nobody uses now, the oldest first."""
+        for user_id in list(self.open):
+            if len(self.open) <= config.get("RAG_OPEN_SPACES"):
+                return
+            if self.open[user_id].using == 0:
+                close_index(str(self.open.pop(user_id).index))
+
+    # ---- guests
+
+    def prepare_samples(self):
+        """Index the sample files once, when the server starts. Every guest gets a copy of the result."""
+        sync_index(SAMPLES_FOLDER, str(self.folder("_samples")), only=load_eval_documents())
+
+    def fill_with_samples(self, user):
+        """
+        Copy the sample files and their index into a new user's space. Reading
+        and indexing them takes many seconds (two of them need OCR); the copy
+        takes less than one.
+        """
+        docs, index = self.folder(user.id) / "docs", self.folder(user.id) / "index"
+        docs.mkdir(parents=True)
+        for name in load_eval_documents():
+            shutil.copyfile(Path(SAMPLES_FOLDER) / name, docs / name)
+        with self.samples_lock:
+            copy_index(str(self.folder("_samples")), str(docs), str(index))
+
+    def delete(self, user_id):
+        """Delete a user: first the right to get in, then the files."""
+        users.delete(user_id)
+        self._remove_folder(user_id)
+
+    def _remove_folder(self, user_id):
+        with self.lock:
+            space = self.open.get(user_id)
+            if space and space.using:          # a question is still running: clean_up() comes again
+                return False
+            self.open.pop(user_id, None)
+            index = str(self.folder(user_id) / "index")
+            close_index(index, forget=True)
+            shutil.rmtree(self.folder(user_id), ignore_errors=True)
+        return not self.folder(user_id).exists()
+
+    def clean_up(self):
+        """Delete guests who did not come back, and folders whose user is gone. Returns how many folders."""
+        for user_id in users.old_guests():
+            users.delete(user_id)
+        # First the folders, then the users: a guest who arrives in between is in the second list.
+        folders = [p.name for p in users.folder().iterdir() if p.is_dir()]
+        known = users.all_ids() | {"_samples"}
+        gone = [name for name in folders if name not in known]
+        removed = sum(self._remove_folder(name) for name in gone)
+        if gone:
+            log.event("clean_up", removed=removed, later=len(gone) - removed)
+        return removed
+
+    def close(self):
+        with self.lock:
+            for space in self.open.values():
+                close_index(str(space.index))
+            self.open.clear()
+```
+
 ### `rag/api.py`
 
 ```python
@@ -11203,6 +11661,9 @@ Until now the app was a loop in a terminal (python -m rag.pipeline). An API
 lets ANY program use the same RAG code over HTTP: the web page of Phase 7.2,
 a test script, or curl.
 
+    GET  /me       who am I? The page asks this first (Phase 8.4)
+    POST /guest    "Try as guest": a new user with the sample files
+    POST /leave    a guest leaves, and all data of the guest is deleted
     GET  /files    the indexed files
     POST /upload   send a file: it is checked, saved to data/, and indexed
                    (only the new file: incremental indexing, Phase 2.4)
@@ -11218,10 +11679,11 @@ whole-document answers (5.3), guardrails (6.4) and citations (6.1) all work
 here too, and every earlier test still measures this code.
 
 What is new in a web server:
-  - Many requests can arrive at the same time. Local Qdrant allows one user
-    of its folder, and our index, tables and file list change on upload. So
-    ONE lock lets one request at a time use them. (Simple and safe for one
-    user on one computer; a Qdrant server would remove this limit, Phase 8.)
+  - Many requests can arrive at the same time, and an upload changes the index,
+    the tables and the file list. So a lock lets one request at a time use
+    them. Since Phase 8.4 each user has a space with its own lock
+    (rag/spaces.py): users do not wait for each other.
+  - With RAG_ACCOUNTS=on, every request needs a user (current_user, below).
   - Each chat has its own conversation memory (6.2), found by its
     conversation_id. Two browser tabs never mix their follow-up questions.
   - Each chat also keeps its answers for an hour (rag/session_cache.py): the
@@ -11241,12 +11703,10 @@ import json
 import logging
 import threading
 import time
-import uuid
-from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -11257,64 +11717,25 @@ from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time
                            user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
-from rag import memory
-from rag.memory import Conversation, condense
+from rag import memory, users
+from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
-from rag.retriever import files_named_in, format_source, list_files, load_or_build_store, resolve_files
+from rag.retriever import files_named_in, format_source, resolve_files
 from rag.router import route_note
-from rag.session_cache import SessionAnswers, stands_alone
+from rag.session_cache import stands_alone
 from rag.small_talk import small_talk
-from rag.table_qa import TableDB
-from rag.vector_store import sync_index
+from rag.spaces import Spaces
+from rag.users import User
 
-DATA_FOLDER = Path(config.get("RAG_DATA_FOLDER"))        # Phase 8.1: these come from rag/config.py
 WEB_FOLDER = Path(__file__).resolve().parent.parent / "web"   # the page of Phase 7.2
 MAX_UPLOAD_MB = config.get("RAG_MAX_UPLOAD_MB")          # a bigger file is refused before it is saved
-MAX_CONVERSATIONS = config.get("RAG_MAX_CONVERSATIONS")  # the oldest conversation is forgotten after this
 SOURCE_TEXT_CHARS = 1500      # how much of each source's text /ask returns
 
 
-class Chat(Conversation):
-    """One chat of the web page: the last turns (6.2) and its kept answers."""
-
-    def __init__(self):
-        super().__init__()
-        self.kept = SessionAnswers()
-
-
-class State:
-    """Everything the requests share. Only use it while holding `lock`."""
-    lock = threading.Lock()
-    store = None
-    tables = None
-    files = {}                                   # {stored source: type}, as list_files()
-    conversations = OrderedDict()                # conversation_id -> Chat
-
-    @classmethod
-    def load(cls, sync=False):
-        """Open (or bring up to date) the index, then the tables and the file list."""
-        if sync:
-            cls.store, report = sync_index(str(DATA_FOLDER))
-        else:
-            cls.store, report = load_or_build_store(str(DATA_FOLDER), verbose=False), None
-        cls.tables = TableDB(str(DATA_FOLDER))
-        cls.files = list_files(cls.store)
-        for chat in cls.conversations.values():      # a document changed: kept answers may be wrong now
-            chat.kept.clear()
-        return report
-
-    @classmethod
-    def conversation(cls, conversation_id):
-        """The conversation with this id; a new one (and a new id) if unknown."""
-        for chat in cls.conversations.values():      # empty the kept answers of chats nobody uses
-            chat.kept.drop_old()
-        if conversation_id not in cls.conversations:
-            conversation_id = conversation_id or uuid.uuid4().hex
-            cls.conversations[conversation_id] = Chat()
-            while len(cls.conversations) > MAX_CONVERSATIONS:
-                cls.conversations.popitem(last=False)   # forget the oldest
-        cls.conversations.move_to_end(conversation_id)
-        return conversation_id, cls.conversations[conversation_id]
+SPACES = Spaces()             # Phase 8.4: the documents, index and chats of each user
+COOKIE = "doctalkie_session"
+COOKIE_SECONDS = 30 * 24 * 3600   # the browser forgets it then; the server decides earlier (rag/users.py)
+CLEAN_EVERY = 600             # seconds between two looks for guests who did not come back
 
 
 @asynccontextmanager
@@ -11322,33 +11743,111 @@ async def lifespan(app):
     log.start()                  # Phase 8.2: logs/app.log
     begin = time.monotonic()
     use_fallback_model()         # the main model's daily limit used up -> the fallback model
-    with State.lock:
-        State.load()             # once, when the server starts
-    log.event("start", "Ready", files=len(State.files), chunks=len(State.store), model=config.get("GEMINI_MODEL"),
-              seconds=round(time.monotonic() - begin, 1))
+    stop = threading.Event()
+    if config.get("RAG_ACCOUNTS"):
+        users.prepare()
+        SPACES.prepare_samples()
+        threading.Thread(target=clean_up_often, args=(stop,), daemon=True).start()
+        facts = {"accounts": "on", "users": len(users.all_ids())}
+    else:
+        with SPACES.use(users.OWNER) as space:       # open it now, so that the first question is fast
+            facts = {"files": len(space.files), "chunks": len(space.store)}
+    log.event("start", "Ready", **facts, model=config.get("GEMINI_MODEL"), seconds=round(time.monotonic() - begin, 1))
     yield
+    stop.set()
+    SPACES.close()
     log.event("stop")
+
+
+def clean_up_often(stop):
+    while True:
+        try:
+            SPACES.clean_up()
+        except Exception as e:           # must not end this thread: the next look can work
+            log.problem("clean_up_failed", e)
+        if stop.wait(CLEAN_EVERY):
+            return
 
 
 app = FastAPI(title="DocTalkie", lifespan=lifespan)
 
 
+# ---------------------------------------------------------------- who is it? (Phase 8.4)
+
+def current_user(request: Request):
+    """
+    The user of this request. Every address that touches documents or chats
+    has `user: User = Depends(current_user)`, and without a valid cookie it
+    ends here with 401. tests/test_users.py checks that none was forgotten.
+    """
+    if not config.get("RAG_ACCOUNTS"):
+        return users.OWNER
+    user = users.user_of(request.cookies.get(COOKIE))
+    if user is None:
+        raise HTTPException(401, "Your session has ended. Start again.")
+    return user
+
+
+def about(user):
+    """What the page may know. `key`: under this name the browser saves the chats of this user."""
+    return {"kind": user.kind, "name": user.name, "key": user.id[:12]}
+
+
+@app.get("/me")
+def me(request: Request):
+    """The page asks this first: show the app, or the start screen?"""
+    accounts = config.get("RAG_ACCOUNTS")
+    user = users.user_of(request.cookies.get(COOKIE)) if accounts else users.OWNER
+    return {"accounts": accounts, "user": about(user) if user else None, "guest_hours": config.get("RAG_GUEST_HOURS")}
+
+
+@app.post("/guest")
+def start_as_guest(request: Request, response: Response):
+    """"Try as guest": a new user with the sample files, and the cookie."""
+    if not config.get("RAG_ACCOUNTS"):
+        raise HTTPException(404, "This app has only one user.")
+    user = users.user_of(request.cookies.get(COOKIE))
+    if user is None:
+        user, token = users.new_guest()
+        try:
+            SPACES.fill_with_samples(user)
+        except Exception:
+            SPACES.delete(user.id)       # no half-made user
+            raise
+        # HttpOnly, SameSite: see rag/users.py. secure: with https, never send it without encryption.
+        response.set_cookie(COOKIE, token, max_age=COOKIE_SECONDS, httponly=True,
+                            samesite="lax", secure=request.url.scheme == "https")
+        log.event("guest", user=user.id[:8])
+    return about(user)
+
+
+@app.post("/leave")
+def leave(response: Response, user: User = Depends(current_user)):
+    """A guest leaves: the user, the files and the chats are deleted now."""
+    if user.kind != "guest":
+        raise HTTPException(400, "Only a guest can do this.")
+    SPACES.delete(user.id)
+    response.delete_cookie(COOKIE)
+    log.event("guest_left", user=user.id[:8])
+    return {"left": True}
+
+
 # ---------------------------------------------------------------- /files
 
 @app.get("/files")
-def get_files():
-    with State.lock:
+def get_files(user: User = Depends(current_user)):
+    with SPACES.use(user) as space, space.lock:
         per_file = {}
-        for m in State.store.all_metadata():          # Phase 7.2: chunks per file, for "Delete? (N parts)"
+        for m in space.store.all_metadata():          # Phase 7.2: chunks per file, for "Delete? (N parts)"
             per_file[m["source"]] = per_file.get(m["source"], 0) + 1
         return {"files": [{"name": Path(s).name, "type": kind, "chunks": per_file.get(s, 0)}
-                          for s, kind in sorted(State.files.items())],
-                "chunks": len(State.store),
+                          for s, kind in sorted(space.files.items())],
+                "chunks": len(space.store),
                 "max_upload_mb": MAX_UPLOAD_MB}       # the page checks the size before it sends a file
 
 
 @app.delete("/files/{name}")
-def delete_file(name: str):
+def delete_file(name: str, user: User = Depends(current_user)):
     """
     Phase 7.2: delete a document. The file is removed from data/, then the
     same incremental sync as /upload removes its chunks (sync_index keeps
@@ -11364,13 +11863,13 @@ def delete_file(name: str):
     if safe != name:                                   # it had a folder part
         raise HTTPException(400, "Give only the file name.")
 
-    with State.lock:
-        source = next((s for s in State.files if Path(s).name == name), None)
-        path = DATA_FOLDER / name
+    with SPACES.use(user) as space, space.lock:
+        source = next((s for s in space.files if Path(s).name == name), None)
+        path = space.docs / name
         if source is None or not path.is_file():
             raise HTTPException(404, f"There is no document named {name}.")
         path.unlink()
-        report = State.load(sync=True)
+        report = space.load()
     log.event("delete", type=Path(name).suffix.lower(), chunks=report.chunks_removed)
     return {"name": name, "chunks_removed": report.chunks_removed, "total_chunks": report.total_chunks}
 
@@ -11404,7 +11903,7 @@ def safe_upload_name(filename):
 
 
 @app.post("/upload")
-def upload(file: UploadFile = File(...)):
+def upload(file: UploadFile = File(...), user: User = Depends(current_user)):
     try:
         name = safe_upload_name(file.filename or "")
     except ValueError as e:
@@ -11415,12 +11914,12 @@ def upload(file: UploadFile = File(...)):
     if not content:
         raise HTTPException(400, "The file is empty.")
 
-    with State.lock:
-        path = DATA_FOLDER / name
+    with SPACES.use(user) as space, space.lock:
+        path = space.docs / name
         old = path.read_bytes() if path.exists() else None
         replaced = old is not None
         path.write_bytes(content)
-        report = State.load(sync=True)           # indexes only new or changed files
+        report = space.load()           # indexes only new or changed files
         if any(Path(p).name == name for p in report.errors):
             # Not readable: take it away again (Phase 8.2). It would be in no list, so
             # nobody could delete it. If it replaced a good file, that one comes back.
@@ -11428,7 +11927,7 @@ def upload(file: UploadFile = File(...)):
                 path.write_bytes(old)
             else:
                 path.unlink()
-            State.load(sync=True)
+            space.load()
             # The user gets plain words; the log has the error ("file_failed").
             raise HTTPException(422, "The text of this file could not be read, so it was not added. "
                                      "It may be damaged, or protected with a password.")
@@ -11492,7 +11991,7 @@ def outcome_of(result):
     return "not_found" if NOT_FOUND_ANSWER in result["answer"] else "ok"
 
 
-def logged_answer(request, question, stream=None):
+def logged_answer(request, question, user, stream=None):
     """
     answer_request() with ONE line in the log for each question, also when it
     fails or the user stops it. If it fails because of the server, the user
@@ -11502,7 +12001,8 @@ def logged_answer(request, question, stream=None):
     with log.request() as facts, time_limit():
         outcome, level = "error", logging.ERROR
         try:
-            result = answer_request(request, question, stream)
+            log.note(user=user.id[:8])
+            result = answer_request(request, question, user, stream)
             outcome, level = outcome_of(result), logging.INFO
             log.note(route=result["route"], sources=len(result["sources"]))
             return result
@@ -11531,9 +12031,9 @@ def checked_question(request):
     return question
 
 
-def answer_request(request, question, stream=None):
+def answer_request(request, question, user, stream=None):
     """
-    Answer one question: the work of /ask and of /ask/stream. Returns the full
+    Answer one question from the space of this user: the work of /ask and of /ask/stream. Returns the full
     result as a dict. stream: an AnswerSender, to send the text while it is
     written; the dict at the end is the same with and without it.
     """
@@ -11544,12 +12044,12 @@ def answer_request(request, question, stream=None):
                 "sources": [], "warnings": []}
 
     arrived = time.monotonic()
-    with State.lock:
-        log.note(waited=round(time.monotonic() - arrived, 1))    # for the question of somebody else
-        conversation_id, conversation = State.conversation(request.conversation_id)
+    with SPACES.use(user) as space, space.lock:
+        log.note(waited=round(time.monotonic() - arrived, 1))    # for another question of this user
+        conversation_id, conversation = space.conversation(request.conversation_id)
         only = None
         if request.only:
-            only, unknown = resolve_files(State.files, request.only)
+            only, unknown = resolve_files(space.files, request.only)
             if unknown:
                 raise HTTPException(400, f"No file or type matches {unknown}.")
         # The same question again in this chat? Then no Gemini call at all.
@@ -11558,19 +12058,19 @@ def answer_request(request, question, stream=None):
                 return kept_answer(conversation, question, *kept)
         try:
             standalone = condense(conversation, question)      # Phase 6.2: follow-up questions
-            condensed = not memory.last_failed
+            condensed = not memory.last_failed()
             if not request.fresh and condensed:                # "and Mars?" is complete now: look again
                 if kept := conversation.kept.get(standalone, only):
                     return kept_answer(conversation, question, *kept)
-            sources = files_named_in(standalone, State.files) or only
+            sources = files_named_in(standalone, space.files) or only
             if stream:
                 stream.check()
-            answer, results, route, detail = answer_question(State.store, State.tables, standalone,
-                                                             sources=sources, files=State.files, stream=stream)
+            answer, results, route, detail = answer_question(space.store, space.tables, standalone,
+                                                             sources=sources, files=space.files, stream=stream)
         except Stopped:
             raise
         except Exception as e:   # no API key, no internet, quota used up ...
-            passages = passages_answer(State.store, standalone, e, sources)
+            passages = passages_answer(space.store, standalone, e, sources)
             if passages is None:
                 raise gemini_error(e)
             log.problem("gemini_failed", e)
@@ -11615,8 +12115,8 @@ def kept_answer(conversation, question, standalone, results, result):
 
 
 @app.post("/ask")
-def ask(request: AskRequest):
-    return logged_answer(request, checked_question(request))
+def ask(request: AskRequest, user: User = Depends(current_user)):
+    return logged_answer(request, checked_question(request), user)
 
 
 # ---------------------------------------------------------------- /ask/stream
@@ -11667,7 +12167,7 @@ class AnswerSender(AnswerPrinter):
 
 
 @app.post("/ask/stream")
-async def ask_stream(request: AskRequest):
+async def ask_stream(request: AskRequest, user: User = Depends(current_user)):
     """
     The answer while Gemini writes it. The body is NDJSON: one JSON object on
     each line. The types:
@@ -11698,7 +12198,7 @@ async def ask_stream(request: AskRequest):
     def work():
         try:
             sender = AnswerSender(send, stopped) if streaming_enabled() else None
-            send({"type": "done", **logged_answer(request, question, sender)})
+            send({"type": "done", **logged_answer(request, question, user, sender)})
         except Stopped:
             pass                         # nobody waits; the log has it
         except HTTPException as e:       # logged_answer() makes one of every error
@@ -11722,10 +12222,10 @@ async def ask_stream(request: AskRequest):
 
 
 @app.post("/new")
-def new_conversation(conversation_id: str):
+def new_conversation(conversation_id: str, user: User = Depends(current_user)):
     """Forget a conversation (the terminal app's /new)."""
-    with State.lock:
-        State.conversations.pop(conversation_id, None)
+    with SPACES.use(user) as space, space.lock:
+        space.conversations.pop(conversation_id, None)
     return {"forgotten": conversation_id}
 
 
@@ -11838,7 +12338,17 @@ if __name__ == "__main__":
   </defs>
 </svg>
 
-<div class="app" id="app">
+<div class="gate" id="gate" hidden>
+  <div class="gate-in">
+    <div class="gate-brand">DocTalkie</div>
+    <p class="gate-lead">Ask your documents a question. Get an answer that shows its sources.</p>
+    <button type="button" class="new-chat gate-btn" id="guest">Try as guest</button>
+    <p class="small muted" id="gateNote"></p>
+    <p class="qerr" id="gateErr" role="alert"></p>
+  </div>
+</div>
+
+<div class="app" id="app" hidden>
 
   <aside class="side" id="side" aria-label="Documents and chats">
     <div class="side-in">
@@ -11872,6 +12382,10 @@ if __name__ == "__main__":
           <div class="segs" role="radiogroup" aria-label="Theme">
             <button type="button" class="seg" data-theme="light" role="radio"><span data-icon="sun"></span> Light</button>
             <button type="button" class="seg" data-theme="dark" role="radio"><span data-icon="moon"></span> Dark</button>
+          </div>
+          <div class="account" id="account" hidden>
+            <div class="small muted" id="accountNote"></div>
+            <button type="button" class="link danger-text" id="leave">Leave and delete my data</button>
           </div>
         </div>
         <button type="button" class="settings" id="settings" aria-haspopup="true"><span data-icon="settings"></span> Settings</button>
@@ -12146,8 +12660,8 @@ input, textarea { font: inherit; color: var(--text); }
   .app, .app.closed { display: flex; flex-direction: column; }
   .topbar { display: flex; }
   .side { position: absolute; top: 0; left: 0; bottom: 0; width: 340px; max-width: 85vw; z-index: 6;
-          transform: translateX(-102%); transition: transform .25s ease; box-shadow: 4px 0 20px rgba(0,0,0,.18); }
-  .app.open .side { transform: none; }
+          transform: translateX(-102%); transition: transform .25s ease; }
+  .app.open .side { transform: none; box-shadow: 4px 0 20px rgba(0,0,0,.18); }
   .main { flex: 1; }
   .grip, #hideSide, #showSide, .app.closed #showSide, .spacer { display: none; }
   #closeDrawer { display: inline-flex; }
@@ -12173,6 +12687,19 @@ input, textarea { font: inherit; color: var(--text); }
   .dlg-btns .btn { flex: 1; padding: 12px 0; font-size: 15px; }
   .toast { bottom: 100px; }
 }
+
+/* ---- the start screen (Phase 8.4) ---- */
+[hidden] { display: none !important; }
+.gate { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.gate-in { max-width: 400px; text-align: center; }
+.gate-brand { font-size: 32px; font-weight: 600; color: var(--acc); }
+.gate-lead { font-size: 17px; line-height: 1.5; margin: 10px 0 24px; }
+.gate-btn { width: 100%; justify-content: center; padding: 13px; font-size: 16px; }
+.gate-btn:disabled { opacity: .6; }
+.gate .small { line-height: 1.5; margin-top: 14px; }
+.account { margin-top: 12px; display: grid; gap: 8px; line-height: 1.4; }
+.account .link { text-align: left; }
+.danger-text { color: var(--danger); }
 ```
 
 ### `web/app.js`
@@ -12182,6 +12709,8 @@ input, textarea { font: inherit; color: var(--text); }
   PHASE 7.2: THE WEB PAGE (behaviour)
 
   The page talks to the API of Phase 7.1 (rag/api.py) on the same server:
+      GET    /me             who am I? Without a user, the start screen is shown (Phase 8.4)
+      POST   /guest, /leave  start as a guest; leave and delete everything
       GET    /files          the documents (name, type, chunks)
       POST   /upload         add or replace a document
       DELETE /files/{name}   delete a document
@@ -12199,7 +12728,8 @@ input, textarea { font: inherit; color: var(--text); }
 */
 'use strict';
 
-const STORE_KEY = 'docask.v1';   // the app's old name: a new key would lose the saved chats
+const OWNER_KEY = 'docask.v1';   // the app's old name: a new key would lose the saved chats
+let storeKey = OWNER_KEY;              // with accounts, each user has a key of their own (enter())
 let maxUploadMb = 20;                  // the server sends its own limit with GET /files
 const SIDE_MIN = 200, SIDE_MAX = 420, SIDE_DEFAULT = 260;
 
@@ -12225,7 +12755,7 @@ let state = loadState();
 
 function loadState() {
   try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    const s = JSON.parse(localStorage.getItem(storeKey));
     if (s && Array.isArray(s.chats)) {
       for (const chat of s.chats) {
         for (const m of chat.msgs) {
@@ -12239,7 +12769,7 @@ function loadState() {
 }
 
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  try { localStorage.setItem(storeKey, JSON.stringify(state)); }
   catch (e) { toast('This browser did not save your chats (its storage is full or blocked).'); }
 }
 
@@ -12341,6 +12871,7 @@ async function request(path, options = {}) {
     throw new Error('The server does not answer. Is "python -m rag.api" running?');
   }
   if (!response.ok) {
+    if (response.status === 401) showGate('Your session has ended, and the files of a guest are deleted then. You can start again.');
     let data = null;
     try { data = await response.json(); } catch (e) { /* not JSON */ }
     const detail = data && data.detail;
@@ -13152,6 +13683,65 @@ function setupGrip() {
   grip.addEventListener('dblclick', () => { setSideWidth(SIDE_DEFAULT); save(); });
 }
 
+// ---------------------------------------------------------------- who is it? (Phase 8.4)
+
+/** The start screen, in front of the app. */
+function showGate(message = '') {
+  $('gate').hidden = false;
+  app.hidden = true;
+  $('gateErr').textContent = message;
+  $('guest').disabled = false;
+  $('guest').focus();
+}
+
+/** Open the app for this user. Chats of an earlier guest of this browser are removed: that guest is gone. */
+function enter(user, guestHours) {
+  if (user.kind !== 'owner') {
+    storeKey = OWNER_KEY + '.' + user.key;
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith(OWNER_KEY + '.') && k !== storeKey).forEach((k) => localStorage.removeItem(k));
+    } catch (e) { /* blocked storage: nothing was saved */ }
+    const { theme } = state;
+    state = loadState();
+    state.theme = state.theme || theme;
+    chosen.clear();
+    $('account').hidden = false;
+    $('accountNote').textContent = `You are a guest. Your files and chats are deleted when you are away for ${guestHours} hours.`;
+  }
+  $('gate').hidden = true;
+  app.hidden = false;
+  currentChat();
+  save();
+  renderChats();
+  renderMsgs(true);
+  refreshFiles();
+}
+
+async function openApp() {
+  let me;
+  try { me = await api('/me'); }
+  catch (e) { me = { user: { kind: 'owner' } }; }      // no server: show the app with its usual error
+  const hours = me.guest_hours;
+  $('gateNote').textContent = `No sign-up. You start with 11 sample files about space, and you can add your own. Everything is deleted when you are away for ${hours} hours.`;
+  $('guest').addEventListener('click', async () => {
+    $('guest').disabled = true;
+    $('gateErr').textContent = '';
+    try { enter(await api('/guest', { method: 'POST' }), hours); }
+    catch (e) { showGate(e.message); }
+  });
+  $('leave').addEventListener('click', async () => {
+    const ok = await confirmDialog('Leave and delete your data?', 'Your files and all your chats are deleted now. You cannot undo this.', 'Delete all');
+    if (!ok) return;
+    if (controller) controller.abort();
+    try { await api('/leave', { method: 'POST' }); }
+    catch (e) { toast(e.message, 6000); return; }
+    try { localStorage.removeItem(storeKey); } catch (e) { /* blocked storage */ }
+    closeMenus(); closeDrawer();
+    showGate('Your files and chats are deleted.');
+  });
+  if (me.user) enter(me.user, hours); else showGate();
+}
+
 // ---------------------------------------------------------------- start
 
 function start() {
@@ -13189,11 +13779,7 @@ function start() {
   document.addEventListener('click', closeMenus);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenus(); closeDrawer(); } });
 
-  currentChat();
-  save();
-  renderChats();
-  renderMsgs(true);
-  refreshFiles();
+  openApp();
 }
 
 start();
@@ -19228,6 +19814,8 @@ __pycache__/
 *.pyc
 *.mp3
 vector_db/
+logs/
+users/
 .env
 data_long/
 ```
@@ -19257,6 +19845,11 @@ GEMINI_API_KEY=paste-your-key-here
 # RAG_LOG_FOLDER=logs
 # RAG_HOST=127.0.0.1
 # RAG_PORT=8000
+
+# Users: on = each visitor gets their own space, with a "Try as guest" button
+# RAG_ACCOUNTS=off
+# RAG_USERS_FOLDER=users
+# RAG_GUEST_HOURS=24
 
 # Limits
 # RAG_MAX_UPLOAD_MB=20

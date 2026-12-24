@@ -378,3 +378,14 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | The upload name `a:b.txt` was refused on Linux, but became `b.txt` on Windows | Python's `Path` reads `a:` as a drive on Windows only | A new test failed | The name is cut at the last `/` or `\` by our own code: refused on both systems |
 | The test for an endless SQL query did not see a longer time limit | It checked that the query stops, but not when | Put 12 faults in a copy; the tests caught 11 | The test measures the time too: 12 of 12 |
 | My first search test said 52 of 52 questions fail | It gave the scorer the search results, not their place names | Read the failure: all wrong is a fault in the test, not in the search | Correct input: 51 of 52, as in the evaluation |
+
+### 11.4 Separate users, part 1: spaces and guests (25 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| User A could get the "memory failed" warning of user B | `memory.last_failed` was one variable for the whole server | Listed every shared variable before the change | Kept for each thread (`threading.local`) |
+| The models are not safe for two questions at the same time | Before, the one server lock protected them too; now each user has a lock | Same list | A small lock for the embedding model, the reranker and the OCR. 20 questions of 4 users at once: no mix |
+| The clean-up could delete a guest who arrived at that moment | It read the list of users first, and the folders after that | Read the code again with "what if both happen now?" | Folders first, then users |
+| With `RAG_REWRITE=on`, questions of all users would be in one cache file | The cache was made for one user | Same list of shared things | The server does not start with both settings on, and says why |
+| A test waited forever, and did not fail | It held the lock and waited for a thread that waited for the lock | Planted the fault "one lock for everybody" | The lock is given back first; the test now fails after 20 s, as it must |
+| A light grey line at the left edge on phones | The closed menu kept its shadow | Seen on earlier screenshots | The shadow is there only when the menu is open |

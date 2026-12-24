@@ -20,11 +20,14 @@ Each box comes back in the same shape as pdfplumber's words
 and headings works on OCR output unchanged.
 """
 
+import threading
+
 import numpy as np
 
 MIN_CONFIDENCE = 0.5   # drop boxes the model itself isn't sure about (usually specks or smudges)
 
 _engine = None
+_lock = threading.Lock()     # Phase 8.4: one image at a time
 
 
 def get_engine():
@@ -47,7 +50,8 @@ def ocr_image(image, scale=1.0):
                   (scale 300/72) comes back in PDF points, like real PDF words.
       confidence  average confidence of the kept boxes (0-1), or None if nothing was read.
     """
-    result, _ = get_engine()(np.array(image.convert("RGB")))
+    with _lock:
+        result, _ = get_engine()(np.array(image.convert("RGB")))
     words = []
     for box, text, score in result or []:
         score = float(score)

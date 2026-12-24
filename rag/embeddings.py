@@ -35,6 +35,7 @@ Two things change with the model and are kept in EMBED_MODELS:
     text ~0.0-0.2; BGE gives it ~0.4-0.6. So MIN_SCORE must be set per model.
 """
 
+import threading
 import warnings
 from typing import NamedTuple
 
@@ -75,15 +76,20 @@ MODEL = EMBED_MODELS[embed_model_key()]   # read once, at start
 MODEL_NAME = MODEL.name
 DIMENSIONS = MODEL.dimensions
 
+# Phase 8.4: questions of several users run at the same time, but the model and
+# its tokenizer can do only one thing at a time ("Already borrowed" error).
+# RLock: the same thread may take it twice (encode -> get_model).
+MODEL_LOCK = threading.RLock()
 _model = None  # loaded once, on first use (loading takes a few seconds)
 
 
 def get_model():
     global _model
-    if _model is None:
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-        _model = SentenceTransformer(MODEL_NAME, device=device)
-    return _model
+    with MODEL_LOCK:
+        if _model is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            _model = SentenceTransformer(MODEL_NAME, device=device)
+        return _model
 
 
 def embed_texts(texts, batch_size=32):
@@ -96,13 +102,14 @@ def embed_texts(texts, batch_size=32):
     similarity of two vectors is just their dot product (see cosine_similarity).
     """
     model = get_model()
-    vectors = model.encode(
-        texts,
-        batch_size=batch_size,            # embed 32 texts at a time (faster on GPU)
-        normalize_embeddings=True,
-        convert_to_numpy=True,
-        show_progress_bar=len(texts) > 100,
-    )
+    with MODEL_LOCK:
+        vectors = model.encode(
+            texts,
+            batch_size=batch_size,            # embed 32 texts at a time (faster on GPU)
+            normalize_embeddings=True,
+            convert_to_numpy=True,
+            show_progress_bar=len(texts) > 100,
+        )
     return vectors.astype(np.float32)
 
 
@@ -116,7 +123,9 @@ def count_tokens(text):
     """Phase 3.1: the number of tokens (word pieces) the model sees in `text`,
     without the 2 special tokens it adds around every text ([CLS], [SEP]).
     "Kestrel" -> ["kest", "##rel"] = 2 tokens; numbers and rare words cost more."""
-    return len(get_model().tokenizer.tokenize(text))
+    model = get_model()
+    with MODEL_LOCK:
+        return len(model.tokenizer.tokenize(text))
 
 
 def embed_query(text):

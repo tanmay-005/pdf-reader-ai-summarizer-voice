@@ -21,6 +21,8 @@ Its scores are "logits": any number, higher = better (about -11 for an
 unrelated chunk, +1 or more for a good match). They are NOT 0-1 similarities.
 """
 
+import threading
+
 from rag import config
 
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
@@ -30,6 +32,7 @@ RERANK_CANDIDATES = 30     # how many search results the reranker re-sorts
 #   20: 152 / 146 of 182    30: 153 / 150    40: 152 / 149    60: 153 / 151, but slower
 
 _model = None
+_lock = threading.Lock()     # Phase 8.4: one question at a time, as for the embedding model
 
 
 def rerank_enabled():
@@ -54,7 +57,8 @@ def rerank(question, results, k):
     """
     if not results:
         return []
-    scores = get_reranker().predict([(question, r.text) for r in results])
+    with _lock:
+        scores = get_reranker().predict([(question, r.text) for r in results])
     for r, s in zip(results, scores):
         r.rerank_score = float(s)
     return sorted(results, key=lambda r: r.rerank_score, reverse=True)[:k]

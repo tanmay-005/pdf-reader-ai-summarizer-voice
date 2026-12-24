@@ -111,6 +111,18 @@ def close_clients():
     _clients.clear()
 
 
+def close_client(folder):
+    """Phase 8.4: free one local index (its memory, and its files on Windows). A server stays connected."""
+    client = _clients.pop(str(Path(folder).resolve()), None)
+    if client:
+        client.close()
+
+
+def drop_collection(folder):
+    """Phase 8.4: delete an index on a Qdrant SERVER (a local one is deleted with its folder)."""
+    get_client(folder).delete_collection(collection_name(folder))
+
+
 class QdrantStore:
     """Qdrant backend ("qdrant"): local folder by default, a server if QDRANT_URL is set."""
 
@@ -163,6 +175,24 @@ class QdrantStore:
                 payload={"text": d.text, "metadata": d.metadata}))
         for i in range(0, len(points), BATCH):
             self.client.upsert(self.name, points=points[i:i + BATCH])
+
+    def copy_from(self, other, new_sources):
+        """
+        Phase 8.4: copy all points of another store, with their vectors, so
+        nothing is read or embedded again.
+        new_sources: {source in the other store: source here}.
+        """
+        offset = None
+        while True:
+            points, offset = other.client.scroll(other.name, limit=BATCH, offset=offset,
+                                                 with_payload=True, with_vectors=True)
+            self.client.upsert(self.name, points=[self.models.PointStruct(
+                id=uuid.uuid4().hex, vector=p.vector,
+                payload={**p.payload, "metadata": {**p.payload["metadata"],
+                                                   "source": new_sources[p.payload["metadata"]["source"]]}})
+                for p in points])
+            if offset is None:
+                return
 
     def keep_only_sources(self, sources):
         """Delete points whose metadata.source is NOT in `sources`; returns how many."""

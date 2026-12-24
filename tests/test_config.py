@@ -63,4 +63,5 @@ def test_env_example_shows_the_real_defaults():
     assert len(lines) > 10
     for name, value in lines:
         if name not in ("GEMINI_API_KEY", "QDRANT_URL"):      # these show an example, not a default
-            assert value == str(config.SETTINGS[name].default), name
+            default = config.SETTINGS[name].default
+            assert value == ({True: "on", False: "off"}[default] if isinstance(default, bool) else str(default)), name

@@ -223,8 +223,8 @@ input, textarea { font: inherit; color: var(--text); }
   .app, .app.closed { display: flex; flex-direction: column; }
   .topbar { display: flex; }
   .side { position: absolute; top: 0; left: 0; bottom: 0; width: 340px; max-width: 85vw; z-index: 6;
-          transform: translateX(-102%); transition: transform .25s ease; box-shadow: 4px 0 20px rgba(0,0,0,.18); }
-  .app.open .side { transform: none; }
+          transform: translateX(-102%); transition: transform .25s ease; }
+  .app.open .side { transform: none; box-shadow: 4px 0 20px rgba(0,0,0,.18); }
   .main { flex: 1; }
   .grip, #hideSide, #showSide, .app.closed #showSide, .spacer { display: none; }
   #closeDrawer { display: inline-flex; }
@@ -250,3 +250,16 @@ input, textarea { font: inherit; color: var(--text); }
   .dlg-btns .btn { flex: 1; padding: 12px 0; font-size: 15px; }
   .toast { bottom: 100px; }
 }
+
+/* ---- the start screen (Phase 8.4) ---- */
+[hidden] { display: none !important; }
+.gate { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.gate-in { max-width: 400px; text-align: center; }
+.gate-brand { font-size: 32px; font-weight: 600; color: var(--acc); }
+.gate-lead { font-size: 17px; line-height: 1.5; margin: 10px 0 24px; }
+.gate-btn { width: 100%; justify-content: center; padding: 13px; font-size: 16px; }
+.gate-btn:disabled { opacity: .6; }
+.gate .small { line-height: 1.5; margin-top: 14px; }
+.account { margin-top: 12px; display: grid; gap: 8px; line-height: 1.4; }
+.account .link { text-align: left; }
+.danger-text { color: var(--danger); }
