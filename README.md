@@ -85,7 +85,7 @@ Now greetings get a fixed reply. The same question twice in one chat gets the sa
 ## 🧠 How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     Q(["💬 Your question"]) --> M["Memory<br/>what does 'it' mean?"]
     M --> R{"Router<br/>which way?"}
     R -->|"find a fact"| S["Two searches<br/>meaning + keywords"]
@@ -101,14 +101,14 @@ flowchart LR
     style R fill:#FAEEDA,color:#633806,stroke:#EBA35A
 ```
 
-Every part was written by hand, without LangChain or LlamaIndex, to understand what happens inside.
+The whole pipeline is built from scratch, without LangChain or LlamaIndex, to understand what happens inside.
 
 <details>
 <summary><b>What happens when you upload a file?</b></summary>
 <br>
 
 ```mermaid
-flowchart LR
+flowchart TD
     F(["📄 File"]) --> L["Loader for its type<br/>columns, tables, headings"]
     L -->|"scan or image"| O["OCR"]
     L --> C["Clean the text<br/>hyphens, page headers"]
@@ -154,7 +154,7 @@ It reads **PDF, scanned PDF, Word, Excel, PowerPoint, HTML, CSV, JSON, Markdown,
 <summary><b>How honest are these numbers?</b></summary>
 <br>
 
-- Another AI grades the answers, and it makes mistakes. All 60 were also read by hand: one "wrong" answer was in fact right, which makes 57. The chart shows the judge's 56.
+- Another AI grades the answers, and it makes mistakes. A second review compared all 60 with the answer key: one "wrong" answer was in fact right, which makes 57. The chart shows the judge's 56.
 - The questions were written for this project, and some fixes came from studying the misses. New documents can score lower.
 - The attack test is small: 14 attacks, one model.
 - Every result file is in [`eval/results`](eval/results), including the bad ones.
