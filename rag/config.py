@@ -65,6 +65,17 @@ SETTINGS = {
     "RAG_PUBLIC_URL": Setting("", "the address that visitors type (empty = http://127.0.0.1 and the port)"),
     "RAG_GUEST_HOURS": Setting(24, "a guest who does not come back for this time is deleted, with all files"),
     "RAG_OPEN_SPACES": Setting(50, "users whose index stays open in memory"),
+    # --- limits for visitors (only with accounts; rag/limits.py) ---
+    "RAG_GUEST_QUESTIONS": Setting(15, "questions of one guest for each day"),
+    "RAG_USER_QUESTIONS": Setting(40, "questions of one user with a Google account for each day"),
+    "RAG_DAY_CALLS": Setting(450, "Gemini calls of all users together for each day (the free limit is 500)"),
+    "RAG_GUESTS_PER_ADDRESS": Setting(5, "new guests from one internet address for each day"),
+    "RAG_DAY_GUESTS": Setting(200, "new guests for each day, all together"),
+    "RAG_USER_FILES": Setting(30, "files of one user (11 are the sample files)", low=12),
+    "RAG_USER_MB": Setting(50, "size of all files of one user"),
+    "RAG_USER_UPLOADS": Setting(30, "uploads of one user for each day"),
+    "RAG_FILE_SECONDS": Setting(120, "longest time to read one file", low=5),
+    "RAG_MIN_FREE_MB": Setting(1000, "no new files or guests if the disk has less space"),
     # --- limits ---
     "RAG_MAX_UPLOAD_MB": Setting(20, "biggest file that can be uploaded", high=1000),
     "RAG_MAX_QUESTION_CHARS": Setting(2000, "longest question"),
@@ -123,6 +134,12 @@ def get(name):
             raise ConfigError(f"{name} must be one of {', '.join(setting.choices)}, not {text!r}")
         return text.lower()
     return text
+
+
+def without_secrets():
+    """The environment for another process that must not know the keys (rag/reader.py).
+    Empty, and not missing: else that process would take them from .env."""
+    return {**os.environ, **{name: "" for name, setting in SETTINGS.items() if setting.secret}}
 
 
 def check():

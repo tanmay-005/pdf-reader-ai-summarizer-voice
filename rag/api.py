@@ -67,10 +67,11 @@ from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time
                            user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
-from rag import chats, google_login, memory, users
+from rag import chats, google_login, limits, memory, users
 from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, resolve_files
+from rag.reader import READER
 from rag.router import route_note
 from rag.session_cache import stands_alone
 from rag.small_talk import small_talk
@@ -99,6 +100,7 @@ async def lifespan(app):
     if config.get("RAG_ACCOUNTS"):
         SPACES.prepare_samples()
         threading.Thread(target=clean_up_often, args=(stop,), daemon=True).start()
+        threading.Thread(target=warm_up_reader, daemon=True).start()
         facts = {"accounts": "on", "users": len(users.all_ids() - {users.OWNER.id})}
     else:
         with SPACES.use(users.OWNER) as space:       # open it now, so that the first question is fast
@@ -107,7 +109,15 @@ async def lifespan(app):
     yield
     stop.set()
     SPACES.close()
+    READER.close()
     log.event("stop")
+
+
+def warm_up_reader():
+    try:
+        READER.warm_up()
+    except Exception as e:               # the first upload tries again
+        log.problem("reader_failed", e)
 
 
 def clean_up_often(stop):
@@ -169,6 +179,10 @@ def start_as_guest(request: Request, response: Response):
         raise HTTPException(404, "This app has only one user.")
     user = users.user_of(request.cookies.get(COOKIE))
     if user is None:
+        try:
+            limits.start_guest(request.client.host if request.client else "")
+        except limits.LimitReached as e:
+            raise HTTPException(429, str(e))
         user, token = users.new_guest()
         try:
             SPACES.fill_with_samples(user)
@@ -189,6 +203,15 @@ def leave(response: Response, user: User = Depends(current_user)):
     response.delete_cookie(COOKIE)
     log.event("user_deleted", user=user.id[:8], kind=user.kind)
     return {"left": True}
+
+
+@app.get("/limits")
+def get_limits(user: User = Depends(current_user)):
+    """How much of today is left? For the settings menu (rag/limits.py)."""
+    if user == users.OWNER:
+        return {}
+    with SPACES.use(user) as space:
+        return limits.overview(user, space)
 
 
 # ---- Google (rag/google_login.py explains the steps)
@@ -354,24 +377,35 @@ def upload(file: UploadFile = File(...), user: User = Depends(current_user)):
         raise HTTPException(413, f"The file is bigger than {MAX_UPLOAD_MB} MB.")
     if not content:
         raise HTTPException(400, "The file is empty.")
+    try:
+        with limits.at_once(user), SPACES.use(user) as space, space.lock:
+            return add_file(user, space, name, content)
+    except limits.LimitReached as e:
+        raise HTTPException(429, str(e))
 
-    with SPACES.use(user) as space, space.lock:
-        path = space.docs / name
-        old = path.read_bytes() if path.exists() else None
-        replaced = old is not None
-        path.write_bytes(content)
-        report = space.load()           # indexes only new or changed files
-        if any(Path(p).name == name for p in report.errors):
-            # Not readable: take it away again (Phase 8.2). It would be in no list, so
-            # nobody could delete it. If it replaced a good file, that one comes back.
-            if replaced:
-                path.write_bytes(old)
-            else:
-                path.unlink()
-            space.load()
-            # The user gets plain words; the log has the error ("file_failed").
-            raise HTTPException(422, "The text of this file could not be read, so it was not added. "
-                                     "It may be damaged, or protected with a password.")
+
+def add_file(user, space, name, content):
+    """Save and index an uploaded file. Only while holding space.lock."""
+    limits.start_upload(user, space, name, len(content))
+    path = space.docs / name
+    old = path.read_bytes() if path.exists() else None
+    replaced = old is not None
+    path.write_bytes(content)
+    report = space.load()           # indexes only new or changed files
+    error = next((e for p, e in report.errors.items() if Path(p).name == name), None)
+    if error:
+        # Not readable: take it away again (Phase 8.2). It would be in no list, so
+        # nobody could delete it. If it replaced a good file, that one comes back.
+        if replaced:
+            path.write_bytes(old)
+        else:
+            path.unlink()
+        space.load()
+        if error.startswith("FileRefused: "):            # too long, too big: its text is for the user
+            raise HTTPException(422, error.removeprefix("FileRefused: "))
+        # The user gets plain words; the log has the error ("file_failed").
+        raise HTTPException(422, "The text of this file could not be read, so it was not added. "
+                                 "It may be damaged, or protected with a password.")
     log.event("upload", type=Path(name).suffix.lower(), kb=len(content) // 1024, replaced=replaced,
               chunks=report.chunks_added, seconds=round(report.seconds, 1))
     return {"name": name, "replaced": replaced, "chunks_added": report.chunks_added,
@@ -441,6 +475,7 @@ def logged_answer(request, question, user, stream=None):
     sees the id of that line: "Error number 3f9a1c20".
     """
     begin = time.monotonic()
+    limits.start_question(user)
     with log.request() as facts, time_limit():
         outcome, level = "error", logging.ERROR
         try:
@@ -461,6 +496,7 @@ def logged_answer(request, question, user, stream=None):
                 error = HTTPException(error.status_code, f"{error.detail} (Error number {facts['id']})")
             raise error from None
         finally:
+            limits.end_question(user, facts.get("calls", 0))
             line = {k: v for k, v in facts.items() if k != "id"}
             log.event("question", level=level, outcome=outcome, seconds=round(time.monotonic() - begin, 1),
                       chars=len(question), **line)
@@ -473,6 +509,15 @@ def for_page(result):
 
 
 def saved_answer(request, question, user, stream=None):
+    """answer_and_save() inside the limits of the user (rag/limits.py)."""
+    try:
+        with limits.at_once(user):
+            return answer_and_save(request, question, user, stream)
+    except limits.LimitReached as e:
+        raise HTTPException(429, str(e))
+
+
+def answer_and_save(request, question, user, stream):
     """logged_answer(), and the database gets the question before it and the answer (or the error) after it."""
     request.conversation_id = request.conversation_id or uuid.uuid4().hex
     try:
@@ -490,6 +535,9 @@ def saved_answer(request, question, user, stream=None):
         raise
     except HTTPException as e:
         chats.finish(attempt, error=e.detail)
+        raise
+    except limits.LimitReached as e:
+        chats.finish(attempt, error=str(e))
         raise
     real = result["route"] != "small_talk" and not result["passages_only"]     # only these are turns of the memory
     chats.finish(attempt, for_page(result), complete=(result["understood_as"] or question) if real else None)
@@ -806,6 +854,33 @@ async def log_requests(request, call_next):
                       method=request.method, path=path, status=response.status_code,
                       seconds=round(time.monotonic() - begin, 1))
         return response
+
+
+API_PAGES = ("/docs", "/redoc", "/openapi.json")
+MAX_BODY = {"/upload": (MAX_UPLOAD_MB + 1) * 2**20, "/chats/import": 20 * 2**20}
+MAX_OTHER_BODY = 2**20
+
+
+@app.middleware("http")
+async def refuse_early(request, call_next):
+    """
+    Phase 8.5: what must stop before the app looks at the request.
+    The size: FastAPI saves a whole upload on the disk BEFORE upload() runs, so
+    its check of the size is too late for a request of 50 GB. The web server
+    makes sure that not more bytes come than Content-Length says; a request
+    that does not say it ("chunked") is refused. Browsers always say it.
+    The API pages are a map of the app: for the owner, not for visitors.
+    """
+    path = request.url.path
+    if config.get("RAG_ACCOUNTS") and path.startswith(API_PAGES):
+        return JSONResponse({"detail": "Not Found"}, 404)
+    if "transfer-encoding" in request.headers:
+        return JSONResponse({"detail": "The request must say its size."}, 411)
+    size = request.headers.get("content-length", "0")
+    if not size.isdecimal() or int(size) > MAX_BODY.get(path, MAX_OTHER_BODY):
+        detail = f"The file is bigger than {MAX_UPLOAD_MB} MB." if path == "/upload" else "The request is too big."
+        return JSONResponse({"detail": detail}, 413)
+    return await call_next(request)
 
 
 @app.middleware("http")

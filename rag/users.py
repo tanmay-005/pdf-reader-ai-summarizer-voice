@@ -61,7 +61,7 @@ def connect():
 
 def prepare():
     """Make the tables (once, when the server starts)."""
-    from rag import chats                             # imported here: chats imports users
+    from rag import chats, limits                     # imported here: they import users
     with closing(connect()) as db, db:
         db.execute("PRAGMA journal_mode = WAL")       # reading and writing at the same time
         db.execute("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, "
@@ -77,6 +77,7 @@ def prepare():
         # The owner has no session: nobody can get in as the owner when accounts are on.
         db.execute("INSERT OR IGNORE INTO users VALUES (?, ?, ?, ?, ?)", (*OWNER, _now(), _now()))
         chats.prepare(db)
+        limits.prepare(db)
 
 
 def _hash(token):
@@ -133,6 +134,13 @@ def google_user(person):
             return None
         db.execute("UPDATE users SET name = ?, seen = ? WHERE id = ?", (person.email, _now(), row[0]))
     return User(row[0], "google", person.email)
+
+
+def sub_of(user_id):
+    """Google's number for this user, or None."""
+    with closing(connect()) as db:
+        row = db.execute("SELECT sub FROM google_accounts WHERE user_id = ?", (user_id,)).fetchone()
+    return row[0] if row else None
 
 
 def new_google_user(person):

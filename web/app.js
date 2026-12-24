@@ -1052,6 +1052,17 @@ async function enter(user, guestHours, google = false) {
   refreshFiles();
 }
 
+/** "4 of 15 questions used today", each time the settings open. The owner has no limits. */
+async function showLimits() {
+  if ($('account').hidden) return;
+  try {
+    const l = await api('/limits');
+    const hours = l.hours_left === 1 ? '1 hour' : `${l.hours_left} hours`;
+    $('limitNote').textContent = `Today: ${l.questions.used} of ${l.questions.limit} questions (new ones in ${hours}). ` +
+      `Files: ${l.files.used} of ${l.files.limit}, ${l.mb.used} of ${l.mb.limit} MB.`;
+  } catch (e) { $('limitNote').textContent = ''; }
+}
+
 async function openApp() {
   let me;
   try { me = await api('/me'); }
@@ -1106,7 +1117,7 @@ function start() {
   $('find').addEventListener('input', () => { openMenu = null; renderChats(); });
   $('clearAll').addEventListener('click', (e) => { e.stopPropagation(); clearAll(); });
 
-  $('settings').addEventListener('click', (e) => { e.stopPropagation(); const p = $('settingsPop'); p.hidden = !p.hidden; });
+  $('settings').addEventListener('click', (e) => { e.stopPropagation(); const p = $('settingsPop'); p.hidden = !p.hidden; if (!p.hidden) showLimits(); });
   $('settingsPop').addEventListener('click', (e) => e.stopPropagation());
   document.querySelectorAll('.seg').forEach((s) => s.addEventListener('click', () => { state.theme = s.dataset.theme; setTheme(state.theme); save(); }));
 

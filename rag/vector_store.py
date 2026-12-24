@@ -334,12 +334,13 @@ def opening_of(chunks):
 
 
 def sync_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None,
-               rebuild=False, backend=None, only=None, unit=None):
+               rebuild=False, backend=None, only=None, unit=None, load=None):
     """
     Bring the index in line with the files in `data_folder`, doing as little
     work as possible. Returns (store, SyncReport).
     The index lives in db_folder/<backend>/, e.g. vector_db/chroma/.
     only: index just these file names (see find_files); others count as absent.
+    load: another function in place of load_file (Phase 8.5: rag/reader.py).
     """
     start = time.time()
     data_folder = data_folder or config.get("RAG_DATA_FOLDER")   # None = the folders of the app (rag/config.py)
@@ -380,7 +381,7 @@ def sync_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None,
     files = {p: known[p] for p in unchanged}
     for path in report.new + report.changed:
         try:
-            chunks = chunk_documents(load_file(path), **options)
+            chunks = chunk_documents((load or load_file)(path), **options)
             store.add_documents(chunks)
         except Exception as e:
             report.errors[path] = f"{type(e).__name__}: {e}"

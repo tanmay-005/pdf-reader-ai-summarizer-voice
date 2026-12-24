@@ -28,7 +28,7 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from pathlib import Path
 
-from rag import chats, config, log, users
+from rag import chats, config, log, reader, users
 from rag.evaluation import load_eval_documents
 from rag.memory import Conversation
 from rag.retriever import list_files
@@ -64,7 +64,9 @@ class Space:
     def load(self):
         """Bring the index up to date with the folder, then the tables and the file list."""
         self.docs.mkdir(parents=True, exist_ok=True)
-        self.store, report = sync_index(str(self.docs), str(self.index))
+        # Files of visitors are read in a separate process, which can be stopped (rag/reader.py)
+        load = None if self.user_id == users.OWNER.id else reader.READER.load
+        self.store, report = sync_index(str(self.docs), str(self.index), load=load)
         self.tables = TableDB(str(self.docs))
         self.files = list_files(self.store)
         for chat in self.conversations.values():     # a document changed: kept answers may be wrong now

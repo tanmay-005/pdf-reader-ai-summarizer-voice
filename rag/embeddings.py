@@ -80,6 +80,7 @@ DIMENSIONS = MODEL.dimensions
 # its tokenizer can do only one thing at a time ("Already borrowed" error).
 # RLock: the same thread may take it twice (encode -> get_model).
 MODEL_LOCK = threading.RLock()
+LOCKED_TEXTS = 128
 _model = None  # loaded once, on first use (loading takes a few seconds)
 
 
@@ -102,15 +103,17 @@ def embed_texts(texts, batch_size=32):
     similarity of two vectors is just their dot product (see cosine_similarity).
     """
     model = get_model()
-    with MODEL_LOCK:
-        vectors = model.encode(
-            texts,
-            batch_size=batch_size,            # embed 32 texts at a time (faster on GPU)
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-            show_progress_bar=len(texts) > 100,
-        )
-    return vectors.astype(np.float32)
+    parts = []
+    for i in range(0, max(len(texts), 1), LOCKED_TEXTS):
+        with MODEL_LOCK:                      # Phase 8.5: free it between the parts, so that a question
+            parts.append(model.encode(        # of somebody else does not wait for a whole long document
+                texts[i:i + LOCKED_TEXTS],
+                batch_size=batch_size,        # embed 32 texts at a time (faster on GPU)
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            ))
+    return np.concatenate(parts).astype(np.float32)
 
 
 def max_tokens():

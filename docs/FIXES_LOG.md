@@ -408,3 +408,14 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | `localhost` and `127.0.0.1` would break the sign-in | The same computer, but two sites for cookies: the `state` cookie would be missing | Thought about what the user types | The app first goes to the address that Google knows |
 | Behind a proxy, the cookie would not be `Secure` | The proxy takes the https away, so the app sees http | Read my code of part 1 again for the deployment | `RAG_PUBLIC_URL` counts too |
 | A test did not see the fault "a login works twice" | The fake Google also refuses a used code, and that hid our fault | Planted 8 faults: 7 caught | The test also checks our side alone: 8 of 8 |
+
+### 11.7 Limits and safety (25 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| One visitor could use all free Gemini calls of the day | No limits | Listed everything that a visitor can use up | Limits for each user, for each address and for all together (`rag/limits.py`) |
+| A request of 50 GB could fill the disk, with a size check in place | FastAPI saves the upload before our function runs | Read the order in which a request is handled | `Content-Length` is checked first; a request without it is refused |
+| "Delete my account" would give new questions | The counter belonged to the user id | Thought like an attacker | It belongs to a hash of Google's number |
+| The tests stopped with `MemoryError` | Each reader process loaded the search model (about 1 GB), only for its word list | Looked at what the reader really imports | The server sends the word list; the reader starts in about 1 s |
+| A long document would block the questions of everybody | The search model was locked for all parts together | Read the lock of part 8.4 again | Free after each 128 parts |
+| `reader.py` read the environment directly | Only `config.py` may do that | The settings test failed | `config.without_secrets()` |

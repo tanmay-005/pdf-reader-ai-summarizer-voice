@@ -7,7 +7,7 @@ import pytest
 from conftest import SAMPLES
 from fastapi.testclient import TestClient
 
-from rag import api, spaces, users
+from rag import api, reader, spaces, users
 
 pytestmark = pytest.mark.models
 OPEN_TO_ALL = {"/", "/me", "/guest", "/login/google", "/login/google/callback"}                 # every other address needs a user
@@ -21,6 +21,8 @@ def server(tmp_path_factory):
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("RAG_ACCOUNTS", "on")
         patch.setenv("RAG_USERS_FOLDER", str(tmp_path_factory.mktemp("users")))
+        patch.setenv("RAG_GUESTS_PER_ADDRESS", "1000")       # all tests come from one address (test_limits.py has the real one)
+        patch.setenv("RAG_MIN_FREE_MB", "1")
         patch.setattr(api, "SPACES", spaces.Spaces())
         with TestClient(api.app, raise_server_exceptions=False):
             yield
@@ -98,6 +100,7 @@ def test_a_guest_can_ask_at_once(server, gemini, monkeypatch):
     def not_again(path):
         raise AssertionError("the sample files were read again")
     monkeypatch.setattr("rag.vector_store.load_file", not_again)
+    monkeypatch.setattr(reader.READER, "load", not_again)
     client = browser()
     client.post("/guest")
     assert names(client) == set(SAMPLES)                     # exactly the public files, nothing else of data/

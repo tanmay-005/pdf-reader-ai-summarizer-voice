@@ -235,3 +235,10 @@ def test_no_private_text_is_in_the_log(web, gemini, events, capsys):
 def test_without_accounts_there_are_no_guests(web):
     assert web.post("/guest").status_code == 404
     assert web.get("/me").json()["user"]["kind"] == "owner"
+
+
+def test_the_owner_has_no_limits(web, ask, monkeypatch):
+    for name in ("RAG_GUEST_QUESTIONS", "RAG_USER_QUESTIONS", "RAG_DAY_CALLS"):
+        monkeypatch.setenv(name, "1")
+    assert [ask(fresh=True).status_code for _ in range(4)] == [200] * 4
+    assert web.get("/limits").json() == {} and web.get("/docs").status_code == 200

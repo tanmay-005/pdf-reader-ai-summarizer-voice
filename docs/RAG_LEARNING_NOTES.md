@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-25. Phase 8.4 (separate spaces, guests, chats in a database, sign in with Google) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
+**Last updated:** 2026-12-25. Phase 8.5 (limits and safety) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
 
 ---
 
@@ -63,12 +63,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 39. Phase 8.2: The log and error handling
 40. Phase 8.3: Automatic tests
 41. Phase 8.4: Separate users
-42. Problems we hit and how we fixed them
-43. Concept questions I asked
-44. How to run everything
-45. Commit history
-46. Roadmap (what's next)
-47. Appendix: full source code
+42. Phase 8.5: Limits and safety
+43. Problems we hit and how we fixed them
+44. Concept questions I asked
+45. How to run everything
+46. Commit history
+47. Roadmap (what's next)
+48. Appendix: full source code
 
 ---
 
@@ -2453,7 +2454,7 @@ python -m rag.api
 # then open http://127.0.0.1:8000
 ```
 
-The design is the FINAL mockup of section 46 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
+The design is the FINAL mockup of section 47 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
 
 | Part | What it does | API call |
 |---|---|---|
@@ -3571,7 +3572,68 @@ If Google says `redirect_uri_mismatch`: the address in step 4 is not exactly the
 
 **Question for you:** why must the SERVER, and not the page, exchange the code for the token?
 
-## 42. Problems we hit and how we fixed them
+## 42. Phase 8.5: Limits and safety
+
+**Goal:** one visitor cannot use up the free Gemini calls, fill the disk, or stop the server. Without this, the app must not go on the internet.
+
+### What one visitor could do before, and what stops it now
+
+| Attack | What stops it | Setting (default) |
+|---|---|---|
+| Ask all day until the free calls are gone | Questions for each user and day | `RAG_GUEST_QUESTIONS` (15), `RAG_USER_QUESTIONS` (40) |
+| Many visitors together do the same | Gemini calls of all users, a little below Google's 500 | `RAG_DAY_CALLS` (450) |
+| Delete the cookie and be a new guest again and again | New guests for each internet address, and for all together | `RAG_GUESTS_PER_ADDRESS` (5), `RAG_DAY_GUESTS` (200) |
+| Delete the account and sign in again | The counter belongs to a hash of Google's number, not to the user | |
+| Send 100 questions at the same moment | Only 3 requests of one user work at once | |
+| Fill the disk with files | Number, total size, uploads for each day, free space | `RAG_USER_FILES` (30), `RAG_USER_MB` (50), `RAG_USER_UPLOADS` (30), `RAG_MIN_FREE_MB` (1000) |
+| Send one request of 50 GB | The size is checked before the request is read | |
+| A file that takes hours to read, or crashes the reader | A separate process with a time limit | `RAG_FILE_SECONDS` (120) |
+| A "zip bomb": 1 MB that unpacks to many GB | The size inside is checked first | |
+| Look at the map of the app (`/docs`) | 404 for visitors | |
+
+On your own computer (`RAG_ACCOUNTS=off`) there are no limits.
+
+### Take first, give back later (`rag/limits.py`)
+
+If the app looks first ("14 of 15 used, one place is free") and counts at the end, 50 questions at the same moment all see a free place. This fault is called "check then act". So one SQL statement does both:
+
+```sql
+INSERT ... ON CONFLICT DO UPDATE SET amount = amount + 1 WHERE amount < limit
+```
+
+The database lets only one writer in at a time. If the question needed no Gemini call ("hi", a kept answer), it is given back.
+
+**One question is not always the same price.** A normal question needs up to 3 calls. A very long document needs one call for each part. So each 3 calls count as one question.
+
+**The day is Google's day.** Google counts from midnight in California, so our counters do too. In India that is 13:30 in winter and 12:30 in summer.
+
+**No internet addresses are saved.** The counter for addresses is only in memory. An IPv6 home has billions of addresses, so the whole block (/64) counts as one.
+
+### A separate process reads the files (`rag/reader.py`)
+
+Python cannot stop a thread, but it can end a process. The server sends a path, and the worker sends the text back as one line of JSON. If the time is over, the worker is ended, the user gets a plain message, and the next file gets a new worker.
+
+The worker reads files from strangers, so it gets as little as possible ("least privilege"):
+
+- no Gemini key and no Google secret
+- it answers with JSON; with `pickle`, an evil answer could run code in the server
+- on Linux, at most 4 GB of memory
+
+My first version loaded the search model in the worker, only for its word list. That needed about 1 GB more, and my computer ran out of memory in the tests. Now the server sends the word list.
+
+### Long documents do not block the others
+
+The search model does one thing at a time. A document with 5,000 parts would hold it for a long time, and every question would wait. Now it is free again after each 128 parts.
+
+### Tests
+
+23 new tests, and 10 planted faults: 10 of 10 caught.
+
+**Limits that stay:** many computers together (a real DDoS attack) can still be too much; the host or a service in front must stop that (Phase 9). Behind a proxy, the server must see the real address of the visitor; we check that at the deployment.
+
+**Question for you:** why does a question that failed still count?
+
+## 43. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -3667,7 +3729,7 @@ If Google says `redirect_uri_mismatch`: the address in step 4 is not exactly the
 
 ---
 
-## 43. Concept questions I asked
+## 44. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -3693,7 +3755,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 44. How to run everything (PowerShell, from the project folder)
+## 45. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.config         # Phase 8.1: every setting, its value and where it comes from
@@ -3769,7 +3831,7 @@ python -m rag.api                         # Phase 7.1 + 7.2: the server; open ht
 
 ---
 
-## 45. Commit history (RAG part)
+## 46. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -3817,7 +3879,7 @@ Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 46. Roadmap (what's next)
+## 47. Roadmap (what's next)
 
 Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). **3.3** ✅ (chunk sizes: 230/46 stays). Phase 3 complete. **7.1** ✅ (FastAPI backend). Next up: **Phase 7.2** (the web page).
 
@@ -3899,7 +3961,7 @@ Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so tha
 | 8.2 Logging and error handling ✅ | A log with time, route, seconds and errors. No document text and no keys in it | Every failed question can be found in the log |
 | 8.3 Automated tests (pytest) ✅ | Our offline checks as real tests, with a fake Gemini (0 calls) | One command runs all; GitHub runs them at each push |
 | 8.4 Separate users ✅ | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
-| 8.5 Limits and safety | Questions per user per day, number and size of files, a time limit for reading a file, `/docs` off, delete my account and data | One user cannot use all 500 daily calls or fill the disk |
+| 8.5 Limits and safety ✅ | Questions per user per day, number and size of files, a time limit for reading a file, `/docs` off, delete my account and data | One user cannot use all 500 daily calls or fill the disk |
 | 8.6 Monitoring | A health address, calls used today, answer times, failures | We see a problem before a user tells us |
 
 **8.4 is the most important step.** Today everyone who opens the page shares one `data/` folder and can delete every file.
@@ -3959,7 +4021,7 @@ New things for the user. Not part of the build now.
 
 ---
 
-## 47. Appendix: full source code
+## 48. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -5154,6 +5216,7 @@ DIMENSIONS = MODEL.dimensions
 # its tokenizer can do only one thing at a time ("Already borrowed" error).
 # RLock: the same thread may take it twice (encode -> get_model).
 MODEL_LOCK = threading.RLock()
+LOCKED_TEXTS = 128
 _model = None  # loaded once, on first use (loading takes a few seconds)
 
 
@@ -5176,15 +5239,17 @@ def embed_texts(texts, batch_size=32):
     similarity of two vectors is just their dot product (see cosine_similarity).
     """
     model = get_model()
-    with MODEL_LOCK:
-        vectors = model.encode(
-            texts,
-            batch_size=batch_size,            # embed 32 texts at a time (faster on GPU)
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-            show_progress_bar=len(texts) > 100,
-        )
-    return vectors.astype(np.float32)
+    parts = []
+    for i in range(0, max(len(texts), 1), LOCKED_TEXTS):
+        with MODEL_LOCK:                      # Phase 8.5: free it between the parts, so that a question
+            parts.append(model.encode(        # of somebody else does not wait for a whole long document
+                texts[i:i + LOCKED_TEXTS],
+                batch_size=batch_size,        # embed 32 texts at a time (faster on GPU)
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            ))
+    return np.concatenate(parts).astype(np.float32)
 
 
 def max_tokens():
@@ -5580,12 +5645,13 @@ def opening_of(chunks):
 
 
 def sync_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None,
-               rebuild=False, backend=None, only=None, unit=None):
+               rebuild=False, backend=None, only=None, unit=None, load=None):
     """
     Bring the index in line with the files in `data_folder`, doing as little
     work as possible. Returns (store, SyncReport).
     The index lives in db_folder/<backend>/, e.g. vector_db/chroma/.
     only: index just these file names (see find_files); others count as absent.
+    load: another function in place of load_file (Phase 8.5: rag/reader.py).
     """
     start = time.time()
     data_folder = data_folder or config.get("RAG_DATA_FOLDER")   # None = the folders of the app (rag/config.py)
@@ -5626,7 +5692,7 @@ def sync_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None,
     files = {p: known[p] for p in unchanged}
     for path in report.new + report.changed:
         try:
-            chunks = chunk_documents(load_file(path), **options)
+            chunks = chunk_documents((load or load_file)(path), **options)
             store.add_documents(chunks)
         except Exception as e:
             report.errors[path] = f"{type(e).__name__}: {e}"
@@ -11142,6 +11208,17 @@ SETTINGS = {
     "RAG_PUBLIC_URL": Setting("", "the address that visitors type (empty = http://127.0.0.1 and the port)"),
     "RAG_GUEST_HOURS": Setting(24, "a guest who does not come back for this time is deleted, with all files"),
     "RAG_OPEN_SPACES": Setting(50, "users whose index stays open in memory"),
+    # --- limits for visitors (only with accounts; rag/limits.py) ---
+    "RAG_GUEST_QUESTIONS": Setting(15, "questions of one guest for each day"),
+    "RAG_USER_QUESTIONS": Setting(40, "questions of one user with a Google account for each day"),
+    "RAG_DAY_CALLS": Setting(450, "Gemini calls of all users together for each day (the free limit is 500)"),
+    "RAG_GUESTS_PER_ADDRESS": Setting(5, "new guests from one internet address for each day"),
+    "RAG_DAY_GUESTS": Setting(200, "new guests for each day, all together"),
+    "RAG_USER_FILES": Setting(30, "files of one user (11 are the sample files)", low=12),
+    "RAG_USER_MB": Setting(50, "size of all files of one user"),
+    "RAG_USER_UPLOADS": Setting(30, "uploads of one user for each day"),
+    "RAG_FILE_SECONDS": Setting(120, "longest time to read one file", low=5),
+    "RAG_MIN_FREE_MB": Setting(1000, "no new files or guests if the disk has less space"),
     # --- limits ---
     "RAG_MAX_UPLOAD_MB": Setting(20, "biggest file that can be uploaded", high=1000),
     "RAG_MAX_QUESTION_CHARS": Setting(2000, "longest question"),
@@ -11200,6 +11277,12 @@ def get(name):
             raise ConfigError(f"{name} must be one of {', '.join(setting.choices)}, not {text!r}")
         return text.lower()
     return text
+
+
+def without_secrets():
+    """The environment for another process that must not know the keys (rag/reader.py).
+    Empty, and not missing: else that process would take them from .env."""
+    return {**os.environ, **{name: "" for name, setting in SETTINGS.items() if setting.secret}}
 
 
 def check():
@@ -11510,7 +11593,7 @@ def connect():
 
 def prepare():
     """Make the tables (once, when the server starts)."""
-    from rag import chats                             # imported here: chats imports users
+    from rag import chats, limits                     # imported here: they import users
     with closing(connect()) as db, db:
         db.execute("PRAGMA journal_mode = WAL")       # reading and writing at the same time
         db.execute("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, "
@@ -11526,6 +11609,7 @@ def prepare():
         # The owner has no session: nobody can get in as the owner when accounts are on.
         db.execute("INSERT OR IGNORE INTO users VALUES (?, ?, ?, ?, ?)", (*OWNER, _now(), _now()))
         chats.prepare(db)
+        limits.prepare(db)
 
 
 def _hash(token):
@@ -11582,6 +11666,13 @@ def google_user(person):
             return None
         db.execute("UPDATE users SET name = ?, seen = ? WHERE id = ?", (person.email, _now(), row[0]))
     return User(row[0], "google", person.email)
+
+
+def sub_of(user_id):
+    """Google's number for this user, or None."""
+    with closing(connect()) as db:
+        row = db.execute("SELECT sub FROM google_accounts WHERE user_id = ?", (user_id,)).fetchone()
+    return row[0] if row else None
 
 
 def new_google_user(person):
@@ -11669,7 +11760,7 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from pathlib import Path
 
-from rag import chats, config, log, users
+from rag import chats, config, log, reader, users
 from rag.evaluation import load_eval_documents
 from rag.memory import Conversation
 from rag.retriever import list_files
@@ -11705,7 +11796,9 @@ class Space:
     def load(self):
         """Bring the index up to date with the folder, then the tables and the file list."""
         self.docs.mkdir(parents=True, exist_ok=True)
-        self.store, report = sync_index(str(self.docs), str(self.index))
+        # Files of visitors are read in a separate process, which can be stopped (rag/reader.py)
+        load = None if self.user_id == users.OWNER.id else reader.READER.load
+        self.store, report = sync_index(str(self.docs), str(self.index), load=load)
         self.tables = TableDB(str(self.docs))
         self.files = list_files(self.store)
         for chat in self.conversations.values():     # a document changed: kept answers may be wrong now
@@ -12104,6 +12197,398 @@ def _checked(token):
                                             clock_skew_in_seconds=10)
 ```
 
+### `rag/limits.py`
+
+```python
+"""
+LIMITS FOR VISITORS (Phase 8.5)
+===============================
+
+The free Gemini key gives a fixed number of calls for each day, for ALL
+visitors together. These limits stop one visitor from using everything:
+
+  questions   for each user and day (a guest gets fewer)
+  calls       for all users together and day, a little below Google's limit
+  guests      new ones for each internet address and day, because a visitor can
+              delete the cookie and be a new guest; and for all addresses together
+  files       number, total size, and uploads for each day
+  at once     one user can have only AT_ONCE requests that work
+
+TAKE FIRST. A question is counted before it starts, in ONE SQL statement that
+also checks the limit. With "look, then count later", 50 questions at the same
+moment would all see a free place. A question that needed no Gemini call ("hi",
+a kept answer) is given back.
+
+A question normally needs up to 3 calls. A very long document needs one for each part,
+so it counts as more than one question.
+
+With RAG_ACCOUNTS=off nothing here is used: it is your computer and your key.
+"""
+
+import hashlib
+import ipaddress
+import shutil
+import threading
+from collections import Counter
+from contextlib import closing, contextmanager
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+from rag import config, users
+
+CALLS_OF_A_QUESTION = 3
+AT_ONCE = 3
+GOOGLE_TIME = ZoneInfo("America/Los_Angeles")      # Google's day starts at midnight there (13:30 in India in winter)
+EVERYBODY = "all"
+
+_lock = threading.Lock()
+_working = Counter()          # user id -> requests that work now
+_addresses = Counter()        # (day, address) -> new guests. Only in memory: we save no internet addresses
+
+
+class LimitReached(Exception):
+    """The text is for the user."""
+
+
+def _google_now():
+    return datetime.fromtimestamp(users._now(), GOOGLE_TIME)
+
+
+def today():
+    return _google_now().date().isoformat()
+
+
+def hours_left():
+    """Full hours until the new day, at least 1."""
+    now = _google_now()
+    midnight = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), GOOGLE_TIME)
+    return max(1, round((midnight.astimezone(timezone.utc) - now.astimezone(timezone.utc)).total_seconds() / 3600))
+
+
+def _again():
+    hours = hours_left()
+    return f"You can go on in about {hours} {'hour' if hours == 1 else 'hours'}."
+
+
+# ---- the counters of a day, in users/app.db
+
+def prepare(db):
+    db.execute("CREATE TABLE IF NOT EXISTS usage (day TEXT NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL, "
+               "amount INTEGER NOT NULL, PRIMARY KEY (day, who, what))")
+    db.execute("DELETE FROM usage WHERE day < ?", (today(),))
+
+
+def take(who, what, limit):
+    """Count one more, only if the limit allows it. True = it did."""
+    with closing(users.connect()) as db, db:
+        return db.execute("INSERT INTO usage VALUES (?1, ?2, ?3, 1) "
+                          "ON CONFLICT DO UPDATE SET amount = amount + 1 WHERE amount < ?4",
+                          (today(), who, what, limit)).rowcount == 1
+
+
+def add(who, what, amount):
+    """Count without a limit; a negative amount gives back."""
+    with closing(users.connect()) as db, db:
+        db.execute("INSERT INTO usage VALUES (?1, ?2, ?3, max(?4, 0)) "
+                   "ON CONFLICT DO UPDATE SET amount = max(amount + ?4, 0)", (today(), who, what, amount))
+
+
+def used(who, what):
+    with closing(users.connect()) as db:
+        row = db.execute("SELECT amount FROM usage WHERE day = ? AND who = ? AND what = ?",
+                         (today(), who, what)).fetchone()
+    return row[0] if row else 0
+
+
+def _key(user):
+    """
+    Whose counter? For a Google account a hash of its number, not the user id:
+    else "delete my account" and a new sign-in would start again at 0.
+    """
+    sub = users.sub_of(user.id) if user.kind == "google" else None
+    return "g-" + hashlib.sha256(sub.encode()).hexdigest()[:32] if sub else user.id
+
+
+# ---- questions
+
+def question_limit(user):
+    return config.get("RAG_GUEST_QUESTIONS") if user.kind == "guest" else config.get("RAG_USER_QUESTIONS")
+
+
+def start_question(user):
+    """Take a question of this user, or raise LimitReached."""
+    if user == users.OWNER:
+        return
+    if used(EVERYBODY, "calls") >= config.get("RAG_DAY_CALLS"):
+        raise LimitReached(f"DocTalkie runs on a free plan, and all visitors together used it up for today. {_again()}")
+    limit = question_limit(user)
+    if not take(_key(user), "questions", limit):
+        more = (" With a Google account you get more questions."
+                if user.kind == "guest" and config.get("GOOGLE_CLIENT_ID") else "")
+        raise LimitReached(f"You used your {limit} questions for today. {_again()}{more}")
+
+
+def end_question(user, calls):
+    """calls: how many Gemini calls the question really needed."""
+    if user == users.OWNER:
+        return
+    if calls:
+        add(EVERYBODY, "calls", calls)
+    questions = -(-calls // CALLS_OF_A_QUESTION)         # rounded up; 0 calls = 0 questions
+    if questions != 1:
+        add(_key(user), "questions", questions - 1)      # start_question() took one
+
+
+@contextmanager
+def at_once(user):
+    """Without this, 100 requests of one user would keep all threads of the server busy."""
+    if user == users.OWNER:
+        yield
+        return
+    with _lock:
+        if _working[user.id] >= AT_ONCE:
+            raise LimitReached("Your other questions or files are not ready yet. Wait a moment.")
+        _working[user.id] += 1
+    try:
+        yield
+    finally:
+        with _lock:
+            _working[user.id] -= 1
+            if not _working[user.id]:
+                del _working[user.id]
+
+
+# ---- guests
+
+def network(address):
+    """One home has one IPv4 address, but a whole /64 block of IPv6 addresses."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return str(ip) if ip.version == 4 else str(ipaddress.ip_network((ip, 64), strict=False))
+
+
+def start_guest(address):
+    """A new guest from this internet address, or LimitReached."""
+    _check_disk()
+    key = (today(), network(address))
+    with _lock:
+        for old in [k for k in _addresses if k[0] != key[0]]:
+            del _addresses[old]
+        if _addresses[key] >= config.get("RAG_GUESTS_PER_ADDRESS"):
+            raise LimitReached(f"Too many new guests came from your internet address today. {_again()}")
+        _addresses[key] += 1
+    if not take(EVERYBODY, "guests", config.get("RAG_DAY_GUESTS")):
+        raise LimitReached(f"There were too many new guests today. {_again()}")
+
+
+# ---- files
+
+def _check_disk():
+    free = shutil.disk_usage(users.folder()).free // 2**20
+    if free < config.get("RAG_MIN_FREE_MB"):
+        raise LimitReached("The server has no space for more files at the moment. Try again later.")
+
+
+def files_of(space):
+    """(number, bytes) of the files in this space."""
+    sizes = [p.stat().st_size for p in space.docs.iterdir() if p.is_file()]
+    return len(sizes), sum(sizes)
+
+
+def start_upload(user, space, name, size):
+    """May this user add this file? Else LimitReached. A new version of a file replaces the old one."""
+    if user == users.OWNER:
+        return
+    _check_disk()
+    number, total = files_of(space)
+    old = space.docs / name
+    if old.exists():
+        number, total = number - 1, total - old.stat().st_size
+    if number + 1 > config.get("RAG_USER_FILES"):
+        raise LimitReached(f"You have {number} files, and that is the limit. Delete one first.")
+    if total + size > config.get("RAG_USER_MB") * 2**20:
+        raise LimitReached(f"Your files can have {config.get('RAG_USER_MB')} MB together. Delete one first.")
+    if not take(_key(user), "uploads", config.get("RAG_USER_UPLOADS")):
+        raise LimitReached(f"You added {config.get('RAG_USER_UPLOADS')} files today, and that is the limit. {_again()}")
+
+
+def overview(user, space):
+    """For the settings menu of the page."""
+    number, total = files_of(space)
+    return {"questions": {"used": used(_key(user), "questions"), "limit": question_limit(user)},
+            "files": {"used": number, "limit": config.get("RAG_USER_FILES")},
+            "mb": {"used": round(total / 2**20, 1), "limit": config.get("RAG_USER_MB")}, "hours_left": hours_left()}
+```
+
+### `rag/reader.py`
+
+```python
+"""
+READ FILES FROM STRANGERS IN A SEPARATE PROCESS (Phase 8.5)
+===========================================================
+
+A damaged or evil file can keep a reader busy for hours, or crash it. Python
+cannot stop a thread, but it can end a process. So with RAG_ACCOUNTS=on:
+
+    server  --- "read this path" (one line of JSON) --->  worker process
+    server  <-- the documents    (one line of JSON) ----  worker process
+
+  - Longer than RAG_FILE_SECONDS: the worker is ended, the user gets a
+    message, and the next file gets a new worker.
+  - The worker crashes: the same, the server goes on.
+  - The worker has no secrets: the keys are empty in its environment.
+  - The answer is JSON, not pickle: reading a pickle can run code.
+  - The worker does not load the search model (about 1 GB of memory). The PDF
+    reader needs only its word list, so the server sends that at the start.
+
+Small files can also become very big: 1 MB of .docx (a ZIP file) can unpack to
+many GB, a "zip bomb". The size inside is checked before anything is unpacked.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import threading
+import zipfile
+from pathlib import Path
+
+from rag import config
+
+MAX_UNPACKED_MB = 300
+MAX_TEXT_CHARS = 3_000_000        # about 1000 pages; more would keep the search model busy for minutes
+MAX_MEMORY = 4 * 2**30             # for the worker, on Linux
+START_SECONDS = 60
+
+
+class FileRefused(Exception):
+    """The text is for the user."""
+
+
+def check_zip(path):
+    """.docx, .xlsx and .pptx are ZIP files: how big are they inside?"""
+    if not zipfile.is_zipfile(path):
+        return
+    with zipfile.ZipFile(path) as z:
+        if sum(i.file_size for i in z.infolist()) > MAX_UNPACKED_MB * 2**20:
+            raise FileRefused("This file is too big when it is unpacked.")
+
+
+class Reader:
+    """One worker process. Files of all users are read one after the other."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.process = None
+
+    def _start(self):
+        env = {**config.without_secrets(), "PYTHONIOENCODING": "utf-8"}
+        self.process = subprocess.Popen([sys.executable, "-m", "rag.reader"], stdin=subprocess.PIPE,
+                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env,
+                                        cwd=Path(__file__).resolve().parent.parent)
+        from rag.loaders import common_words
+        self.process.stdin.write(json.dumps(sorted(common_words())).encode() + b"\n")
+        self.process.stdin.flush()
+        if not self._line(START_SECONDS):
+            raise RuntimeError("the file reader does not start")
+
+    def _line(self, seconds):
+        """The next line of the worker. b"": it crashed, or the time was over and it was ended."""
+        process = self.process
+        self.late = False
+
+        def end():
+            self.late = True
+            process.kill()
+        timer = threading.Timer(seconds, end)
+        timer.start()
+        try:
+            return process.stdout.readline()
+        finally:
+            timer.cancel()
+
+    def warm_up(self):
+        """Start the worker now, so that the first upload does not wait for it."""
+        with self.lock:
+            if self.process is None or self.process.poll() is not None:
+                self._start()
+
+    def load(self, path):
+        """The same result as loaders.load_file(path), or FileRefused."""
+        from rag.loaders import Document
+        check_zip(path)
+        with self.lock:
+            if self.process is None or self.process.poll() is not None:
+                self._start()
+            try:
+                self.process.stdin.write((json.dumps(str(Path(path).resolve())) + "\n").encode())
+                self.process.stdin.flush()
+                line = self._line(config.get("RAG_FILE_SECONDS"))
+            except OSError:                        # it crashed just now
+                line = b""
+            if not line.endswith(b"\n"):
+                late = self.late
+                self._stop()
+                if late:
+                    raise FileRefused("This file takes too long to read. Try a smaller part of it.")
+                raise RuntimeError("the file reader crashed")
+        reply = json.loads(line)
+        if "error" in reply:
+            raise RuntimeError(reply["error"])
+        if sum(len(text) for text, _ in reply["documents"]) > MAX_TEXT_CHARS:
+            raise FileRefused("This file has too much text. Try a smaller part of it.")
+        # The metadata has the path: give it back as the caller wrote it.
+        return [Document(text, {**metadata, "source": str(path)}) for text, metadata in reply["documents"]]
+
+    def _stop(self):
+        process, self.process = self.process, None
+        if process:
+            process.kill()
+            process.wait()
+            process.stdin.close()
+            process.stdout.close()
+
+    def close(self):
+        with self.lock:
+            self._stop()
+
+
+READER = Reader()
+
+
+def work():
+    """The worker: one path in, one line out, until the server ends."""
+    # Some libraries print. That must not come between the lines: keep the real
+    # output for us, and send every print() to nowhere.
+    out = os.fdopen(os.dup(1), "wb")
+    os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
+    try:
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS, (MAX_MEMORY, MAX_MEMORY))
+    except ImportError:                            # Windows does not have it
+        pass
+    from rag import loaders
+    words = set(json.loads(sys.stdin.buffer.readline()))
+    loaders.common_words = lambda: words
+    out.write(b"ready\n")
+    out.flush()
+    for line in sys.stdin.buffer:
+        try:
+            reply = {"documents": [[d.text, d.metadata] for d in loaders.load_file(json.loads(line))]}
+        except Exception as e:                     # also MemoryError
+            reply = {"error": type(e).__name__}    # not the text of the error: it can quote the file
+        out.write(json.dumps(reply).encode() + b"\n")
+        out.flush()
+
+
+if __name__ == "__main__":
+    work()
+```
+
 ### `rag/api.py`
 
 ```python
@@ -12176,10 +12661,11 @@ from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time
                            user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
-from rag import chats, google_login, memory, users
+from rag import chats, google_login, limits, memory, users
 from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, resolve_files
+from rag.reader import READER
 from rag.router import route_note
 from rag.session_cache import stands_alone
 from rag.small_talk import small_talk
@@ -12208,6 +12694,7 @@ async def lifespan(app):
     if config.get("RAG_ACCOUNTS"):
         SPACES.prepare_samples()
         threading.Thread(target=clean_up_often, args=(stop,), daemon=True).start()
+        threading.Thread(target=warm_up_reader, daemon=True).start()
         facts = {"accounts": "on", "users": len(users.all_ids() - {users.OWNER.id})}
     else:
         with SPACES.use(users.OWNER) as space:       # open it now, so that the first question is fast
@@ -12216,7 +12703,15 @@ async def lifespan(app):
     yield
     stop.set()
     SPACES.close()
+    READER.close()
     log.event("stop")
+
+
+def warm_up_reader():
+    try:
+        READER.warm_up()
+    except Exception as e:               # the first upload tries again
+        log.problem("reader_failed", e)
 
 
 def clean_up_often(stop):
@@ -12278,6 +12773,10 @@ def start_as_guest(request: Request, response: Response):
         raise HTTPException(404, "This app has only one user.")
     user = users.user_of(request.cookies.get(COOKIE))
     if user is None:
+        try:
+            limits.start_guest(request.client.host if request.client else "")
+        except limits.LimitReached as e:
+            raise HTTPException(429, str(e))
         user, token = users.new_guest()
         try:
             SPACES.fill_with_samples(user)
@@ -12298,6 +12797,15 @@ def leave(response: Response, user: User = Depends(current_user)):
     response.delete_cookie(COOKIE)
     log.event("user_deleted", user=user.id[:8], kind=user.kind)
     return {"left": True}
+
+
+@app.get("/limits")
+def get_limits(user: User = Depends(current_user)):
+    """How much of today is left? For the settings menu (rag/limits.py)."""
+    if user == users.OWNER:
+        return {}
+    with SPACES.use(user) as space:
+        return limits.overview(user, space)
 
 
 # ---- Google (rag/google_login.py explains the steps)
@@ -12463,24 +12971,35 @@ def upload(file: UploadFile = File(...), user: User = Depends(current_user)):
         raise HTTPException(413, f"The file is bigger than {MAX_UPLOAD_MB} MB.")
     if not content:
         raise HTTPException(400, "The file is empty.")
+    try:
+        with limits.at_once(user), SPACES.use(user) as space, space.lock:
+            return add_file(user, space, name, content)
+    except limits.LimitReached as e:
+        raise HTTPException(429, str(e))
 
-    with SPACES.use(user) as space, space.lock:
-        path = space.docs / name
-        old = path.read_bytes() if path.exists() else None
-        replaced = old is not None
-        path.write_bytes(content)
-        report = space.load()           # indexes only new or changed files
-        if any(Path(p).name == name for p in report.errors):
-            # Not readable: take it away again (Phase 8.2). It would be in no list, so
-            # nobody could delete it. If it replaced a good file, that one comes back.
-            if replaced:
-                path.write_bytes(old)
-            else:
-                path.unlink()
-            space.load()
-            # The user gets plain words; the log has the error ("file_failed").
-            raise HTTPException(422, "The text of this file could not be read, so it was not added. "
-                                     "It may be damaged, or protected with a password.")
+
+def add_file(user, space, name, content):
+    """Save and index an uploaded file. Only while holding space.lock."""
+    limits.start_upload(user, space, name, len(content))
+    path = space.docs / name
+    old = path.read_bytes() if path.exists() else None
+    replaced = old is not None
+    path.write_bytes(content)
+    report = space.load()           # indexes only new or changed files
+    error = next((e for p, e in report.errors.items() if Path(p).name == name), None)
+    if error:
+        # Not readable: take it away again (Phase 8.2). It would be in no list, so
+        # nobody could delete it. If it replaced a good file, that one comes back.
+        if replaced:
+            path.write_bytes(old)
+        else:
+            path.unlink()
+        space.load()
+        if error.startswith("FileRefused: "):            # too long, too big: its text is for the user
+            raise HTTPException(422, error.removeprefix("FileRefused: "))
+        # The user gets plain words; the log has the error ("file_failed").
+        raise HTTPException(422, "The text of this file could not be read, so it was not added. "
+                                 "It may be damaged, or protected with a password.")
     log.event("upload", type=Path(name).suffix.lower(), kb=len(content) // 1024, replaced=replaced,
               chunks=report.chunks_added, seconds=round(report.seconds, 1))
     return {"name": name, "replaced": replaced, "chunks_added": report.chunks_added,
@@ -12550,6 +13069,7 @@ def logged_answer(request, question, user, stream=None):
     sees the id of that line: "Error number 3f9a1c20".
     """
     begin = time.monotonic()
+    limits.start_question(user)
     with log.request() as facts, time_limit():
         outcome, level = "error", logging.ERROR
         try:
@@ -12570,6 +13090,7 @@ def logged_answer(request, question, user, stream=None):
                 error = HTTPException(error.status_code, f"{error.detail} (Error number {facts['id']})")
             raise error from None
         finally:
+            limits.end_question(user, facts.get("calls", 0))
             line = {k: v for k, v in facts.items() if k != "id"}
             log.event("question", level=level, outcome=outcome, seconds=round(time.monotonic() - begin, 1),
                       chars=len(question), **line)
@@ -12582,6 +13103,15 @@ def for_page(result):
 
 
 def saved_answer(request, question, user, stream=None):
+    """answer_and_save() inside the limits of the user (rag/limits.py)."""
+    try:
+        with limits.at_once(user):
+            return answer_and_save(request, question, user, stream)
+    except limits.LimitReached as e:
+        raise HTTPException(429, str(e))
+
+
+def answer_and_save(request, question, user, stream):
     """logged_answer(), and the database gets the question before it and the answer (or the error) after it."""
     request.conversation_id = request.conversation_id or uuid.uuid4().hex
     try:
@@ -12599,6 +13129,9 @@ def saved_answer(request, question, user, stream=None):
         raise
     except HTTPException as e:
         chats.finish(attempt, error=e.detail)
+        raise
+    except limits.LimitReached as e:
+        chats.finish(attempt, error=str(e))
         raise
     real = result["route"] != "small_talk" and not result["passages_only"]     # only these are turns of the memory
     chats.finish(attempt, for_page(result), complete=(result["understood_as"] or question) if real else None)
@@ -12917,6 +13450,33 @@ async def log_requests(request, call_next):
         return response
 
 
+API_PAGES = ("/docs", "/redoc", "/openapi.json")
+MAX_BODY = {"/upload": (MAX_UPLOAD_MB + 1) * 2**20, "/chats/import": 20 * 2**20}
+MAX_OTHER_BODY = 2**20
+
+
+@app.middleware("http")
+async def refuse_early(request, call_next):
+    """
+    Phase 8.5: what must stop before the app looks at the request.
+    The size: FastAPI saves a whole upload on the disk BEFORE upload() runs, so
+    its check of the size is too late for a request of 50 GB. The web server
+    makes sure that not more bytes come than Content-Length says; a request
+    that does not say it ("chunked") is refused. Browsers always say it.
+    The API pages are a map of the app: for the owner, not for visitors.
+    """
+    path = request.url.path
+    if config.get("RAG_ACCOUNTS") and path.startswith(API_PAGES):
+        return JSONResponse({"detail": "Not Found"}, 404)
+    if "transfer-encoding" in request.headers:
+        return JSONResponse({"detail": "The request must say its size."}, 411)
+    size = request.headers.get("content-length", "0")
+    if not size.isdecimal() or int(size) > MAX_BODY.get(path, MAX_OTHER_BODY):
+        detail = f"The file is bigger than {MAX_UPLOAD_MB} MB." if path == "/upload" else "The request is too big."
+        return JSONResponse({"detail": detail}, 413)
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def security_headers(request, call_next):
     """
@@ -13043,6 +13603,7 @@ if __name__ == "__main__":
           </div>
           <div class="account" id="account" hidden>
             <div class="small muted" id="accountNote"></div>
+            <div class="small muted" id="limitNote"></div>
             <a class="link" id="keep" href="/login/google" hidden>Sign in with Google to keep them</a>
             <button type="button" class="link" id="logout" hidden>Sign out</button>
             <button type="button" class="link danger-text" id="leave"></button>
@@ -14424,6 +14985,17 @@ async function enter(user, guestHours, google = false) {
   refreshFiles();
 }
 
+/** "4 of 15 questions used today", each time the settings open. The owner has no limits. */
+async function showLimits() {
+  if ($('account').hidden) return;
+  try {
+    const l = await api('/limits');
+    const hours = l.hours_left === 1 ? '1 hour' : `${l.hours_left} hours`;
+    $('limitNote').textContent = `Today: ${l.questions.used} of ${l.questions.limit} questions (new ones in ${hours}). ` +
+      `Files: ${l.files.used} of ${l.files.limit}, ${l.mb.used} of ${l.mb.limit} MB.`;
+  } catch (e) { $('limitNote').textContent = ''; }
+}
+
 async function openApp() {
   let me;
   try { me = await api('/me'); }
@@ -14478,7 +15050,7 @@ function start() {
   $('find').addEventListener('input', () => { openMenu = null; renderChats(); });
   $('clearAll').addEventListener('click', (e) => { e.stopPropagation(); clearAll(); });
 
-  $('settings').addEventListener('click', (e) => { e.stopPropagation(); const p = $('settingsPop'); p.hidden = !p.hidden; });
+  $('settings').addEventListener('click', (e) => { e.stopPropagation(); const p = $('settingsPop'); p.hidden = !p.hidden; if (!p.hidden) showLimits(); });
   $('settingsPop').addEventListener('click', (e) => e.stopPropagation());
   document.querySelectorAll('.seg').forEach((s) => s.addEventListener('click', () => { state.theme = s.dataset.theme; setTheme(state.theme); save(); }));
 
@@ -20574,6 +21146,12 @@ GEMINI_API_KEY=paste-your-key-here
 # GOOGLE_CLIENT_ID=
 # GOOGLE_CLIENT_SECRET=
 # RAG_PUBLIC_URL=
+
+# Limits for visitors (only with RAG_ACCOUNTS=on), for each day
+# RAG_GUEST_QUESTIONS=15
+# RAG_USER_QUESTIONS=40
+# RAG_DAY_CALLS=450
+# RAG_GUESTS_PER_ADDRESS=5
 
 # Limits
 # RAG_MAX_UPLOAD_MB=20
