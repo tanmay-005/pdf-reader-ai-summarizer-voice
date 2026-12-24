@@ -192,7 +192,7 @@ def safe_upload_name(filename):
     document): incremental indexing then re-reads it, and /upload says
     "replaced": true.
     """
-    name = Path(filename.replace("\\", "/")).name.strip()   # drop every folder part, on any system
+    name = filename.replace("\\", "/").rsplit("/", 1)[-1].strip()   # drop every folder part, the same on every system
     if not name or name in (".", "..") or name.startswith("."):
         raise ValueError("The file has no usable name.")
     if any(c in '<>:"|?*' or ord(c) < 32 for c in name):   # not allowed in Windows file names
