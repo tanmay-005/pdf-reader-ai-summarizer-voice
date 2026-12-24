@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-25. Phase 8.2 (the log and error handling) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
+**Last updated:** 2026-12-25. Phase 8.3 (automatic tests) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
 
 ---
 
@@ -61,12 +61,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 37. Phase 7.3: Read aloud with a natural voice
 38. Phase 8.1: One file for all settings
 39. Phase 8.2: The log and error handling
-40. Problems we hit and how we fixed them
-41. Concept questions I asked
-42. How to run everything
-43. Commit history
-44. Roadmap (what's next)
-45. Appendix: full source code
+40. Phase 8.3: Automatic tests
+41. Problems we hit and how we fixed them
+42. Concept questions I asked
+43. How to run everything
+44. Commit history
+45. Roadmap (what's next)
+46. Appendix: full source code
 
 ---
 
@@ -2451,7 +2452,7 @@ python -m rag.api
 # then open http://127.0.0.1:8000
 ```
 
-The design is the FINAL mockup of section 44 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
+The design is the FINAL mockup of section 45 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
 
 | Part | What it does | API call |
 |---|---|---|
@@ -3384,7 +3385,46 @@ Before, a file that could not be read stayed in `data/`. It was in no list, so n
 
 ---
 
-## 40. Problems we hit and how we fixed them
+## 40. Phase 8.3: Automatic tests (`tests/`, pytest, GitHub Actions)
+
+**The problem.** After each step I checked the app with small scripts, and then the scripts were gone. So a later change could break an old part, and nobody would see it.
+
+**Now there are 149 tests:** 140 for Python (pytest) and 9 for the page (Node's own test tool, no packages). They run in about 30 seconds, and GitHub runs them at each push.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt    # one time
+.\.venv\Scripts\python.exe -m pytest                                  # all
+.\.venv\Scripts\python.exe -m pytest -m "not models"                  # only the fast ones, about 6 s
+node --test tests/page.test.mjs                                       # the page
+```
+
+| File | What it protects |
+|---|---|
+| `test_config.py` | Settings; also that `.env.example` is true, and that only `config.py` reads the environment |
+| `test_gemini_errors.py` | Retries, lost time, the fallback model, plain messages for the user |
+| `test_tables.py` | 14 attacks with SQL, an endless query, rounding |
+| `test_text_rules.py` | Citations, attacks in documents, small talk, kept answers, follow-ups, chunks |
+| `test_documents_and_search.py` | All 10 file formats, the index on 3 databases, the search quality, the file filter |
+| `test_server.py` | Questions, streaming, uploads, errors, chats that do not mix, no private text in the log |
+| `page.test.mjs` | Tables, formulas, citations, no HTML from an answer, no raw signs while it streams |
+
+**Tests and evaluations are different things.** A test asks "does our code do what it must?" It is fast, gives the same result every time, and needs no Gemini. An evaluation (`eval_*.py`) asks "how good are the answers?" It uses real Gemini calls, and the result is a score. The search quality is in both, because our search needs no Gemini: if more than 2 of the 52 questions miss, the test fails.
+
+**The fake Gemini** (`tests/conftest.py`). It decides what the "AI" says, so we can test what is hard to get from the real one: a busy server, a used-up limit, a dangerous SQL query. It is put at the lowest place, under our retry code, so all our own code runs for real.
+
+**Three promises of `conftest.py`:** no test reads `.env` (so no test has the real key), no test calls Gemini (a test that forgets the fake one fails), and no test touches the user's documents (the app gets a temporary folder with the 11 public files).
+
+**A small stand-in for the browser.** `app.js` needs a page to draw in. `page.test.mjs` has a class of 20 lines that holds children and text. That is enough to test tables and citations without a real browser.
+
+**Do the tests find faults?** A test that never fails is worth nothing. So I put 12 real faults in a copy of the project, one at a time: SQL lock off, file name not cleaned, file filter ignored, error text in the log, HTML in the page ... The tests caught 11. The missed one showed a weak test: it checked that an endless query stops, but not when. After the correction: 12 of 12. This method is called **mutation testing**.
+
+**On GitHub** (`.github/workflows/tests.yml`): a new Linux computer gets the code, installs the libraries and runs everything in about 3 minutes. It has no secret and may only read the code. It installs the CPU version of PyTorch (200 MB, not 3 GB), and keeps the two search models between runs. The first run was green, so we now know that the app also works on Linux, which Docker needs.
+
+The code of the tests is not in the appendix below: read it in the folder `tests/`.
+
+---
+
+## 41. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -3480,7 +3520,7 @@ Before, a file that could not be read stayed in `data/`. It was in no list, so n
 
 ---
 
-## 41. Concept questions I asked
+## 42. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -3506,11 +3546,12 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 42. How to run everything (PowerShell, from the project folder)
+## 43. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.config         # Phase 8.1: every setting, its value and where it comes from
 .\.venv\Scripts\python.exe -m rag.log            # Phase 8.2: the last problems; with an error number: that request
+.\.venv\Scripts\python.exe -m pytest             # Phase 8.3: all tests, no Gemini calls
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
 .\.venv\Scripts\python.exe scripts\make_sample_docs.py   # Phase 2.1: recreate the .docx/.xlsx/.pptx/.html samples
 .\.venv\Scripts\python.exe scripts\get_long_docs.py      # long-document test set: download to data_long/, check SHA-256, make the summary .xlsx
@@ -3580,7 +3621,7 @@ python -m rag.api                         # Phase 7.1 + 7.2: the server; open ht
 
 ---
 
-## 43. Commit history (RAG part)
+## 44. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -3628,7 +3669,7 @@ Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 44. Roadmap (what's next)
+## 45. Roadmap (what's next)
 
 Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). **3.3** ✅ (chunk sizes: 230/46 stays). Phase 3 complete. **7.1** ✅ (FastAPI backend). Next up: **Phase 7.2** (the web page).
 
@@ -3708,7 +3749,7 @@ Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so tha
 |---|---|---|
 | 8.1 Config file ✅ | One place for all settings (folders, models, limits, port). Keys stay in `.env` | The app starts on another folder and port with no code change |
 | 8.2 Logging and error handling ✅ | A log with time, route, seconds and errors. No document text and no keys in it | Every failed question can be found in the log |
-| 8.3 Automated tests (pytest) | Our offline checks as real tests, with a fake Gemini (0 calls) | One command runs all; GitHub runs them at each push |
+| 8.3 Automated tests (pytest) ✅ | Our offline checks as real tests, with a fake Gemini (0 calls) | One command runs all; GitHub runs them at each push |
 | 8.4 Separate users | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
 | 8.5 Limits and safety | Questions per user per day, number and size of files, a time limit for reading a file, `/docs` off, delete my account and data | One user cannot use all 500 daily calls or fill the disk |
 | 8.6 Monitoring | A health address, calls used today, answer times, failures | We see a problem before a user tells us |
@@ -3770,7 +3811,7 @@ New things for the user. Not part of the build now.
 
 ---
 
-## 45. Appendix: full source code
+## 46. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -11348,7 +11389,7 @@ def safe_upload_name(filename):
     document): incremental indexing then re-reads it, and /upload says
     "replaced": true.
     """
-    name = Path(filename.replace("\\", "/")).name.strip()   # drop every folder part, on any system
+    name = filename.replace("\\", "/").rsplit("/", 1)[-1].strip()   # drop every folder part, the same on every system
     if not name or name in (".", "..") or name.startswith("."):
         raise ValueError("The file has no usable name.")
     if any(c in '<>:"|?*' or ord(c) < 32 for c in name):   # not allowed in Windows file names
@@ -19161,6 +19202,7 @@ pdfplumber>=0.10.0
 transformers==4.44.2
 sentence-transformers>=3.0,<4  # 4.x+ needs transformers 5, which would break the pin above
 google-genai>=3.0
+httpx>=0.28           # google-genai uses it; we need its error types (timeout, no connection)
 python-dotenv>=1.0
 python-docx>=1.2      # Word .docx loader (Phase 2.1)
 openpyxl>=3.1         # Excel .xlsx loader

@@ -370,3 +370,11 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | A damaged upload stayed in `data/`, in no list, and replaced the good version | The file was saved before it was read | The log showed the same `file_failed` line at each later sync | Taken away again; the old version comes back |
 | The memory step failed silently | `except Exception:` with no message | Listed every `except` | `memory_failed` in the log |
 | My first `where` always showed the retry code | It took the last 3 places of the error, and those are the wrapper | Read the first test log | Wrapper functions are left out: `router.py:148 choose_route` |
+
+### 11.3 Automatic tests (25 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| The upload name `a:b.txt` was refused on Linux, but became `b.txt` on Windows | Python's `Path` reads `a:` as a drive on Windows only | A new test failed | The name is cut at the last `/` or `\` by our own code: refused on both systems |
+| The test for an endless SQL query did not see a longer time limit | It checked that the query stops, but not when | Put 12 faults in a copy; the tests caught 11 | The test measures the time too: 12 of 12 |
+| My first search test said 52 of 52 questions fail | It gave the scorer the search results, not their place names | Read the failure: all wrong is a fault in the test, not in the search | Correct input: 51 of 52, as in the evaluation |

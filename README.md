@@ -1,6 +1,7 @@
 <p align="center"><img src="docs/images/banner.svg" alt="DocTalkie: ask any document, get an answer with proof" width="100%"></p>
 
 <p align="center">
+  <a href="https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice/actions/workflows/tests.yml/badge.svg"></a>
   <img alt="Python 3.11" src="https://img.shields.io/badge/Python-3.11-534AB7?logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/API-FastAPI-534AB7?logo=fastapi&logoColor=white">
   <img alt="Qdrant" src="https://img.shields.io/badge/Search-Qdrant-534AB7">
@@ -238,7 +239,7 @@ The first start is slower, because it downloads two small search models. Eleven 
 <summary><b>On macOS or Linux</b></summary>
 <br>
 
-Use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`, and `cp` in place of `copy`. The project is built and tested on Windows only.
+Use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`, and `cp` in place of `copy`. The project is built on Windows, and the tests run on Linux at each push.
 </details>
 
 <details>
@@ -265,6 +266,7 @@ RAG_MAX_UPLOAD_MB=50
 |---|---|
 | `python -m rag.pipeline` | Chat in the terminal |
 | `python -m rag.log` | The last problems. With an error number from the page: everything about that request |
+| `python -m pytest` | All tests, no Gemini calls (first: `pip install -r requirements-dev.txt`) |
 | `python -m rag.eval_retrieval` | Search test on the short documents, no Gemini calls |
 | `python scripts/get_long_docs.py` | Download the long test documents |
 | `python -m rag.eval_long` | Search test on the long documents |
@@ -284,6 +286,7 @@ rag/       the app: loaders, search, router, SQL, guardrails, API, and the tests
 web/       the page
 data/      sample documents; your uploads go here too
 eval/      test questions, attacks and all results
+tests/     149 automatic tests, with a fake Gemini
 scripts/   makes the sample files, downloads the long test documents
 docs/      learning notes and the log of errors
 ```
@@ -296,7 +299,7 @@ docs/      learning notes and the log of errors
 - [x] Web page with streaming, read aloud, dark mode and phone layout
 - [x] Tests on long, real documents
 - [ ] Accounts, so that each user has their own documents
-- [ ] Automated tests on every push
+- [x] Automated tests on every push
 - [ ] Docker and a public demo
 
 **Known limits:** it is built for one user now and has no login, so do not put it on the internet yet. It answers one question at a time.
