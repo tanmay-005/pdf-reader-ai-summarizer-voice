@@ -28,12 +28,13 @@ turn makes the prompt longer). /new forgets everything.
 $env:RAG_MEMORY="off" turns memory off (every question alone, as before).
 """
 
-import os
 import re
 from collections import deque
 from pathlib import Path
 
 from pydantic import BaseModel
+
+from rag import config
 
 MAX_TURNS = 3             # turns of history the condenser sees
 MAX_ANSWER_CHARS = 400    # each earlier answer is cut to this length
@@ -71,7 +72,7 @@ class Standalone(BaseModel):
 
 
 def memory_enabled():
-    return os.environ.get("RAG_MEMORY", "on").lower() != "off"
+    return config.get("RAG_MEMORY")
 
 
 def place(result):
@@ -126,10 +127,10 @@ def condense(conversation, question, model=None):
     if not memory_enabled() or len(conversation) == 0:
         return question
     from google.genai import types
-    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    from rag.generator import get_client   # imported here: generator imports retriever
     try:
         response = get_client().models.generate_content(
-            model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+            model=model or config.get("GEMINI_MODEL"),
             contents=f"Conversation:\n{conversation.as_text()}\n\nLast message: {question}",
             config=types.GenerateContentConfig(
                 system_instruction=CONDENSE_INSTRUCTION,

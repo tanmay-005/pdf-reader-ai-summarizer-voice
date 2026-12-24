@@ -20,7 +20,7 @@
 'use strict';
 
 const STORE_KEY = 'docask.v1';   // the app's old name: a new key would lose the saved chats
-const MAX_UPLOAD_MB = 20;               // the same limit as MAX_UPLOAD_MB in rag/api.py
+let maxUploadMb = 20;                  // the server sends its own limit with GET /files
 const SIDE_MIN = 200, SIDE_MAX = 420, SIDE_DEFAULT = 260;
 
 const $ = (id) => document.getElementById(id);
@@ -406,6 +406,7 @@ const plainText = (text) => text
 async function refreshFiles() {
   try {
     const data = await api('/files');
+    maxUploadMb = data.max_upload_mb;
     files = data.files;
     filesError = null;
   } catch (e) {
@@ -458,7 +459,7 @@ function renderScope() {
 async function uploadFile(file) {
   if (!file) return;
   if (file.size === 0) { toast('The file is empty.'); return; }
-  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) { toast(`The file is bigger than ${MAX_UPLOAD_MB} MB.`); return; }
+  if (file.size > maxUploadMb * 1024 * 1024) { toast(`The file is bigger than ${maxUploadMb} MB.`); return; }
   const form = new FormData();
   form.append('file', file);
   $('upload').disabled = true;

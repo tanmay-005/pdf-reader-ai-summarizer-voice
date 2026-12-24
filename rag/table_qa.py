@@ -42,6 +42,7 @@ from pathlib import Path
 import openpyxl
 from pydantic import BaseModel
 
+from rag import config
 from rag.retriever import SearchResult, format_source
 from rag.loaders import record_to_text
 
@@ -120,7 +121,7 @@ def header_position(rows):
     return 0
 
 
-def read_tables(data_folder="data", only=None):
+def read_tables(data_folder=None, only=None):
     """
     Every table in data/ as (table name, source metadata, column names, rows).
     rows = [(row_number, [values...]), ...], numbered like the loaders:
@@ -129,7 +130,7 @@ def read_tables(data_folder="data", only=None):
     only: a set of file names to use (the evaluation's documents); None = all.
     """
     tables = []
-    for path in sorted(Path(data_folder).rglob("*")):
+    for path in sorted(Path(data_folder or config.get("RAG_DATA_FOLDER")).rglob("*")):
         if not path.is_file() or (only is not None and path.name not in only):
             continue
         if path.suffix.lower() == ".csv":
@@ -164,7 +165,7 @@ PART_SHARE = 0.9       # ... and 90% of its names must be in the bigger table
 class TableDB:
     """The tables of data/ in one in-memory SQLite database, plus where each came from."""
 
-    def __init__(self, data_folder="data", only=None):
+    def __init__(self, data_folder=None, only=None):
         self.conn = sqlite3.connect(":memory:", check_same_thread=False)
         self.sources = {}    # table name -> metadata of its file (and sheet)
         self.columns = {}    # table name -> [(sql column name, original name, type)]
@@ -356,11 +357,10 @@ def write_sql(db, question, model=None, instruction=SQL_INSTRUCTION):
     """Question -> SqlReply(can_answer, sql). Uses Gemini with structured output.
     instruction: SQL_INSTRUCTION (/table: always try the tables) or, for
     Phase 5.2 routing, rag.router.ROUTE_INSTRUCTION (first decide IF tables fit)."""
-    import os
     from google.genai import types
-    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    from rag.generator import get_client   # imported here: generator imports retriever
     response = get_client().models.generate_content(
-        model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        model=model or config.get("GEMINI_MODEL"),
         contents=f"Question: {question}",
         config=types.GenerateContentConfig(
             system_instruction=instruction.format(schema=db.schema()),

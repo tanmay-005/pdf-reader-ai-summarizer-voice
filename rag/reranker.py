@@ -21,7 +21,7 @@ Its scores are "logits": any number, higher = better (about -11 for an
 unrelated chunk, +1 or more for a good match). They are NOT 0-1 similarities.
 """
 
-import os
+from rag import config
 
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 RERANK_CANDIDATES = 30     # how many search results the reranker re-sorts
@@ -34,10 +34,7 @@ _model = None
 
 def rerank_enabled():
     """On by default; RAG_RERANK=off switches it off (to compare)."""
-    value = os.environ.get("RAG_RERANK", "on").lower()
-    if value not in ("on", "off"):
-        raise ValueError(f"RAG_RERANK must be 'on' or 'off', not {value!r}")
-    return value == "on"
+    return config.get("RAG_RERANK")
 
 
 def get_reranker():

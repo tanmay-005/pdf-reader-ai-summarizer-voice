@@ -35,13 +35,14 @@ Two things change with the model and are kept in EMBED_MODELS:
     text ~0.0-0.2; BGE gives it ~0.4-0.6. So MIN_SCORE must be set per model.
 """
 
-import os
 import warnings
 from typing import NamedTuple
 
 import numpy as np
 import torch
 from sentence_transformers import SentenceTransformer
+
+from rag import config
 
 # transformers 4.44 prints a harmless FutureWarning about a setting that only
 # changes in later versions. Hide it so it doesn't clutter the app's output.
@@ -62,15 +63,12 @@ EMBED_MODELS = {
     "bge-small": EmbedModel("BAAI/bge-small-en-v1.5", 384, BGE_QUERY, 0.57),  # min_score measured in Phase 4.6
     "bge-base":  EmbedModel("BAAI/bge-base-en-v1.5", 768, BGE_QUERY, 0.42),   # min_score measured in Phase 4.6
 }
-DEFAULT_EMBED_MODEL = "minilm"
+DEFAULT_EMBED_MODEL = config.SETTINGS["RAG_EMBED_MODEL"].default
 
 
 def embed_model_key():
     """The model to use: RAG_EMBED_MODEL, else the default."""
-    key = (os.environ.get("RAG_EMBED_MODEL") or DEFAULT_EMBED_MODEL).lower()
-    if key not in EMBED_MODELS:
-        raise ValueError(f"Unknown embedding model {key!r}; choose one of {list(EMBED_MODELS)}")
-    return key
+    return config.get("RAG_EMBED_MODEL")
 
 
 MODEL = EMBED_MODELS[embed_model_key()]   # read once, at start

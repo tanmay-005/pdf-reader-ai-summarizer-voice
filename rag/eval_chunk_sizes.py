@@ -54,6 +54,7 @@ from pathlib import Path
 
 import os
 
+from rag import config
 from rag.chunking import chunk_documents, count_tokens
 from rag.embeddings import max_tokens
 from rag.eval_chunking import PAPER_QUESTIONS, QUESTIONS, evidence_phrases, load_documents, normal, paper_file
@@ -152,8 +153,7 @@ def grade_answers(store, documents, questions, options):
 
 def run_answers(names, questions, documents, save):
     from rag.eval_documents import QuotaUsedUp, check_quota
-    from rag.generator import DEFAULT_MODEL
-    model = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+    model = config.get("GEMINI_MODEL")
     try:
         check_quota(model)
     except QuotaUsedUp as e:

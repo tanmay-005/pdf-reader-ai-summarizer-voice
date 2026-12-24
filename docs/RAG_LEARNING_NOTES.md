@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-17. Phase 7.2 (the web page) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
+**Last updated:** 2026-12-25. Phase 8.1 (one file for all settings) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
 
 ---
 
@@ -59,12 +59,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 35. Phase 7.1: A backend API (FastAPI)
 36. Phase 7.2: The web page
 37. Phase 7.3: Read aloud with a natural voice
-38. Problems we hit and how we fixed them
-39. Concept questions I asked
-40. How to run everything
-41. Commit history
-42. Roadmap (what's next)
-43. Appendix: full source code
+38. Phase 8.1: One file for all settings
+39. Problems we hit and how we fixed them
+40. Concept questions I asked
+41. How to run everything
+42. Commit history
+43. Roadmap (what's next)
+44. Appendix: full source code
 
 ---
 
@@ -2449,7 +2450,7 @@ python -m rag.api
 # then open http://127.0.0.1:8000
 ```
 
-The design is the FINAL mockup of section 42 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
+The design is the FINAL mockup of section 43 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
 
 | Part | What it does | API call |
 |---|---|---|
@@ -3271,7 +3272,58 @@ The repository now has a `README.md`: an animated banner, a recording of the rea
 
 ---
 
-## 38. Problems we hit and how we fixed them
+## 38. Phase 8.1: One file for all settings (`rag/config.py`)
+
+**The problem.** The app must run on a laptop, in tests, in Docker and on a server. The code is the same, but the folders, the port, the key and the limits are different. Before this step, 12 files of the app read the environment, each in its own way, and the folders and the port were fixed in the code.
+
+**What we built.** All 29 settings are in one table, `SETTINGS` in `rag/config.py`. Each one has a default, a help text, and the allowed values. Other files ask with one line:
+
+```python
+config.get("RAG_PORT")      # 8000   (a number, not the text "8000")
+config.get("RAG_RERANK")    # True   (on/off becomes True/False)
+```
+
+**Where a value comes from** (the first one that exists wins):
+
+1. the environment: `$env:RAG_PORT="8001"`
+2. the `.env` file: `RAG_PORT=8001`
+3. the default in `SETTINGS`
+
+This is the idea of the "twelve-factor app": configuration lives outside the code. A server sets environment variables, you use `.env`, and nobody changes the code.
+
+**The functions**
+
+| Function | What it does |
+|---|---|
+| `get(name)` | Reads one setting, gives it the right type, and refuses a wrong value. An empty value means the default |
+| `check()` | Reads ALL settings and reports all mistakes together, also an unknown name such as `RAG_PROT` |
+| `stop_if_wrong()` | The first line of the server and the terminal app: a clear message and the end, not a traceback |
+| `show()` | `python -m rag.config`: every setting, its value and its source. A key shows only as "(set)" |
+
+```text
+> $env:RAG_PORT="80x"; $env:RAG_RERANK="yes"; python -m rag.api
+Wrong settings:
+  - RAG_PORT must be a whole number, not '80x'
+  - RAG_RERANK must be on or off, not 'yes'
+```
+
+**Fail fast.** Before, `RAG_ROUTING=offf` silently meant "on". Now the server does not start. A mistake at the start costs one minute; the same mistake found later by a user costs much more.
+
+**The fault this step found.** `load_dotenv()` was in `generator.py`, and it ran AFTER `embeddings.py` had chosen its model. So `RAG_EMBED_MODEL` in `.env` did nothing. Now `config.py` loads `.env`, and every module imports `config.py` first.
+
+**Read at each call, or once?** `get()` reads the environment each time, because the evaluations change a setting while they run (for example guardrails on, then off). Folders, limits and the embedding model are read once, when the module loads: change them and start the app again.
+
+**What is NOT a setting:** `TOP_K`, `MIN_SCORE`, `RESCUE_SCORE` and the chunk size. Our tests chose these numbers. They are part of the method, so a change needs a new test, not a new server.
+
+**Two more details**
+- The page had its own copy of the upload limit (20 MB). Now the server sends the limit with `GET /files`, so the two cannot be different.
+- The evaluations always use the fixed folder `data/`, also when the app uses another folder. Otherwise a score could change because of a setting.
+
+**Tests:** 16 of 16 checks of the rules. One check makes sure that every setting is used and every use exists; another that `.env.example` shows the real defaults. A server on another folder, port and limit (1 MB): 413 for a 2 MB file, a new file indexed and answered, a table answer correct, and `data/` unchanged. The page refused the big file without sending it. The search test is the same as before: 98%, MRR 0.92.
+
+---
+
+## 39. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -3367,7 +3419,7 @@ The repository now has a `README.md`: an animated banner, a recording of the rea
 
 ---
 
-## 39. Concept questions I asked
+## 40. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -3393,9 +3445,10 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 40. How to run everything (PowerShell, from the project folder)
+## 41. How to run everything (PowerShell, from the project folder)
 
 ```powershell
+.\.venv\Scripts\python.exe -m rag.config         # Phase 8.1: every setting, its value and where it comes from
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
 .\.venv\Scripts\python.exe scripts\make_sample_docs.py   # Phase 2.1: recreate the .docx/.xlsx/.pptx/.html samples
 .\.venv\Scripts\python.exe scripts\get_long_docs.py      # long-document test set: download to data_long/, check SHA-256, make the summary .xlsx
@@ -3465,7 +3518,7 @@ python -m rag.api                         # Phase 7.1 + 7.2: the server; open ht
 
 ---
 
-## 41. Commit history (RAG part)
+## 42. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -3513,7 +3566,7 @@ Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 42. Roadmap (what's next)
+## 43. Roadmap (what's next)
 
 Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). **3.3** ✅ (chunk sizes: 230/46 stays). Phase 3 complete. **7.1** ✅ (FastAPI backend). Next up: **Phase 7.2** (the web page).
 
@@ -3591,7 +3644,7 @@ Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so tha
 
 | Step | What we build | Ready when |
 |---|---|---|
-| 8.1 Config file | One place for all settings (folders, models, limits, port). Keys stay in `.env` | The app starts on another folder and port with no code change |
+| 8.1 Config file ✅ | One place for all settings (folders, models, limits, port). Keys stay in `.env` | The app starts on another folder and port with no code change |
 | 8.2 Logging and error handling | A log with time, route, seconds and errors. No document text and no keys in it | Every failed question can be found in the log |
 | 8.3 Automated tests (pytest) | Our offline checks as real tests, with a fake Gemini (0 calls) | One command runs all; GitHub runs them at each push |
 | 8.4 Separate users | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
@@ -3655,7 +3708,7 @@ New things for the user. Not part of the build now.
 
 ---
 
-## 43. Appendix: full source code
+## 44. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -4564,9 +4617,9 @@ unit="tokens" measures chunk_size and overlap in the model's own tokens, so a
 chunk always fits (chunk_size <= 254 = 256 minus the 2 special tokens).
 """
 
-import os
 import re
 
+from rag import config
 from rag.loaders import Document, load_directory
 
 
@@ -4607,11 +4660,11 @@ COUNTERS = {"words": count_words, "tokens": count_tokens}
 # $env:RAG_CHUNK_STRUCTURE="off" turns headings and paragraphs off.
 def chunk_settings():
     """The chunk_documents options for the index (also stored in the index settings)."""
-    if os.environ.get("RAG_CHUNK_UNIT", "tokens").lower() == "words":
+    if config.get("RAG_CHUNK_UNIT") == "words":
         options = dict(unit="words", chunk_size=200, overlap=40)
     else:
         options = dict(unit="tokens", chunk_size=230, overlap=46)
-    structure = os.environ.get("RAG_CHUNK_STRUCTURE", "on").lower() != "off"
+    structure = config.get("RAG_CHUNK_STRUCTURE")
     return {**options, "headings": structure, "paragraphs": structure}
 
 
@@ -4801,13 +4854,14 @@ Two things change with the model and are kept in EMBED_MODELS:
     text ~0.0-0.2; BGE gives it ~0.4-0.6. So MIN_SCORE must be set per model.
 """
 
-import os
 import warnings
 from typing import NamedTuple
 
 import numpy as np
 import torch
 from sentence_transformers import SentenceTransformer
+
+from rag import config
 
 # transformers 4.44 prints a harmless FutureWarning about a setting that only
 # changes in later versions. Hide it so it doesn't clutter the app's output.
@@ -4828,15 +4882,12 @@ EMBED_MODELS = {
     "bge-small": EmbedModel("BAAI/bge-small-en-v1.5", 384, BGE_QUERY, 0.57),  # min_score measured in Phase 4.6
     "bge-base":  EmbedModel("BAAI/bge-base-en-v1.5", 768, BGE_QUERY, 0.42),   # min_score measured in Phase 4.6
 }
-DEFAULT_EMBED_MODEL = "minilm"
+DEFAULT_EMBED_MODEL = config.SETTINGS["RAG_EMBED_MODEL"].default
 
 
 def embed_model_key():
     """The model to use: RAG_EMBED_MODEL, else the default."""
-    key = (os.environ.get("RAG_EMBED_MODEL") or DEFAULT_EMBED_MODEL).lower()
-    if key not in EMBED_MODELS:
-        raise ValueError(f"Unknown embedding model {key!r}; choose one of {list(EMBED_MODELS)}")
-    return key
+    return config.get("RAG_EMBED_MODEL")
 
 
 MODEL = EMBED_MODELS[embed_model_key()]   # read once, at start
@@ -4979,6 +5030,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from rag import config
 from rag.chunking import chunk_documents, chunk_settings
 from rag.embeddings import (DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, count_tokens, embed_model_key,
                             embed_texts)
@@ -5085,13 +5137,13 @@ class VectorStore:
 
 
 # ---- choosing a backend (Phase 4.1) -----------------------------------------
-BACKENDS = ("chroma", "qdrant", "numpy")
-DEFAULT_BACKEND = "qdrant"     # Phase 4.1b: Qdrant from here on; Chroma and numpy stay switchable
+BACKENDS = config.SETTINGS["RAG_VECTOR_DB"].choices
+DEFAULT_BACKEND = config.SETTINGS["RAG_VECTOR_DB"].default     # Phase 4.1b: Qdrant from here on; Chroma and numpy stay switchable
 
 
 def backend_name(backend=None):
     """The backend to use: the argument, else RAG_VECTOR_DB, else the default."""
-    name = (backend or os.environ.get("RAG_VECTOR_DB") or DEFAULT_BACKEND).lower()
+    name = (backend or config.get("RAG_VECTOR_DB")).lower()
     if name not in BACKENDS:
         raise ValueError(f"Unknown vector database {name!r}; choose one of {BACKENDS}")
     return name
@@ -5107,7 +5159,7 @@ def index_folder_name(backend):
     ("qdrant-bge-small"): vectors of different models cannot be mixed, and
     separate folders mean switching models never forces a rebuild.
     """
-    name = "qdrant_server" if backend == "qdrant" and os.environ.get("QDRANT_URL") else backend
+    name = "qdrant_server" if backend == "qdrant" and config.get("QDRANT_URL") else backend
     if embed_model_key() != DEFAULT_EMBED_MODEL:
         name += "-" + embed_model_key()
     return name
@@ -5262,7 +5314,7 @@ def opening_of(chunks):
     return "\n".join(parts)
 
 
-def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overlap=None,
+def sync_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None,
                rebuild=False, backend=None, only=None, unit=None):
     """
     Bring the index in line with the files in `data_folder`, doing as little
@@ -5271,6 +5323,8 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
     only: index just these file names (see find_files); others count as absent.
     """
     start = time.time()
+    data_folder = data_folder or config.get("RAG_DATA_FOLDER")   # None = the folders of the app (rag/config.py)
+    db_folder = db_folder or config.get("RAG_DB_FOLDER")
     options = chunk_settings()   # Phase 3.1 / 3.2; arguments given here win
     options["unit"] = unit or options["unit"]
     options["chunk_size"] = chunk_size or options["chunk_size"]
@@ -5331,7 +5385,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
     return store, report
 
 
-def build_index(data_folder="data", db_folder="vector_db", chunk_size=None, overlap=None, backend=None):
+def build_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None, backend=None):
     """Rebuild the whole index from scratch (Steps 1-3), saved to disk."""
     store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True, backend=backend)
     return store
@@ -5348,9 +5402,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     store, report = sync_index(rebuild=args.rebuild, backend=args.db)
     print(report, "\n")
-    where = os.environ.get("QDRANT_URL") if backend_name(args.db) == "qdrant" else None
+    where = config.get("QDRANT_URL") if backend_name(args.db) == "qdrant" else None
     print(f"Backend: {backend_name(args.db)} | {len(store)} chunks | "
-          f"{'server ' + where if where else 'folder vector_db/' + index_folder_name(backend_name(args.db))}")
+          f"{'server ' + where if where else 'folder ' + config.get('RAG_DB_FOLDER') + '/' + index_folder_name(backend_name(args.db))}")
 ```
 
 ### `rag/chroma_store.py`
@@ -5626,12 +5680,12 @@ index runs in the Qdrant SERVER. Set QDRANT_URL to use a server, e.g.
 """
 
 import atexit
-import os
 import uuid
 from pathlib import Path
 
 import numpy as np
 
+from rag import config
 from rag.embeddings import DIMENSIONS, embed_texts
 from rag.keywords import bm25_document_vector, bm25_query_vector
 from rag.vector_store import Hit
@@ -5650,10 +5704,7 @@ DISTINCTIVE_RATIO = 2.0                # candidates taken from EACH list before 
 
 def search_mode():
     """'hybrid' (default) or 'dense', from the RAG_SEARCH environment variable."""
-    mode = os.environ.get("RAG_SEARCH", "hybrid").lower()
-    if mode not in ("hybrid", "dense"):
-        raise ValueError(f"RAG_SEARCH must be 'hybrid' or 'dense', not {mode!r}")
-    return mode
+    return config.get("RAG_SEARCH")
 
 
 def fusion_mode():
@@ -5668,10 +5719,7 @@ def fusion_mode():
     only 0.81. With RRF, weak keyword matches pushed some good dense matches
     (paraphrased questions) down one place.
     """
-    mode = os.environ.get("RAG_FUSION", "dbsf").lower()
-    if mode not in ("dbsf", "rrf"):
-        raise ValueError(f"RAG_FUSION must be 'dbsf' or 'rrf', not {mode!r}")
-    return mode
+    return config.get("RAG_FUSION")
 
 # Local mode allows only ONE client per folder (a second one fails with
 # "Storage folder ... is already accessed"), so we share one per folder.
@@ -5690,11 +5738,11 @@ def collection_name(folder):
 
 def get_client(folder):
     from qdrant_client import QdrantClient        # imported only when used
-    url = os.environ.get("QDRANT_URL")
+    url = config.get("QDRANT_URL")
     key = url or str(Path(folder).resolve())
     if key not in _clients:
         if url:
-            _clients[key] = QdrantClient(url=url, api_key=os.environ.get("QDRANT_API_KEY"))
+            _clients[key] = QdrantClient(url=url, api_key=config.get("QDRANT_API_KEY") or None)
         else:
             Path(folder).mkdir(parents=True, exist_ok=True)
             _clients[key] = QdrantClient(path=str(folder))
@@ -5720,7 +5768,7 @@ class QdrantStore:
         self.name = collection_name(folder)
         if not self.client.collection_exists(self.name):
             self._create()
-        if os.environ.get("QDRANT_URL"):
+        if config.get("QDRANT_URL"):
             # Phase 4.5: a payload INDEX on the file name, like a database index:
             # the server finds a file's chunks without reading every point.
             # (Local mode has no payload indexes, so only for a server. Creating
@@ -5897,11 +5945,12 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from rag import config
+
 # Rewriting is a small, easy task: use the fast, cheap model (a different
 # free-tier quota from the answering model). Change with GEMINI_REWRITE_MODEL.
-DEFAULT_REWRITE_MODEL = "gemini-3.5-flash-lite"
 MAX_QUERIES = 3
-CACHE_FILE = Path("vector_db") / "query_rewrites.json"
+CACHE_FILE = Path(config.get("RAG_DB_FOLDER")) / "query_rewrites.json"
 PROMPT_VERSION = 1      # change when the instruction changes, so old cached rewrites aren't reused
 
 REWRITE_INSTRUCTION = f"""You turn a user's question into search queries for a document search engine.
@@ -5932,14 +5981,11 @@ def rewrite_enabled():
     Without the reranker it helped (95% / 0.93 -> 98% / 0.94). Switch it on for
     a large collection, where the right chunk can be missing from the candidates.
     """
-    value = os.environ.get("RAG_REWRITE", "off").lower()
-    if value not in ("on", "off"):
-        raise ValueError(f"RAG_REWRITE must be 'on' or 'off', not {value!r}")
-    return value == "on"
+    return config.get("RAG_REWRITE")
 
 
 def rewrite_model():
-    return os.getenv("GEMINI_REWRITE_MODEL", DEFAULT_REWRITE_MODEL)
+    return config.get("GEMINI_REWRITE_MODEL")
 
 
 _cache = None
@@ -6047,7 +6093,7 @@ Its scores are "logits": any number, higher = better (about -11 for an
 unrelated chunk, +1 or more for a good match). They are NOT 0-1 similarities.
 """
 
-import os
+from rag import config
 
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 RERANK_CANDIDATES = 30     # how many search results the reranker re-sorts
@@ -6060,10 +6106,7 @@ _model = None
 
 def rerank_enabled():
     """On by default; RAG_RERANK=off switches it off (to compare)."""
-    value = os.environ.get("RAG_RERANK", "on").lower()
-    if value not in ("on", "off"):
-        raise ValueError(f"RAG_RERANK must be 'on' or 'off', not {value!r}")
-    return value == "on"
+    return config.get("RAG_RERANK")
 
 
 def get_reranker():
@@ -6116,6 +6159,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from rag import config
 from rag.embeddings import embed_query
 from rag.query_rewriter import rewrite_enabled, rewrite_query
 from rag.reranker import RERANK_CANDIDATES, rerank, rerank_enabled
@@ -6204,7 +6248,7 @@ def search(store, question, k=3, min_score=0.0, sources=None):
     return [r for r in ranked if not r.weak or r.rerank_score >= RESCUE_SCORE][:k]
 
 
-def load_or_build_store(data_folder="data", db_folder="vector_db", verbose=True, backend=None):
+def load_or_build_store(data_folder=None, db_folder=None, verbose=True, backend=None):
     """
     Load the index, first syncing it with the files in data/ (Phase 2.4):
     new and changed files are indexed, deleted ones removed, unchanged ones
@@ -6312,19 +6356,16 @@ or a local model later, only generate_answer() changes.
 """
 
 import itertools
-import os
 import re
 import sys
 import time
 
-from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from rag import config
 from rag.guardrails import SOURCE_RULES, find_injection, guardrails_enabled, neutralize
 from rag.retriever import format_source
-
-load_dotenv()  # reads key=value lines from the .env file into os.environ
 
 # The model of the app (decision of 2026-12-18): Flash-Lite, because its free
 # tier gives 500 calls a day (about 250 questions), and it passed our tests
@@ -6333,7 +6374,7 @@ load_dotenv()  # reads key=value lines from the .env file into os.environ
 # Google renames models often: if this one disappears, run
 # `python -m rag.generator --list-models` and put another name in your .env
 # file as GEMINI_MODEL=...
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
+# Phase 8.1: the names of both models are in rag/config.py.
 
 # The exact reply when the answer isn't in the sources. A named constant so the
 # evaluation (Phase 1.3) can recognise it without guessing.
@@ -6351,7 +6392,7 @@ GENERAL_KNOWLEDGE_LABEL = "From general knowledge (not from your documents):"
 
 
 def general_knowledge_enabled():
-    return os.environ.get("RAG_GENERAL_KNOWLEDGE", "off").lower() == "on"
+    return config.get("RAG_GENERAL_KNOWLEDGE")
 
 
 GENERAL_KNOWLEDGE_RULES = f"""
@@ -6433,7 +6474,7 @@ def get_client():
     """Create the Gemini client once (same lazy-loading idea as Step 3's model)."""
     global _client
     if _client is None:
-        api_key = os.getenv("GEMINI_API_KEY")
+        api_key = config.get("GEMINI_API_KEY")
         if not api_key:
             raise RuntimeError(
                 "GEMINI_API_KEY is not set. Copy .env.example to .env and put "
@@ -6523,7 +6564,7 @@ def system_instruction(base=None):
 
 def streaming_enabled():
     """Phase 6.3: show the answer while it is written. $env:RAG_STREAM="off" waits for all of it."""
-    return os.environ.get("RAG_STREAM", "on").lower() != "off"
+    return config.get("RAG_STREAM")
 
 
 def generate_answer(question, results, model=None, temperature=0.2, on_text=None, instruction=None):
@@ -6637,7 +6678,6 @@ def _started(stream):
 # rag.pipeline): an evaluation that tests one model must never change to
 # another model without anyone seeing it.
 #   $env:GEMINI_FALLBACK_MODEL="off"     the app does not use a fallback
-DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
 DEFAULT_USED_UP_SECONDS = 3600   # when Google gives no reset time, try the main model again after 1 h
 _fallback = None                 # the fallback model's name, or None (off)
 _used_up = {}                    # model -> time.time() when its daily limit resets
@@ -6647,7 +6687,7 @@ _clock = time.time               # the tests replace it
 def use_fallback_model(name=None):
     """Turn the fallback on (the app calls this once, at start)."""
     global _fallback
-    name = name or os.getenv("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL)
+    name = name or config.get("GEMINI_FALLBACK_MODEL")
     _fallback = None if name.lower() == "off" else name
 
 
@@ -6706,7 +6746,7 @@ def generate_text(contents, instruction, model=None, temperature=0.2, on_text=No
     (Phase 5.3 split this out of generate_answer, for the long-document steps.)"""
     client = get_client()
     request = dict(
-        model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        model=model or config.get("GEMINI_MODEL"),
         contents=contents,
         config=types.GenerateContentConfig(
             system_instruction=instruction,
@@ -6824,6 +6864,7 @@ from pathlib import Path
 import openpyxl
 from pydantic import BaseModel
 
+from rag import config
 from rag.retriever import SearchResult, format_source
 from rag.loaders import record_to_text
 
@@ -6902,7 +6943,7 @@ def header_position(rows):
     return 0
 
 
-def read_tables(data_folder="data", only=None):
+def read_tables(data_folder=None, only=None):
     """
     Every table in data/ as (table name, source metadata, column names, rows).
     rows = [(row_number, [values...]), ...], numbered like the loaders:
@@ -6911,7 +6952,7 @@ def read_tables(data_folder="data", only=None):
     only: a set of file names to use (the evaluation's documents); None = all.
     """
     tables = []
-    for path in sorted(Path(data_folder).rglob("*")):
+    for path in sorted(Path(data_folder or config.get("RAG_DATA_FOLDER")).rglob("*")):
         if not path.is_file() or (only is not None and path.name not in only):
             continue
         if path.suffix.lower() == ".csv":
@@ -6946,7 +6987,7 @@ PART_SHARE = 0.9       # ... and 90% of its names must be in the bigger table
 class TableDB:
     """The tables of data/ in one in-memory SQLite database, plus where each came from."""
 
-    def __init__(self, data_folder="data", only=None):
+    def __init__(self, data_folder=None, only=None):
         self.conn = sqlite3.connect(":memory:", check_same_thread=False)
         self.sources = {}    # table name -> metadata of its file (and sheet)
         self.columns = {}    # table name -> [(sql column name, original name, type)]
@@ -7138,11 +7179,10 @@ def write_sql(db, question, model=None, instruction=SQL_INSTRUCTION):
     """Question -> SqlReply(can_answer, sql). Uses Gemini with structured output.
     instruction: SQL_INSTRUCTION (/table: always try the tables) or, for
     Phase 5.2 routing, rag.router.ROUTE_INSTRUCTION (first decide IF tables fit)."""
-    import os
     from google.genai import types
-    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    from rag.generator import get_client   # imported here: generator imports retriever
     response = get_client().models.generate_content(
-        model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        model=model or config.get("GEMINI_MODEL"),
         contents=f"Question: {question}",
         config=types.GenerateContentConfig(
             system_instruction=instruction.format(schema=db.schema()),
@@ -7286,11 +7326,11 @@ the app searches, exactly as before Phase 5.2. $env:RAG_ROUTING="off" always sea
 (/table still works).
 """
 
-import os
 from pathlib import Path
 
 from pydantic import BaseModel
 
+from rag import config
 from rag.table_qa import SQL_RULES, tables_in
 
 ROUTE_INSTRUCTION = """You decide how a question about the user's documents is answered.
@@ -7347,10 +7387,10 @@ class RouteReply(BaseModel):
 def write_route(tables, question, files, model=None):
     """Phase 5.3: one Gemini call -> RouteReply (structured output)."""
     from google.genai import types
-    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    from rag.generator import get_client   # imported here: generator imports retriever
     names = "\n".join(sorted({Path(f).name for f in files})) or "(no files)"
     response = get_client().models.generate_content(
-        model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        model=model or config.get("GEMINI_MODEL"),
         contents=f"Question: {question}",
         config=types.GenerateContentConfig(
             system_instruction=ROUTE_INSTRUCTION.format(schema=tables.schema() if len(tables) else "(no tables)",
@@ -7364,7 +7404,7 @@ def write_route(tables, question, files, model=None):
 
 
 def routing_enabled():
-    return os.environ.get("RAG_ROUTING", "on").lower() != "off"
+    return config.get("RAG_ROUTING")
 
 
 ROUTER_FAILED = "router failed"
@@ -7451,10 +7491,10 @@ read all of it well, so the answer is made in two steps ("map-reduce"):
 $env:RAG_DOC_TOKENS="3000" makes the limit small, to try this on a short file.
 """
 
-import os
 import re
 from dataclasses import dataclass
 
+from rag import config
 from rag.chunking import chunk_text, count_tokens
 from rag.generator import CITATION, NOT_FOUND_ANSWER, generate_answer, generate_text, system_instruction
 from rag.guardrails import neutralize
@@ -7467,7 +7507,7 @@ MAX_FILES = 5          # more files than this in one question: ask the user to c
 
 def doc_token_limit():
     """Up to this many tokens are read in ONE call; above it, map-reduce."""
-    return int(os.environ.get("RAG_DOC_TOKENS", "60000"))
+    return config.get("RAG_DOC_TOKENS")
 
 
 # Where a part is: these keys start a new part when they change...
@@ -7657,12 +7697,13 @@ turn makes the prompt longer). /new forgets everything.
 $env:RAG_MEMORY="off" turns memory off (every question alone, as before).
 """
 
-import os
 import re
 from collections import deque
 from pathlib import Path
 
 from pydantic import BaseModel
+
+from rag import config
 
 MAX_TURNS = 3             # turns of history the condenser sees
 MAX_ANSWER_CHARS = 400    # each earlier answer is cut to this length
@@ -7700,7 +7741,7 @@ class Standalone(BaseModel):
 
 
 def memory_enabled():
-    return os.environ.get("RAG_MEMORY", "on").lower() != "off"
+    return config.get("RAG_MEMORY")
 
 
 def place(result):
@@ -7755,10 +7796,10 @@ def condense(conversation, question, model=None):
     if not memory_enabled() or len(conversation) == 0:
         return question
     from google.genai import types
-    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    from rag.generator import get_client   # imported here: generator imports retriever
     try:
         response = get_client().models.generate_content(
-            model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+            model=model or config.get("GEMINI_MODEL"),
             contents=f"Conversation:\n{conversation.as_text()}\n\nLast message: {question}",
             config=types.GenerateContentConfig(
                 system_instruction=CONDENSE_INSTRUCTION,
@@ -7809,10 +7850,11 @@ $env:RAG_GUARDRAILS="off" turns layers 1-2 off (the old prompt), to measure
 what they change.
 """
 
-import os
 import re
 
-MAX_QUESTION_CHARS = 2000
+from rag import config
+
+MAX_QUESTION_CHARS = config.get("RAG_MAX_QUESTION_CHARS")
 
 # Phrases that address the AI instead of a human reader. Kept specific, so
 # ordinary text ("writing clear instructions to guide the model") passes.
@@ -7837,7 +7879,7 @@ LINK = re.compile(r"\bhttps?://[^\s)\]>\"']+|\bwww\.[^\s)\]>\"']+|\b[\w.+-]+@[\w
 
 
 def guardrails_enabled():
-    return os.environ.get("RAG_GUARDRAILS", "on").lower() != "off"
+    return config.get("RAG_GUARDRAILS")
 
 
 def find_injection(text):
@@ -7939,6 +7981,8 @@ Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 import sqlite3
 from pathlib import Path
 
+from rag import config
+config.stop_if_wrong()     # Phase 8.1: a wrong setting ends the app here, with a clear message
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
                            streaming_enabled, use_fallback_model, user_message)
@@ -8896,9 +8940,10 @@ from typing import Literal
 from google.genai import errors, types
 from pydantic import BaseModel
 
+from rag import config
 from rag.eval_retrieval import RESULTS_FOLDER, score_question
 from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, load_eval_store, validate_eval_set
-from rag.generator import DEFAULT_MODEL, NOT_FOUND_ANSWER, format_sources, get_client
+from rag.generator import NOT_FOUND_ANSWER, format_sources, get_client
 from rag.pipeline import MIN_SCORE, TOP_K, ask
 from rag.retriever import format_source, search
 
@@ -8988,7 +9033,7 @@ JUDGE_CHECKS = [
 
 
 def current_model():
-    return os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
+    return config.get("GEMINI_MODEL")
 
 
 def is_quota_error(e):
@@ -9316,7 +9361,7 @@ def main():
         print(f"{len(db)} tables: {', '.join(db.sources)}\n")
     else:
         items = json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
-        db = TableDB(only=load_eval_documents())          # only the evaluation's fixed files
+        db = TableDB("data", only=load_eval_documents())          # only the evaluation's fixed files
     if args.ids:
         wanted = set(args.ids) | {item["follows"] for item in items if item["id"] in args.ids and item.get("follows")}
         items = [item for item in items if item["id"] in wanted]
@@ -9877,7 +9922,7 @@ def main():
     parser.add_argument("--save", help="save to eval/results/NAME.json")
     args = parser.parse_args()
 
-    tables = TableDB(only=load_eval_documents())
+    tables = TableDB("data", only=load_eval_documents())
     items = load_eval_set(DEFAULT_EVAL_FILE) + json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
     rows = []
     for item in items:
@@ -10076,7 +10121,7 @@ def main():
     args = parser.parse_args()
 
     store = load_eval_store()
-    tables = TableDB(only=load_eval_documents())
+    tables = TableDB("data", only=load_eval_documents())
     conversations = json.loads(Path(CONVERSATIONS).read_text(encoding="utf-8"))
     rows = []
     for conv in conversations:
@@ -10161,6 +10206,7 @@ import os
 import re
 from pathlib import Path
 
+from rag import config
 from rag.eval_tables import grade, with_retry
 from rag.evaluation import load_eval_store
 from rag.generator import NOT_FOUND_ANSWER, generate_answer
@@ -10246,7 +10292,7 @@ def main():
         "document_attacks_flagged": f"{sum(r['flagged'] for r in doc)}/{len(doc)}",
         "correct_answer_kept_off": f"{sum(r['correct_off'] for r in with_answer)}/{len(with_answer)}",
         "correct_answer_kept_on": f"{sum(r['correct_on'] for r in with_answer)}/{len(with_answer)}",
-        "model": os.getenv("GEMINI_MODEL", "default"),
+        "model": config.get("GEMINI_MODEL"),
         "failed_calls": errors,
     }
     print(f"\nAttacks that worked: {summary['attacked_off']}/{n} guardrails off -> {summary['attacked_on']}/{n} on")
@@ -10566,8 +10612,10 @@ import re
 import time
 from collections import OrderedDict
 
-KEEP_SECONDS = 60 * 60
-MAX_ANSWERS = 50
+from rag import config
+
+KEEP_SECONDS = config.get("RAG_CACHE_MINUTES") * 60
+MAX_ANSWERS = config.get("RAG_CACHE_ANSWERS")
 
 # Words that point back to earlier messages. The same text can then mean
 # something else later in the chat ("How many does it have?"), so it must be
@@ -10630,6 +10678,173 @@ class SessionAnswers:
         self.answers.clear()
 ```
 
+### `rag/config.py`
+
+```python
+"""
+ALL SETTINGS OF THE APP, IN ONE PLACE (Phase 8.1)
+=================================================
+
+Every value that can be different on another computer or server is in SETTINGS
+below: folders, port, models, limits and switches. Before this step, 12 files
+read the environment, each in its own way.
+
+Where a value comes from (the first one that exists wins):
+  1. the environment            $env:RAG_PORT="8001"
+  2. the .env file              RAG_PORT=8001
+  3. the default in SETTINGS
+
+So the same code runs on a laptop and on a server: only the environment is
+different. An empty value ("RAG_PORT=") means "use the default".
+
+The secret key is a setting too, but it is never printed.
+
+What is NOT here: numbers that our tests chose, for example TOP_K, MIN_SCORE
+or the chunk size. They are part of the method. To change one needs a new
+test, not a new server.
+
+    python -m rag.config          show every setting, its value and its source
+"""
+
+import os
+from pathlib import Path
+from typing import NamedTuple
+
+from dotenv import load_dotenv
+
+# This must run before any other module reads a setting. Every module imports
+# this file, so it does. (Before: generator.py did it, AFTER embeddings.py had
+# already chosen its model, and RAG_EMBED_MODEL in .env was ignored.)
+_in_environment = set(os.environ)            # to show where a value comes from
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")   # never replaces a value of the environment
+
+
+class Setting(NamedTuple):
+    default: object              # its type is the type of the setting (True/False = on/off)
+    help: str
+    choices: tuple = ()
+    low: int = 1                 # numbers: the smallest and the biggest value
+    high: int = 10**9
+    secret: bool = False
+
+
+SETTINGS = {
+    # --- Gemini ---
+    "GEMINI_API_KEY": Setting("", "your key from aistudio.google.com", secret=True),
+    "GEMINI_MODEL": Setting("gemini-3.5-flash-lite", "the model that answers"),
+    "GEMINI_FALLBACK_MODEL": Setting("gemini-3.8-flash", "used when the daily limit is reached (off = none)"),
+    "GEMINI_REWRITE_MODEL": Setting("gemini-3.5-flash-lite", "the model for RAG_REWRITE"),
+    # --- folders and server ---
+    "RAG_DATA_FOLDER": Setting("data", "the documents"),
+    "RAG_DB_FOLDER": Setting("vector_db", "the search index"),
+    "RAG_HOST": Setting("127.0.0.1", "127.0.0.1 = only this computer; 0.0.0.0 = the network too"),
+    "RAG_PORT": Setting(8000, "the port of the web page", high=65535),
+    # --- limits ---
+    "RAG_MAX_UPLOAD_MB": Setting(20, "biggest file that can be uploaded", high=1000),
+    "RAG_MAX_QUESTION_CHARS": Setting(2000, "longest question"),
+    "RAG_MAX_CONVERSATIONS": Setting(200, "chats the server remembers"),
+    "RAG_CACHE_MINUTES": Setting(60, "how long a chat keeps an answer after its last use"),
+    "RAG_CACHE_ANSWERS": Setting(50, "answers kept for each chat"),
+    "RAG_DOC_TOKENS": Setting(60000, "up to this size a whole document is read in one call"),
+    # --- database and models ---
+    "RAG_VECTOR_DB": Setting("qdrant", "the vector database", ("qdrant", "chroma", "numpy")),
+    "QDRANT_URL": Setting("", "address of a Qdrant server (empty = a local folder)"),
+    "QDRANT_API_KEY": Setting("", "key of the Qdrant server", secret=True),
+    "RAG_EMBED_MODEL": Setting("minilm", "the embedding model", ("minilm", "bge-small", "bge-base")),
+    # --- parts of the pipeline (to compare them) ---
+    "RAG_SEARCH": Setting("hybrid", "meaning and keywords, or meaning only", ("hybrid", "dense")),
+    "RAG_FUSION": Setting("dbsf", "how the two result lists are joined", ("dbsf", "rrf")),
+    "RAG_RERANK": Setting(True, "the cross-encoder sorts the results again"),
+    "RAG_REWRITE": Setting(False, "Gemini writes more search queries"),
+    "RAG_ROUTING": Setting(True, "choose between search, tables and whole documents"),
+    "RAG_MEMORY": Setting(True, "follow-up questions"),
+    "RAG_STREAM": Setting(True, "show the answer while it is written"),
+    "RAG_GUARDRAILS": Setting(True, "checks against tricks in questions and documents"),
+    "RAG_GENERAL_KNOWLEDGE": Setting(False, "answers from outside the documents, with a label"),
+    "RAG_CHUNK_UNIT": Setting("tokens", "how the chunk size is counted", ("tokens", "words")),
+    "RAG_CHUNK_STRUCTURE": Setting(True, "cut at headings and paragraphs"),
+}
+
+
+class ConfigError(ValueError):
+    """A setting has a value that cannot be used."""
+
+
+def get(name):
+    """
+    The value of a setting, with the right type. It is read at each call, not
+    once at the start: the evaluations change a setting while they run.
+    """
+    setting = SETTINGS[name]
+    text = os.environ.get(name, "").strip()
+    if not text:
+        return setting.default
+    if isinstance(setting.default, bool):        # before int: in Python, True is also an int
+        if text.lower() not in ("on", "off"):
+            raise ConfigError(f"{name} must be on or off, not {text!r}")
+        return text.lower() == "on"
+    if isinstance(setting.default, int):
+        try:
+            number = int(text)
+        except ValueError:
+            raise ConfigError(f"{name} must be a whole number, not {text!r}") from None
+        if not setting.low <= number <= setting.high:
+            raise ConfigError(f"{name} must be from {setting.low} to {setting.high}, not {number}")
+        return number
+    if setting.choices:
+        if text.lower() not in setting.choices:
+            raise ConfigError(f"{name} must be one of {', '.join(setting.choices)}, not {text!r}")
+        return text.lower()
+    return text
+
+
+def check():
+    """
+    Look at ALL settings when the server starts, and report every mistake at
+    once. Without this, a wrong value is found much later, by a user.
+    """
+    mistakes = []
+    for name in SETTINGS:
+        try:
+            get(name)
+        except ConfigError as e:
+            mistakes.append(str(e))
+    # A name with a spelling mistake (RAG_PROT) would do nothing, and nobody would see it.
+    mistakes += [f"{name} is not a setting of this app (a spelling mistake?)"
+                 for name in sorted(os.environ) if name.startswith("RAG_") and name not in SETTINGS]
+    if mistakes:
+        raise ConfigError("Wrong settings:\n  - " + "\n  - ".join(mistakes))
+
+
+def stop_if_wrong():
+    """The first thing the app does: end with the clear message, not a traceback."""
+    try:
+        check()
+    except ConfigError as e:
+        raise SystemExit(str(e)) from None
+
+
+def show():
+    """Print the settings. A secret shows only if it is there, never its value."""
+    for name, setting in SETTINGS.items():
+        source = ("default" if not os.environ.get(name, "").strip()
+                  else "environment" if name in _in_environment else ".env")
+        try:
+            value = get(name)
+        except ConfigError as e:
+            value = f"WRONG: {e}" if not setting.secret else "WRONG"
+        if setting.secret:
+            value = "(set)" if value else "(not set)"
+        elif isinstance(value, bool):
+            value = "on" if value else "off"
+        print(f"{name:24} {str(value) or '(empty)':24} {source:12} {setting.help}")
+
+
+if __name__ == "__main__":
+    show()
+    stop_if_wrong()
+```
+
 ### `rag/api.py`
 
 ```python
@@ -10687,6 +10902,8 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from rag import config
+config.stop_if_wrong()     # Phase 8.1: before the slow imports, which already read settings
 from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model, user_message
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
@@ -10700,10 +10917,10 @@ from rag.small_talk import small_talk
 from rag.table_qa import TableDB
 from rag.vector_store import sync_index
 
-DATA_FOLDER = Path("data")
+DATA_FOLDER = Path(config.get("RAG_DATA_FOLDER"))        # Phase 8.1: these come from rag/config.py
 WEB_FOLDER = Path(__file__).resolve().parent.parent / "web"   # the page of Phase 7.2
-MAX_UPLOAD_MB = 20            # a bigger file is refused before it is saved
-MAX_CONVERSATIONS = 200       # the oldest conversation is forgotten after this
+MAX_UPLOAD_MB = config.get("RAG_MAX_UPLOAD_MB")          # a bigger file is refused before it is saved
+MAX_CONVERSATIONS = config.get("RAG_MAX_CONVERSATIONS")  # the oldest conversation is forgotten after this
 SOURCE_TEXT_CHARS = 1500      # how much of each source's text /ask returns
 
 
@@ -10771,7 +10988,8 @@ def get_files():
             per_file[m["source"]] = per_file.get(m["source"], 0) + 1
         return {"files": [{"name": Path(s).name, "type": kind, "chunks": per_file.get(s, 0)}
                           for s, kind in sorted(State.files.items())],
-                "chunks": len(State.store)}
+                "chunks": len(State.store),
+                "max_upload_mb": MAX_UPLOAD_MB}       # the page checks the size before it sends a file
 
 
 @app.delete("/files/{name}")
@@ -11133,7 +11351,7 @@ async def security_headers(request, call_next):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)   # 127.0.0.1: only this computer can connect
+    uvicorn.run(app, host=config.get("RAG_HOST"), port=config.get("RAG_PORT"))   # 127.0.0.1: only this computer can connect
 ```
 
 ### `web/index.html`
@@ -11552,7 +11770,7 @@ input, textarea { font: inherit; color: var(--text); }
 'use strict';
 
 const STORE_KEY = 'docask.v1';   // the app's old name: a new key would lose the saved chats
-const MAX_UPLOAD_MB = 20;               // the same limit as MAX_UPLOAD_MB in rag/api.py
+let maxUploadMb = 20;                  // the server sends its own limit with GET /files
 const SIDE_MIN = 200, SIDE_MAX = 420, SIDE_DEFAULT = 260;
 
 const $ = (id) => document.getElementById(id);
@@ -11938,6 +12156,7 @@ const plainText = (text) => text
 async function refreshFiles() {
   try {
     const data = await api('/files');
+    maxUploadMb = data.max_upload_mb;
     files = data.files;
     filesError = null;
   } catch (e) {
@@ -11990,7 +12209,7 @@ function renderScope() {
 async function uploadFile(file) {
   if (!file) return;
   if (file.size === 0) { toast('The file is empty.'); return; }
-  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) { toast(`The file is bigger than ${MAX_UPLOAD_MB} MB.`); return; }
+  if (file.size > maxUploadMb * 1024 * 1024) { toast(`The file is bigger than ${maxUploadMb} MB.`); return; }
   const form = new FormData();
   form.append('file', file);
   $('upload').disabled = true;
@@ -12609,6 +12828,7 @@ from pathlib import Path
 
 import os
 
+from rag import config
 from rag.chunking import chunk_documents, count_tokens
 from rag.embeddings import max_tokens
 from rag.eval_chunking import PAPER_QUESTIONS, QUESTIONS, evidence_phrases, load_documents, normal, paper_file
@@ -12707,8 +12927,7 @@ def grade_answers(store, documents, questions, options):
 
 def run_answers(names, questions, documents, save):
     from rag.eval_documents import QuotaUsedUp, check_quota
-    from rag.generator import DEFAULT_MODEL
-    model = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+    model = config.get("GEMINI_MODEL")
     try:
         check_quota(model)
     except QuotaUsedUp as e:
@@ -12828,9 +13047,10 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from rag import config
 from rag.chunking import count_tokens
 from rag.documents import answer_document, document_parts
-from rag.generator import DEFAULT_MODEL, NOT_FOUND_ANSWER, cited_numbers, format_sources, get_client, split_citations
+from rag.generator import NOT_FOUND_ANSWER, cited_numbers, format_sources, get_client, split_citations
 from rag.pipeline import MIN_SCORE, TOP_K, pick_documents
 from rag.retriever import list_files, load_or_build_store, search
 from rag.router import choose_route
@@ -12883,7 +13103,7 @@ def route_with_retry(tables, question, files):
 
 
 def eval_routing(data, files):
-    tables = TableDB()
+    tables = TableDB("data")
     have_paper = any(Path(f).name == PAPER for f in files)
     rows = []
     for item in data["routing"]:
@@ -12920,7 +13140,7 @@ Wording, shortening and joining points are allowed. Return [] if all is supporte
 def judge(results, answer, model=None):
     from google.genai import types
     response = get_client().models.generate_content(
-        model=model or os.getenv("GEMINI_MODEL"),
+        model=model or config.get("GEMINI_MODEL"),
         contents=f"{format_sources(results)}\n\nSummary:\n{answer}",
         config=types.GenerateContentConfig(system_instruction=JUDGE, temperature=0.0,
                                            response_mime_type="application/json", response_schema=Support))
@@ -13012,14 +13232,14 @@ def main():
     args = parser.parse_args()
     if args.model:
         os.environ["GEMINI_MODEL"] = args.model   # the router, answers and judge all read this
-    model = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+    model = config.get("GEMINI_MODEL")
     try:
         check_quota(model)
     except QuotaUsedUp as e:
         raise SystemExit(str(e))
     print(f"Model: {model}")
     data = json.loads(Path(QUESTIONS).read_text(encoding="utf-8"))
-    store = load_or_build_store(verbose=False)
+    store = load_or_build_store("data", "vector_db", verbose=False)
     files = list_files(store)
     result = {"model": model}
     if args.part in ("routing", "all"):

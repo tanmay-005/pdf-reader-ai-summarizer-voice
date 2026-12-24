@@ -20,19 +20,16 @@ or a local model later, only generate_answer() changes.
 """
 
 import itertools
-import os
 import re
 import sys
 import time
 
-from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from rag import config
 from rag.guardrails import SOURCE_RULES, find_injection, guardrails_enabled, neutralize
 from rag.retriever import format_source
-
-load_dotenv()  # reads key=value lines from the .env file into os.environ
 
 # The model of the app (decision of 2026-12-18): Flash-Lite, because its free
 # tier gives 500 calls a day (about 250 questions), and it passed our tests
@@ -41,7 +38,7 @@ load_dotenv()  # reads key=value lines from the .env file into os.environ
 # Google renames models often: if this one disappears, run
 # `python -m rag.generator --list-models` and put another name in your .env
 # file as GEMINI_MODEL=...
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
+# Phase 8.1: the names of both models are in rag/config.py.
 
 # The exact reply when the answer isn't in the sources. A named constant so the
 # evaluation (Phase 1.3) can recognise it without guessing.
@@ -59,7 +56,7 @@ GENERAL_KNOWLEDGE_LABEL = "From general knowledge (not from your documents):"
 
 
 def general_knowledge_enabled():
-    return os.environ.get("RAG_GENERAL_KNOWLEDGE", "off").lower() == "on"
+    return config.get("RAG_GENERAL_KNOWLEDGE")
 
 
 GENERAL_KNOWLEDGE_RULES = f"""
@@ -141,7 +138,7 @@ def get_client():
     """Create the Gemini client once (same lazy-loading idea as Step 3's model)."""
     global _client
     if _client is None:
-        api_key = os.getenv("GEMINI_API_KEY")
+        api_key = config.get("GEMINI_API_KEY")
         if not api_key:
             raise RuntimeError(
                 "GEMINI_API_KEY is not set. Copy .env.example to .env and put "
@@ -231,7 +228,7 @@ def system_instruction(base=None):
 
 def streaming_enabled():
     """Phase 6.3: show the answer while it is written. $env:RAG_STREAM="off" waits for all of it."""
-    return os.environ.get("RAG_STREAM", "on").lower() != "off"
+    return config.get("RAG_STREAM")
 
 
 def generate_answer(question, results, model=None, temperature=0.2, on_text=None, instruction=None):
@@ -345,7 +342,6 @@ def _started(stream):
 # rag.pipeline): an evaluation that tests one model must never change to
 # another model without anyone seeing it.
 #   $env:GEMINI_FALLBACK_MODEL="off"     the app does not use a fallback
-DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
 DEFAULT_USED_UP_SECONDS = 3600   # when Google gives no reset time, try the main model again after 1 h
 _fallback = None                 # the fallback model's name, or None (off)
 _used_up = {}                    # model -> time.time() when its daily limit resets
@@ -355,7 +351,7 @@ _clock = time.time               # the tests replace it
 def use_fallback_model(name=None):
     """Turn the fallback on (the app calls this once, at start)."""
     global _fallback
-    name = name or os.getenv("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL)
+    name = name or config.get("GEMINI_FALLBACK_MODEL")
     _fallback = None if name.lower() == "off" else name
 
 
@@ -414,7 +410,7 @@ def generate_text(contents, instruction, model=None, temperature=0.2, on_text=No
     (Phase 5.3 split this out of generate_answer, for the long-document steps.)"""
     client = get_client()
     request = dict(
-        model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        model=model or config.get("GEMINI_MODEL"),
         contents=contents,
         config=types.GenerateContentConfig(
             system_instruction=instruction,

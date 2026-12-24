@@ -40,9 +40,10 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from rag import config
 from rag.chunking import count_tokens
 from rag.documents import answer_document, document_parts
-from rag.generator import DEFAULT_MODEL, NOT_FOUND_ANSWER, cited_numbers, format_sources, get_client, split_citations
+from rag.generator import NOT_FOUND_ANSWER, cited_numbers, format_sources, get_client, split_citations
 from rag.pipeline import MIN_SCORE, TOP_K, pick_documents
 from rag.retriever import list_files, load_or_build_store, search
 from rag.router import choose_route
@@ -95,7 +96,7 @@ def route_with_retry(tables, question, files):
 
 
 def eval_routing(data, files):
-    tables = TableDB()
+    tables = TableDB("data")
     have_paper = any(Path(f).name == PAPER for f in files)
     rows = []
     for item in data["routing"]:
@@ -132,7 +133,7 @@ Wording, shortening and joining points are allowed. Return [] if all is supporte
 def judge(results, answer, model=None):
     from google.genai import types
     response = get_client().models.generate_content(
-        model=model or os.getenv("GEMINI_MODEL"),
+        model=model or config.get("GEMINI_MODEL"),
         contents=f"{format_sources(results)}\n\nSummary:\n{answer}",
         config=types.GenerateContentConfig(system_instruction=JUDGE, temperature=0.0,
                                            response_mime_type="application/json", response_schema=Support))
@@ -224,14 +225,14 @@ def main():
     args = parser.parse_args()
     if args.model:
         os.environ["GEMINI_MODEL"] = args.model   # the router, answers and judge all read this
-    model = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+    model = config.get("GEMINI_MODEL")
     try:
         check_quota(model)
     except QuotaUsedUp as e:
         raise SystemExit(str(e))
     print(f"Model: {model}")
     data = json.loads(Path(QUESTIONS).read_text(encoding="utf-8"))
-    store = load_or_build_store(verbose=False)
+    store = load_or_build_store("data", "vector_db", verbose=False)
     files = list_files(store)
     result = {"model": model}
     if args.part in ("routing", "all"):

@@ -34,10 +34,10 @@ read all of it well, so the answer is made in two steps ("map-reduce"):
 $env:RAG_DOC_TOKENS="3000" makes the limit small, to try this on a short file.
 """
 
-import os
 import re
 from dataclasses import dataclass
 
+from rag import config
 from rag.chunking import chunk_text, count_tokens
 from rag.generator import CITATION, NOT_FOUND_ANSWER, generate_answer, generate_text, system_instruction
 from rag.guardrails import neutralize
@@ -50,7 +50,7 @@ MAX_FILES = 5          # more files than this in one question: ask the user to c
 
 def doc_token_limit():
     """Up to this many tokens are read in ONE call; above it, map-reduce."""
-    return int(os.environ.get("RAG_DOC_TOKENS", "60000"))
+    return config.get("RAG_DOC_TOKENS")
 
 
 # Where a part is: these keys start a new part when they change...

@@ -38,11 +38,12 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from rag import config
+
 # Rewriting is a small, easy task: use the fast, cheap model (a different
 # free-tier quota from the answering model). Change with GEMINI_REWRITE_MODEL.
-DEFAULT_REWRITE_MODEL = "gemini-3.5-flash-lite"
 MAX_QUERIES = 3
-CACHE_FILE = Path("vector_db") / "query_rewrites.json"
+CACHE_FILE = Path(config.get("RAG_DB_FOLDER")) / "query_rewrites.json"
 PROMPT_VERSION = 1      # change when the instruction changes, so old cached rewrites aren't reused
 
 REWRITE_INSTRUCTION = f"""You turn a user's question into search queries for a document search engine.
@@ -73,14 +74,11 @@ def rewrite_enabled():
     Without the reranker it helped (95% / 0.93 -> 98% / 0.94). Switch it on for
     a large collection, where the right chunk can be missing from the candidates.
     """
-    value = os.environ.get("RAG_REWRITE", "off").lower()
-    if value not in ("on", "off"):
-        raise ValueError(f"RAG_REWRITE must be 'on' or 'off', not {value!r}")
-    return value == "on"
+    return config.get("RAG_REWRITE")
 
 
 def rewrite_model():
-    return os.getenv("GEMINI_REWRITE_MODEL", DEFAULT_REWRITE_MODEL)
+    return config.get("GEMINI_REWRITE_MODEL")
 
 
 _cache = None

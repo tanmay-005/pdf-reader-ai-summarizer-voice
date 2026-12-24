@@ -242,6 +242,22 @@ Use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`, and `cp` in pla
 </details>
 
 <details>
+<summary><b>Change the port, the folders or the limits</b></summary>
+<br>
+
+Every setting is in [`rag/config.py`](rag/config.py). Put your value in `.env`, or in an environment variable (this one wins):
+
+```text
+RAG_PORT=8001
+RAG_DATA_FOLDER=my_documents
+RAG_DB_FOLDER=my_index
+RAG_MAX_UPLOAD_MB=50
+```
+
+`python -m rag.config` shows all 29 settings and where each value comes from. If a value is wrong, the app does not start and tells you which one.
+</details>
+
+<details>
 <summary><b>Use the terminal, or run the tests</b></summary>
 <br>
 

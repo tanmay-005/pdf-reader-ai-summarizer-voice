@@ -39,6 +39,8 @@ Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 import sqlite3
 from pathlib import Path
 
+from rag import config
+config.stop_if_wrong()     # Phase 8.1: a wrong setting ends the app here, with a clear message
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
                            streaming_enabled, use_fallback_model, user_message)

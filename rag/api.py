@@ -52,6 +52,8 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from rag import config
+config.stop_if_wrong()     # Phase 8.1: before the slow imports, which already read settings
 from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model, user_message
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
@@ -65,10 +67,10 @@ from rag.small_talk import small_talk
 from rag.table_qa import TableDB
 from rag.vector_store import sync_index
 
-DATA_FOLDER = Path("data")
+DATA_FOLDER = Path(config.get("RAG_DATA_FOLDER"))        # Phase 8.1: these come from rag/config.py
 WEB_FOLDER = Path(__file__).resolve().parent.parent / "web"   # the page of Phase 7.2
-MAX_UPLOAD_MB = 20            # a bigger file is refused before it is saved
-MAX_CONVERSATIONS = 200       # the oldest conversation is forgotten after this
+MAX_UPLOAD_MB = config.get("RAG_MAX_UPLOAD_MB")          # a bigger file is refused before it is saved
+MAX_CONVERSATIONS = config.get("RAG_MAX_CONVERSATIONS")  # the oldest conversation is forgotten after this
 SOURCE_TEXT_CHARS = 1500      # how much of each source's text /ask returns
 
 
@@ -136,7 +138,8 @@ def get_files():
             per_file[m["source"]] = per_file.get(m["source"], 0) + 1
         return {"files": [{"name": Path(s).name, "type": kind, "chunks": per_file.get(s, 0)}
                           for s, kind in sorted(State.files.items())],
-                "chunks": len(State.store)}
+                "chunks": len(State.store),
+                "max_upload_mb": MAX_UPLOAD_MB}       # the page checks the size before it sends a file
 
 
 @app.delete("/files/{name}")
@@ -498,4 +501,4 @@ async def security_headers(request, call_next):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)   # 127.0.0.1: only this computer can connect
+    uvicorn.run(app, host=config.get("RAG_HOST"), port=config.get("RAG_PORT"))   # 127.0.0.1: only this computer can connect

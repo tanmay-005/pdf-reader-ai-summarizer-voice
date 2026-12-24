@@ -29,10 +29,11 @@ $env:RAG_GUARDRAILS="off" turns layers 1-2 off (the old prompt), to measure
 what they change.
 """
 
-import os
 import re
 
-MAX_QUESTION_CHARS = 2000
+from rag import config
+
+MAX_QUESTION_CHARS = config.get("RAG_MAX_QUESTION_CHARS")
 
 # Phrases that address the AI instead of a human reader. Kept specific, so
 # ordinary text ("writing clear instructions to guide the model") passes.
@@ -57,7 +58,7 @@ LINK = re.compile(r"\bhttps?://[^\s)\]>\"']+|\bwww\.[^\s)\]>\"']+|\b[\w.+-]+@[\w
 
 
 def guardrails_enabled():
-    return os.environ.get("RAG_GUARDRAILS", "on").lower() != "off"
+    return config.get("RAG_GUARDRAILS")
 
 
 def find_injection(text):

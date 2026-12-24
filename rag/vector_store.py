@@ -48,6 +48,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from rag import config
 from rag.chunking import chunk_documents, chunk_settings
 from rag.embeddings import (DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, count_tokens, embed_model_key,
                             embed_texts)
@@ -154,13 +155,13 @@ class VectorStore:
 
 
 # ---- choosing a backend (Phase 4.1) -----------------------------------------
-BACKENDS = ("chroma", "qdrant", "numpy")
-DEFAULT_BACKEND = "qdrant"     # Phase 4.1b: Qdrant from here on; Chroma and numpy stay switchable
+BACKENDS = config.SETTINGS["RAG_VECTOR_DB"].choices
+DEFAULT_BACKEND = config.SETTINGS["RAG_VECTOR_DB"].default     # Phase 4.1b: Qdrant from here on; Chroma and numpy stay switchable
 
 
 def backend_name(backend=None):
     """The backend to use: the argument, else RAG_VECTOR_DB, else the default."""
-    name = (backend or os.environ.get("RAG_VECTOR_DB") or DEFAULT_BACKEND).lower()
+    name = (backend or config.get("RAG_VECTOR_DB")).lower()
     if name not in BACKENDS:
         raise ValueError(f"Unknown vector database {name!r}; choose one of {BACKENDS}")
     return name
@@ -176,7 +177,7 @@ def index_folder_name(backend):
     ("qdrant-bge-small"): vectors of different models cannot be mixed, and
     separate folders mean switching models never forces a rebuild.
     """
-    name = "qdrant_server" if backend == "qdrant" and os.environ.get("QDRANT_URL") else backend
+    name = "qdrant_server" if backend == "qdrant" and config.get("QDRANT_URL") else backend
     if embed_model_key() != DEFAULT_EMBED_MODEL:
         name += "-" + embed_model_key()
     return name
@@ -331,7 +332,7 @@ def opening_of(chunks):
     return "\n".join(parts)
 
 
-def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overlap=None,
+def sync_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None,
                rebuild=False, backend=None, only=None, unit=None):
     """
     Bring the index in line with the files in `data_folder`, doing as little
@@ -340,6 +341,8 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
     only: index just these file names (see find_files); others count as absent.
     """
     start = time.time()
+    data_folder = data_folder or config.get("RAG_DATA_FOLDER")   # None = the folders of the app (rag/config.py)
+    db_folder = db_folder or config.get("RAG_DB_FOLDER")
     options = chunk_settings()   # Phase 3.1 / 3.2; arguments given here win
     options["unit"] = unit or options["unit"]
     options["chunk_size"] = chunk_size or options["chunk_size"]
@@ -400,7 +403,7 @@ def sync_index(data_folder="data", db_folder="vector_db", chunk_size=None, overl
     return store, report
 
 
-def build_index(data_folder="data", db_folder="vector_db", chunk_size=None, overlap=None, backend=None):
+def build_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None, backend=None):
     """Rebuild the whole index from scratch (Steps 1-3), saved to disk."""
     store, _ = sync_index(data_folder, db_folder, chunk_size, overlap, rebuild=True, backend=backend)
     return store
@@ -417,6 +420,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     store, report = sync_index(rebuild=args.rebuild, backend=args.db)
     print(report, "\n")
-    where = os.environ.get("QDRANT_URL") if backend_name(args.db) == "qdrant" else None
+    where = config.get("QDRANT_URL") if backend_name(args.db) == "qdrant" else None
     print(f"Backend: {backend_name(args.db)} | {len(store)} chunks | "
-          f"{'server ' + where if where else 'folder vector_db/' + index_folder_name(backend_name(args.db))}")
+          f"{'server ' + where if where else 'folder ' + config.get('RAG_DB_FOLDER') + '/' + index_folder_name(backend_name(args.db))}")

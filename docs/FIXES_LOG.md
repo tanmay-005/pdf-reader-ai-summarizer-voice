@@ -347,3 +347,15 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | File names showed backticks | Gemini writes `file.pdf` as Markdown code | Same recording | Small code text; Read aloud skips the signs |
 | "The average mass is 1320.8333333333333 kg" | SQLite gives all digits, and Gemini copies them | Listed the test questions with long decimals and asked them again | Calculated numbers are rounded (1320.83), file values stay exact; 6 of 6 right |
 | My first cell rule could read `\| $5 \| $6 \|` as a formula | It tried to protect a `\|` inside `$...$` | Read the rule again before the test | Split at every `\|` except `\\\|`, as Markdown does |
+
+## Part 11. Phase 8: ready for real use (from 25 December)
+
+### 11.1 One file for all settings (25 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| `RAG_EMBED_MODEL` in `.env` did nothing | `generator.py` loaded `.env` after `embeddings.py` had read its model | Listed who reads which setting, saw the order, then proved it with a test: `.env` said bge-small, the app used MiniLM | `rag/config.py` loads `.env`, and every module imports it first. The model of `.env` is used |
+| A wrong value was accepted: `RAG_ROUTING=offf` meant "on" | The code only asked "is it not off?" | Same list | Each setting has allowed values; the server does not start and names every mistake |
+| An empty `GEMINI_MODEL=` gave an empty model name | `os.getenv(name, default)` uses the default only if the name is missing, not if it is empty | Same list | Empty means the default |
+| A wrong limit gave a long traceback, not the clear message | `session_cache.py` reads its limit while it loads, before the check ran | Thought about the order after the first test | The check is now the first line of the server and the terminal app |
+| My script that connected the modules broke `reranker.py` and `table_qa.py` | One file had only one import; the other had `import os` inside a function | The script stopped, and the compile check found the second one | Restored the files, corrected the script and the indent; all modules import |

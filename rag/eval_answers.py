@@ -54,9 +54,10 @@ from typing import Literal
 from google.genai import errors, types
 from pydantic import BaseModel
 
+from rag import config
 from rag.eval_retrieval import RESULTS_FOLDER, score_question
 from rag.evaluation import DEFAULT_EVAL_FILE, load_eval_set, load_eval_store, validate_eval_set
-from rag.generator import DEFAULT_MODEL, NOT_FOUND_ANSWER, format_sources, get_client
+from rag.generator import NOT_FOUND_ANSWER, format_sources, get_client
 from rag.pipeline import MIN_SCORE, TOP_K, ask
 from rag.retriever import format_source, search
 
@@ -146,7 +147,7 @@ JUDGE_CHECKS = [
 
 
 def current_model():
-    return os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
+    return config.get("GEMINI_MODEL")
 
 
 def is_quota_error(e):

@@ -53,7 +53,7 @@ def main():
     args = parser.parse_args()
 
     store = load_eval_store()
-    tables = TableDB(only=load_eval_documents())
+    tables = TableDB("data", only=load_eval_documents())
     conversations = json.loads(Path(CONVERSATIONS).read_text(encoding="utf-8"))
     rows = []
     for conv in conversations:

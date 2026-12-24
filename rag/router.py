@@ -35,11 +35,11 @@ the app searches, exactly as before Phase 5.2. $env:RAG_ROUTING="off" always sea
 (/table still works).
 """
 
-import os
 from pathlib import Path
 
 from pydantic import BaseModel
 
+from rag import config
 from rag.table_qa import SQL_RULES, tables_in
 
 ROUTE_INSTRUCTION = """You decide how a question about the user's documents is answered.
@@ -96,10 +96,10 @@ class RouteReply(BaseModel):
 def write_route(tables, question, files, model=None):
     """Phase 5.3: one Gemini call -> RouteReply (structured output)."""
     from google.genai import types
-    from rag.generator import DEFAULT_MODEL, get_client   # imported here: generator imports retriever
+    from rag.generator import get_client   # imported here: generator imports retriever
     names = "\n".join(sorted({Path(f).name for f in files})) or "(no files)"
     response = get_client().models.generate_content(
-        model=model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+        model=model or config.get("GEMINI_MODEL"),
         contents=f"Question: {question}",
         config=types.GenerateContentConfig(
             system_instruction=ROUTE_INSTRUCTION.format(schema=tables.schema() if len(tables) else "(no tables)",
@@ -113,7 +113,7 @@ def write_route(tables, question, files, model=None):
 
 
 def routing_enabled():
-    return os.environ.get("RAG_ROUTING", "on").lower() != "off"
+    return config.get("RAG_ROUTING")
 
 
 ROUTER_FAILED = "router failed"

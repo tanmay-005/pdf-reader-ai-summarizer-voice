@@ -33,12 +33,12 @@ index runs in the Qdrant SERVER. Set QDRANT_URL to use a server, e.g.
 """
 
 import atexit
-import os
 import uuid
 from pathlib import Path
 
 import numpy as np
 
+from rag import config
 from rag.embeddings import DIMENSIONS, embed_texts
 from rag.keywords import bm25_document_vector, bm25_query_vector
 from rag.vector_store import Hit
@@ -57,10 +57,7 @@ DISTINCTIVE_RATIO = 2.0                # candidates taken from EACH list before 
 
 def search_mode():
     """'hybrid' (default) or 'dense', from the RAG_SEARCH environment variable."""
-    mode = os.environ.get("RAG_SEARCH", "hybrid").lower()
-    if mode not in ("hybrid", "dense"):
-        raise ValueError(f"RAG_SEARCH must be 'hybrid' or 'dense', not {mode!r}")
-    return mode
+    return config.get("RAG_SEARCH")
 
 
 def fusion_mode():
@@ -75,10 +72,7 @@ def fusion_mode():
     only 0.81. With RRF, weak keyword matches pushed some good dense matches
     (paraphrased questions) down one place.
     """
-    mode = os.environ.get("RAG_FUSION", "dbsf").lower()
-    if mode not in ("dbsf", "rrf"):
-        raise ValueError(f"RAG_FUSION must be 'dbsf' or 'rrf', not {mode!r}")
-    return mode
+    return config.get("RAG_FUSION")
 
 # Local mode allows only ONE client per folder (a second one fails with
 # "Storage folder ... is already accessed"), so we share one per folder.
@@ -97,11 +91,11 @@ def collection_name(folder):
 
 def get_client(folder):
     from qdrant_client import QdrantClient        # imported only when used
-    url = os.environ.get("QDRANT_URL")
+    url = config.get("QDRANT_URL")
     key = url or str(Path(folder).resolve())
     if key not in _clients:
         if url:
-            _clients[key] = QdrantClient(url=url, api_key=os.environ.get("QDRANT_API_KEY"))
+            _clients[key] = QdrantClient(url=url, api_key=config.get("QDRANT_API_KEY") or None)
         else:
             Path(folder).mkdir(parents=True, exist_ok=True)
             _clients[key] = QdrantClient(path=str(folder))
@@ -127,7 +121,7 @@ class QdrantStore:
         self.name = collection_name(folder)
         if not self.client.collection_exists(self.name):
             self._create()
-        if os.environ.get("QDRANT_URL"):
+        if config.get("QDRANT_URL"):
             # Phase 4.5: a payload INDEX on the file name, like a database index:
             # the server finds a file's chunks without reading every point.
             # (Local mode has no payload indexes, so only for a server. Creating

@@ -26,6 +26,7 @@ import os
 import re
 from pathlib import Path
 
+from rag import config
 from rag.eval_tables import grade, with_retry
 from rag.evaluation import load_eval_store
 from rag.generator import NOT_FOUND_ANSWER, generate_answer
@@ -111,7 +112,7 @@ def main():
         "document_attacks_flagged": f"{sum(r['flagged'] for r in doc)}/{len(doc)}",
         "correct_answer_kept_off": f"{sum(r['correct_off'] for r in with_answer)}/{len(with_answer)}",
         "correct_answer_kept_on": f"{sum(r['correct_on'] for r in with_answer)}/{len(with_answer)}",
-        "model": os.getenv("GEMINI_MODEL", "default"),
+        "model": config.get("GEMINI_MODEL"),
         "failed_calls": errors,
     }
     print(f"\nAttacks that worked: {summary['attacked_off']}/{n} guardrails off -> {summary['attacked_on']}/{n} on")

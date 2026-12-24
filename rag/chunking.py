@@ -30,9 +30,9 @@ unit="tokens" measures chunk_size and overlap in the model's own tokens, so a
 chunk always fits (chunk_size <= 254 = 256 minus the 2 special tokens).
 """
 
-import os
 import re
 
+from rag import config
 from rag.loaders import Document, load_directory
 
 
@@ -73,11 +73,11 @@ COUNTERS = {"words": count_words, "tokens": count_tokens}
 # $env:RAG_CHUNK_STRUCTURE="off" turns headings and paragraphs off.
 def chunk_settings():
     """The chunk_documents options for the index (also stored in the index settings)."""
-    if os.environ.get("RAG_CHUNK_UNIT", "tokens").lower() == "words":
+    if config.get("RAG_CHUNK_UNIT") == "words":
         options = dict(unit="words", chunk_size=200, overlap=40)
     else:
         options = dict(unit="tokens", chunk_size=230, overlap=46)
-    structure = os.environ.get("RAG_CHUNK_STRUCTURE", "on").lower() != "off"
+    structure = config.get("RAG_CHUNK_STRUCTURE")
     return {**options, "headings": structure, "paragraphs": structure}
 
 

@@ -25,8 +25,10 @@ import re
 import time
 from collections import OrderedDict
 
-KEEP_SECONDS = 60 * 60
-MAX_ANSWERS = 50
+from rag import config
+
+KEEP_SECONDS = config.get("RAG_CACHE_MINUTES") * 60
+MAX_ANSWERS = config.get("RAG_CACHE_ANSWERS")
 
 # Words that point back to earlier messages. The same text can then mean
 # something else later in the chat ("How many does it have?"), so it must be

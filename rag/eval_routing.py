@@ -48,7 +48,7 @@ def main():
     parser.add_argument("--save", help="save to eval/results/NAME.json")
     args = parser.parse_args()
 
-    tables = TableDB(only=load_eval_documents())
+    tables = TableDB("data", only=load_eval_documents())
     items = load_eval_set(DEFAULT_EVAL_FILE) + json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
     rows = []
     for item in items:

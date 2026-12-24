@@ -76,7 +76,7 @@ def main():
         print(f"{len(db)} tables: {', '.join(db.sources)}\n")
     else:
         items = json.loads(Path(TABLE_QUESTIONS).read_text(encoding="utf-8"))
-        db = TableDB(only=load_eval_documents())          # only the evaluation's fixed files
+        db = TableDB("data", only=load_eval_documents())          # only the evaluation's fixed files
     if args.ids:
         wanted = set(args.ids) | {item["follows"] for item in items if item["id"] in args.ids and item.get("follows")}
         items = [item for item in items if item["id"] in wanted]
