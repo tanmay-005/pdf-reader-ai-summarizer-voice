@@ -244,22 +244,26 @@ function mathElement(tex, display) {
   return box;
 }
 
-// $$..$$ | \[..\] | \(..\) | $..$ (not money: "$5 and $10" stays text) | **bold** | [1, 2] citations
-const INLINE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?=[^\s$])([^$\n]+?)(?<=\S)\$(?![\w$])|(\*\*[^*]+\*\*)|\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g;
+// $$..$$ | \[..\] | \(..\) | $..$ (not money: "$5 and $10" stays text) | **bold** | `code` | [1, 2] citations
+const INLINE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?=[^\s$])([^$\n]+?)(?<=\S)\$(?![\w$])|(\*\*[^*]+\*\*)|(?<!`)`([^`\n]+)`(?!`)|\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g;
 
-/** Add one line of answer text: math, **bold** and [n] citations become elements, the rest is plain text. */
+/** Add one line of answer text: math, **bold**, `code` and [n] citations become elements, the rest is plain text. */
 function addInline(parent, text, cited, onCite) {
   let last = 0;
   for (const match of text.matchAll(INLINE)) {
     if (match.index > last) parent.append(document.createTextNode(text.slice(last, match.index)));
-    const [whole, display1, display2, inline1, inline2, bold, group] = match;
+    const [whole, display1, display2, inline1, inline2, bold, code, group] = match;
     if (display1 !== undefined || display2 !== undefined) {
       parent.append(mathElement((display1 ?? display2).trim(), true));
     } else if (inline1 !== undefined || inline2 !== undefined) {
       const tex = (inline1 ?? inline2).trim();
       parent.append(/^[\d.,\s]+$/.test(tex) ? document.createTextNode(whole) : mathElement(tex, false));
     } else if (bold) {
-      parent.append(el('strong', null, bold.slice(2, -2)));
+      const strong = el('strong');
+      addInline(strong, bold.slice(2, -2), cited, onCite);    // **`file.pdf`**: the code inside too
+      parent.append(strong);
+    } else if (code !== undefined) {
+      parent.append(el('code', null, code));
     } else {
       const numbers = citationNumbers(group).filter((n) => cited.has(n));
       if (!numbers.length) {
@@ -283,14 +287,46 @@ function addInline(parent, text, cited, onCite) {
   if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
 }
 
-/** The answer as paragraphs, bullet lists and numbered lists (a small, safe part of Markdown). */
+const TABLE_ROW = /^\|.*\|$/;                                   // | a | b |
+const TABLE_RULE = /^\|(?:\s*:?-+:?\s*\|)+$/;                    // |---|:--:|  the line under the header
+
+/** "| a | b |" -> ["a", "b"]. A | written as \| does not split (the rule of Markdown). */
+const tableCells = (line) => line.slice(1, -1).split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+
+/** A Markdown table as a real one. The box around it scrolls sideways on a narrow screen. */
+function tableElement(lines, cited, onCite) {
+  const [header, , ...rows] = lines;
+  const names = tableCells(header);
+  const row = (cells, tag) => {
+    const tr = el('tr');
+    names.forEach((_, i) => { const cell = el(tag); addInline(cell, cells[i] || '', cited, onCite); tr.append(cell); });
+    return tr;
+  };
+  const head = el('thead'), body = el('tbody'), table = el('table'), box = el('div', 'table-box');
+  head.append(row(names, 'th'));
+  rows.forEach((r) => body.append(row(tableCells(r), 'td')));
+  table.append(head, body);
+  box.append(table);
+  return box;
+}
+
+/** The answer as paragraphs, lists and tables (a small, safe part of Markdown). */
 function renderAnswerText(text, cited, onCite) {
   const box = el('div', 'answer-text');
   let list = null;
   let paragraph = null;
   text = text.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/g, (m) => m.replace(/\s*\n\s*/g, ' '));   // a formula over several lines -> one line
-  for (const raw of text.split('\n')) {
-    const line = raw.trim();
+  const lines = text.split('\n').map((l) => l.trim());
+  for (let at = 0; at < lines.length; at++) {
+    const line = lines[at];
+    if (TABLE_ROW.test(line) && TABLE_RULE.test(lines[at + 1] || '')) {
+      let end = at + 2;
+      while (end < lines.length && TABLE_ROW.test(lines[end])) end++;
+      box.append(tableElement(lines.slice(at, end), cited, onCite));
+      at = end - 1;
+      list = null; paragraph = null;
+      continue;
+    }
     const bullet = line.match(/^[-*•]\s+(.*)$/);
     const numbered = line.match(/^(\d+)[.)]\s+(.*)$/);
     const heading = line.match(/^#{1,6}\s+(.*)$/);
@@ -336,6 +372,15 @@ function finishedPart(text) {
       at = end + 2;
     }
   }
+  if (/(?:^|\n)[ \t]*\|[^\n]*$/.test(text)) {                       // the last line is a table row
+    if (!/\|[ \t]*$/.test(text) || !TABLE_RULE.test(text.slice(text.lastIndexOf('\n') + 1).trim())) {
+      text = text.slice(0, text.lastIndexOf('\n') + 1);               // it waits for its end
+    }
+  }
+  const done = text.trimEnd().split('\n');                          // a header waits for the |---| line
+  if (TABLE_ROW.test(done[done.length - 1].trim()) && !TABLE_ROW.test((done[done.length - 2] || '').trim())) {
+    text = done.slice(0, -1).join('\n') + (done.length > 1 ? '\n' : '');
+  }
   const lineStart = text.lastIndexOf('\n') + 1;
   let line = text.slice(lineStart);
   let closed = 0;                                                   // the end of the last complete formula
@@ -343,11 +388,15 @@ function finishedPart(text) {
   line = line.slice(0, closed)
     + line.slice(closed).replace(/(?<![\\$\w])\$(?=[^\s$\d])[^$]{0,200}$/, '')   // "$x^" waits; "$5" is money
       .replace(/(?<!\*)\*$/, '');                                   // half of "**"
+  if (!line.includes('```') && line.split('`').length % 2 === 0) line = line.slice(0, line.lastIndexOf('`'));   // "`space_re" waits
   if (line.split('**').length % 2 === 0) line = (line + '**').replace(/\*\*\*\*$/, '');   // open bold: show it bold already
   return text.slice(0, lineStart) + line;
 }
 
 const plainText = (text) => text
+  .replace(/^[ \t]*\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*$/gm, '')                 // a table: no |---| line,
+  .replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (m, row) => row.split('|').map((c) => c.trim()).join(', ') + '.')   // and commas between cells
+  .replace(/`/g, '')
   .replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/g, ' (formula) ')
   .replace(/\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g, (m, a, b) => (a ?? b).replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}^_]/g, ' '))
   .replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, '').replace(/\*\*/g, '').replace(/^[-*•#]+\s*/gm, '');

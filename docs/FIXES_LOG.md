@@ -338,3 +338,12 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 |---|---|---|---|
 | Two follow-up questions had no answer (d319, xe20) | The memory did not know the place of the last answer; the title page was hard to find | Asked all 60 questions again after the two fixes of 10.11 | Both right. Judge: 54 → **56 of 60**; follow-ups 4 → 6 of 6 |
 | aw14 was marked wrong, but its answer agrees with the key | The judge connected the note with Chapter I | Read the text of the book: the note is directly under "Chapter II" | The grade in the file stays; the notes give both numbers (judge 56, after reading 57) |
+
+### 10.16 Three display faults (24 and 25 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| "Compare ... in a table" showed raw `\|` signs | The page knew paragraphs and lists, but no tables | Seen while recording the demo for the README | A real table from safe elements; a half-written row waits. 14 of 14 page checks, 0 raw signs in a live answer |
+| File names showed backticks | Gemini writes `file.pdf` as Markdown code | Same recording | Small code text; Read aloud skips the signs |
+| "The average mass is 1320.8333333333333 kg" | SQLite gives all digits, and Gemini copies them | Listed the test questions with long decimals and asked them again | Calculated numbers are rounded (1320.83), file values stay exact; 6 of 6 right |
+| My first cell rule could read `\| $5 \| $6 \|` as a formula | It tried to protect a `\|` inside `$...$` | Read the rule again before the test | Split at every `\|` except `\\\|`, as Markdown does |

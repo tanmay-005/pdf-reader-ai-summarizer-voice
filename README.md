@@ -282,7 +282,7 @@ docs/      learning notes and the log of errors
 - [ ] Automated tests on every push
 - [ ] Docker and a public demo
 
-**Known limits:** it is built for one user now and has no login, so do not put it on the internet yet. If an answer contains a table, the page shows it as plain text.
+**Known limits:** it is built for one user now and has no login, so do not put it on the internet yet. It answers one question at a time.
 
 ## 📚 Go deeper
 

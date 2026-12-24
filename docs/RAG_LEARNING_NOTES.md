@@ -3189,6 +3189,24 @@ The same 60 questions as on 2026-12-23, on `gemini-3.5-flash-lite`, after two fi
 
 **What I learned:** an LLM judge is a fast first check, not the truth. Two of its 60 grades in v2 and one in v3 do not agree with my reading. So I report both numbers.
 
+### README, and three display fixes that it showed (2026-12-24 and 25)
+
+The repository now has a `README.md`: an animated banner, a recording of the real app, a quiz, diagrams, charts and bug stories (images in `docs/images/`). The recording uses only the 11 public sample files. To make it, I looked at the app as a visitor does, and saw three faults that the answer tests cannot see, because they read the text and not the page.
+
+| What the user saw | What we changed |
+|---|---|
+| A table as raw signs: `\| Hubble \| 2.4 \|` | `tableElement()` in `web/app.js` builds a real table. On a phone it scrolls sideways |
+| File names with raw backticks | Shown as small code text, also inside **bold** |
+| "1320.8333333333333 kg" | `tidy_number()` in `rag/table_qa.py`: 1320.83 |
+
+**How it works**
+- **Still no HTML from the answer.** The page makes the table with `createElement` and `textContent`. `<img ...>` in a cell stays text.
+- **Streaming:** `finishedPart()` holds back a table row until its last `|`, and the header until the `|---|` line under it. So raw signs never flash on the screen.
+- **Read aloud:** cells are read with commas between them; the `|---|` line and the backticks are left out.
+- **Rounding only for calculated numbers.** Only a number with more than 10 significant digits is rounded, for example an average. It keeps at least 2 decimals and 6 significant digits, so 0.00333... becomes 0.00333333 and not 0.00. A value from a file, such as 4.2307966, stays exact.
+
+**Tests:** 14 of 14 cases in the real page, with a table cut at each of its 114 characters (no raw signs); a live table answer; 17 of 17 numbers; 6 of 6 table questions right, among them those with long decimals.
+
 **Limits for now:** one question at a time (the server lock); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.
@@ -6796,6 +6814,7 @@ In the app (Phase 5.1): /table Which planet has the most moons?
 """
 
 import csv
+import math
 import re
 import sqlite3
 import sys
@@ -7145,6 +7164,20 @@ def tables_in(db, sql):
     return [t for t in db.sources if t in words]
 
 
+def tidy_number(value):
+    """
+    1320.8333333333333 -> 1320.83. Only a float with more than 10 significant
+    digits is rounded (an AVG, a division, 0.1 + 0.2): nobody types that into a
+    file. A value from the file, like 326.843, stays exact. The result keeps at
+    least 2 decimals and 6 significant digits, so 0.0033333333333 -> 0.00333333.
+    """
+    if not isinstance(value, float) or not math.isfinite(value) or value == 0:
+        return value
+    if float(f"{value:.10g}") == value:
+        return value
+    return round(value, max(2, 5 - math.floor(math.log10(abs(value)))))
+
+
 def result_to_sources(db, sql, columns, rows):
     """
     Each result row that has a _row column becomes one numbered source with the
@@ -7152,6 +7185,7 @@ def result_to_sources(db, sql, columns, rows):
     the row you can open and check. Results without _row (a COUNT, an AVG)
     become one source: the result table plus the query that made it.
     """
+    rows = [tuple(map(tidy_number, row)) for row in rows]
     used = tables_in(db, sql)
     row_columns = [i for i, c in enumerate(columns) if c == "_row" or c.endswith("_row")]
     one_row_per_source = rows and len(used) == 1 and "_row" in columns and len(row_columns) == 1
@@ -11377,6 +11411,12 @@ input, textarea { font: inherit; color: var(--text); }
 .answer-text ul, .answer-text ol { margin: .2em 0 .6em; padding-left: 1.4em; }
 .answer-text li { margin: .15em 0; }
 .answer-text .heading { font-weight: 600; }
+.answer-text code { font: .92em ui-monospace, Consolas, monospace; background: var(--soft); border-radius: 4px; padding: 1px 5px; }
+.answer-text .table-box { overflow-x: auto; margin: .3em 0 .8em; }
+.answer-text table { border-collapse: collapse; line-height: 1.5; overflow-wrap: normal; }
+.answer-text th, .answer-text td { text-align: left; vertical-align: top; padding: 8px 14px 8px 0; min-width: 84px;
+                                   border-bottom: 1px solid var(--hover); }
+.answer-text th { font-weight: 600; color: var(--muted); font-size: .92em; }
 
 .math math { font-size: 1.1em; }
 .math-error { font-family: ui-monospace, Consolas, monospace; font-size: .9em; color: var(--danger); }
@@ -11736,22 +11776,26 @@ function mathElement(tex, display) {
   return box;
 }
 
-// $$..$$ | \[..\] | \(..\) | $..$ (not money: "$5 and $10" stays text) | **bold** | [1, 2] citations
-const INLINE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?=[^\s$])([^$\n]+?)(?<=\S)\$(?![\w$])|(\*\*[^*]+\*\*)|\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g;
+// $$..$$ | \[..\] | \(..\) | $..$ (not money: "$5 and $10" stays text) | **bold** | `code` | [1, 2] citations
+const INLINE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?=[^\s$])([^$\n]+?)(?<=\S)\$(?![\w$])|(\*\*[^*]+\*\*)|(?<!`)`([^`\n]+)`(?!`)|\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g;
 
-/** Add one line of answer text: math, **bold** and [n] citations become elements, the rest is plain text. */
+/** Add one line of answer text: math, **bold**, `code` and [n] citations become elements, the rest is plain text. */
 function addInline(parent, text, cited, onCite) {
   let last = 0;
   for (const match of text.matchAll(INLINE)) {
     if (match.index > last) parent.append(document.createTextNode(text.slice(last, match.index)));
-    const [whole, display1, display2, inline1, inline2, bold, group] = match;
+    const [whole, display1, display2, inline1, inline2, bold, code, group] = match;
     if (display1 !== undefined || display2 !== undefined) {
       parent.append(mathElement((display1 ?? display2).trim(), true));
     } else if (inline1 !== undefined || inline2 !== undefined) {
       const tex = (inline1 ?? inline2).trim();
       parent.append(/^[\d.,\s]+$/.test(tex) ? document.createTextNode(whole) : mathElement(tex, false));
     } else if (bold) {
-      parent.append(el('strong', null, bold.slice(2, -2)));
+      const strong = el('strong');
+      addInline(strong, bold.slice(2, -2), cited, onCite);    // **`file.pdf`**: the code inside too
+      parent.append(strong);
+    } else if (code !== undefined) {
+      parent.append(el('code', null, code));
     } else {
       const numbers = citationNumbers(group).filter((n) => cited.has(n));
       if (!numbers.length) {
@@ -11775,14 +11819,46 @@ function addInline(parent, text, cited, onCite) {
   if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
 }
 
-/** The answer as paragraphs, bullet lists and numbered lists (a small, safe part of Markdown). */
+const TABLE_ROW = /^\|.*\|$/;                                   // | a | b |
+const TABLE_RULE = /^\|(?:\s*:?-+:?\s*\|)+$/;                    // |---|:--:|  the line under the header
+
+/** "| a | b |" -> ["a", "b"]. A | written as \| does not split (the rule of Markdown). */
+const tableCells = (line) => line.slice(1, -1).split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+
+/** A Markdown table as a real one. The box around it scrolls sideways on a narrow screen. */
+function tableElement(lines, cited, onCite) {
+  const [header, , ...rows] = lines;
+  const names = tableCells(header);
+  const row = (cells, tag) => {
+    const tr = el('tr');
+    names.forEach((_, i) => { const cell = el(tag); addInline(cell, cells[i] || '', cited, onCite); tr.append(cell); });
+    return tr;
+  };
+  const head = el('thead'), body = el('tbody'), table = el('table'), box = el('div', 'table-box');
+  head.append(row(names, 'th'));
+  rows.forEach((r) => body.append(row(tableCells(r), 'td')));
+  table.append(head, body);
+  box.append(table);
+  return box;
+}
+
+/** The answer as paragraphs, lists and tables (a small, safe part of Markdown). */
 function renderAnswerText(text, cited, onCite) {
   const box = el('div', 'answer-text');
   let list = null;
   let paragraph = null;
   text = text.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/g, (m) => m.replace(/\s*\n\s*/g, ' '));   // a formula over several lines -> one line
-  for (const raw of text.split('\n')) {
-    const line = raw.trim();
+  const lines = text.split('\n').map((l) => l.trim());
+  for (let at = 0; at < lines.length; at++) {
+    const line = lines[at];
+    if (TABLE_ROW.test(line) && TABLE_RULE.test(lines[at + 1] || '')) {
+      let end = at + 2;
+      while (end < lines.length && TABLE_ROW.test(lines[end])) end++;
+      box.append(tableElement(lines.slice(at, end), cited, onCite));
+      at = end - 1;
+      list = null; paragraph = null;
+      continue;
+    }
     const bullet = line.match(/^[-*•]\s+(.*)$/);
     const numbered = line.match(/^(\d+)[.)]\s+(.*)$/);
     const heading = line.match(/^#{1,6}\s+(.*)$/);
@@ -11828,6 +11904,15 @@ function finishedPart(text) {
       at = end + 2;
     }
   }
+  if (/(?:^|\n)[ \t]*\|[^\n]*$/.test(text)) {                       // the last line is a table row
+    if (!/\|[ \t]*$/.test(text) || !TABLE_RULE.test(text.slice(text.lastIndexOf('\n') + 1).trim())) {
+      text = text.slice(0, text.lastIndexOf('\n') + 1);               // it waits for its end
+    }
+  }
+  const done = text.trimEnd().split('\n');                          // a header waits for the |---| line
+  if (TABLE_ROW.test(done[done.length - 1].trim()) && !TABLE_ROW.test((done[done.length - 2] || '').trim())) {
+    text = done.slice(0, -1).join('\n') + (done.length > 1 ? '\n' : '');
+  }
   const lineStart = text.lastIndexOf('\n') + 1;
   let line = text.slice(lineStart);
   let closed = 0;                                                   // the end of the last complete formula
@@ -11835,11 +11920,15 @@ function finishedPart(text) {
   line = line.slice(0, closed)
     + line.slice(closed).replace(/(?<![\\$\w])\$(?=[^\s$\d])[^$]{0,200}$/, '')   // "$x^" waits; "$5" is money
       .replace(/(?<!\*)\*$/, '');                                   // half of "**"
+  if (!line.includes('```') && line.split('`').length % 2 === 0) line = line.slice(0, line.lastIndexOf('`'));   // "`space_re" waits
   if (line.split('**').length % 2 === 0) line = (line + '**').replace(/\*\*\*\*$/, '');   // open bold: show it bold already
   return text.slice(0, lineStart) + line;
 }
 
 const plainText = (text) => text
+  .replace(/^[ \t]*\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*$/gm, '')                 // a table: no |---| line,
+  .replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (m, row) => row.split('|').map((c) => c.trim()).join(', ') + '.')   // and commas between cells
+  .replace(/`/g, '')
   .replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/g, ' (formula) ')
   .replace(/\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g, (m, a, b) => (a ?? b).replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}^_]/g, ' '))
   .replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, '').replace(/\*\*/g, '').replace(/^[-*•#]+\s*/gm, '');

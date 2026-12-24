@@ -32,6 +32,7 @@ In the app (Phase 5.1): /table Which planet has the most moons?
 """
 
 import csv
+import math
 import re
 import sqlite3
 import sys
@@ -381,6 +382,20 @@ def tables_in(db, sql):
     return [t for t in db.sources if t in words]
 
 
+def tidy_number(value):
+    """
+    1320.8333333333333 -> 1320.83. Only a float with more than 10 significant
+    digits is rounded (an AVG, a division, 0.1 + 0.2): nobody types that into a
+    file. A value from the file, like 326.843, stays exact. The result keeps at
+    least 2 decimals and 6 significant digits, so 0.0033333333333 -> 0.00333333.
+    """
+    if not isinstance(value, float) or not math.isfinite(value) or value == 0:
+        return value
+    if float(f"{value:.10g}") == value:
+        return value
+    return round(value, max(2, 5 - math.floor(math.log10(abs(value)))))
+
+
 def result_to_sources(db, sql, columns, rows):
     """
     Each result row that has a _row column becomes one numbered source with the
@@ -388,6 +403,7 @@ def result_to_sources(db, sql, columns, rows):
     the row you can open and check. Results without _row (a COUNT, an AVG)
     become one source: the result table plus the query that made it.
     """
+    rows = [tuple(map(tidy_number, row)) for row in rows]
     used = tables_in(db, sql)
     row_columns = [i for i, c in enumerate(columns) if c == "_row" or c.endswith("_row")]
     one_row_per_source = rows and len(used) == 1 and "_row" in columns and len(row_columns) == 1

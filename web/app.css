@@ -136,6 +136,12 @@ input, textarea { font: inherit; color: var(--text); }
 .answer-text ul, .answer-text ol { margin: .2em 0 .6em; padding-left: 1.4em; }
 .answer-text li { margin: .15em 0; }
 .answer-text .heading { font-weight: 600; }
+.answer-text code { font: .92em ui-monospace, Consolas, monospace; background: var(--soft); border-radius: 4px; padding: 1px 5px; }
+.answer-text .table-box { overflow-x: auto; margin: .3em 0 .8em; }
+.answer-text table { border-collapse: collapse; line-height: 1.5; overflow-wrap: normal; }
+.answer-text th, .answer-text td { text-align: left; vertical-align: top; padding: 8px 14px 8px 0; min-width: 84px;
+                                   border-bottom: 1px solid var(--hover); }
+.answer-text th { font-weight: 600; color: var(--muted); font-size: .92em; }
 
 .math math { font-size: 1.1em; }
 .math-error { font-family: ui-monospace, Consolas, monospace; font-size: .9em; color: var(--danger); }
