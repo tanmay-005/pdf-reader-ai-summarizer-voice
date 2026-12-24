@@ -3165,6 +3165,30 @@ The cache is only in the server's memory (RAM), never on the disk. It is emptied
 
 **Limits of this test:** one night only, and the quality on long documents is not known. The server can be better at another time.
 
+### The answer test on long documents, again: 54 → 56 of 60 (2026-12-24)
+
+The same 60 questions as on 2026-12-23, on `gemini-3.5-flash-lite`, after two fixes: the memory keeps the place of each answer, and the title page is an extra source (`eval/results/long_answers_v3.json`).
+
+| | Before (v2) | Now (v3) |
+|---|---|---|
+| **Correct, by the judge** | 54 (+ 1 partial) | **56** |
+| Correct, after I read all answers | 54 | **57** |
+| Evidence found by the search (50 questions with an evidence phrase) | 44 | **46** |
+| Correct when the evidence was found | 43 of 44 | 45 of 46 |
+| Follow-up questions | 4 of 6 | **6 of 6** |
+| Out-of-scope questions refused | 6 of 6 | 6 of 6 |
+| Faithful to the sources, by the judge | 40 of 40 | 41 of 42 |
+
+**What changed**
+- **d319 "And who wrote the note?"** is right now: the title page is a source.
+- **xe20 "What other hardware problems are on that slide?"** is right now: the memory knows that the answer came from slide 18.
+- **os10** went from partial to correct. I had already counted the old answer as correct.
+- **aw14 is a mistake of the judge.** It marked the answer wrong and unfaithful, but the answer agrees with our key and with the book: the note "He who wishes to fight must first count the cost" is directly under the heading "Chapter II". The older answer was only half right, and the judge had marked it correct.
+
+**Still wrong (3), all search misses:** wf02 (detector type), sw08 (sunlight pressure = solar sail) and d302 ("this work" names no topic).
+
+**What I learned:** an LLM judge is a fast first check, not the truth. Two of its 60 grades in v2 and one in v3 do not agree with my reading. So I report both numbers.
+
 **Limits for now:** one question at a time (the server lock); chats are in one browser only (server chats are Phase 8); Read aloud uses the browser's voices (Phase 7.3 picks the most natural one).
 
 **Try this:** run `python -m rag.api` and open `http://127.0.0.1:8000`. Ask "Which planet has the most moons?", click a citation box, then make the browser window narrow and watch the side panel become a drawer. Ask "And the second most?" to see the follow-up memory.

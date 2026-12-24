@@ -331,3 +331,10 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 |---|---|---|---|
 | When both Gemini models reach their daily limit, the user gets passages and no answer | Free limits: 500 and 20 requests per day | Tested Gemma 4 26B (14,400 per day): routing 44 of 50, follow-ups 12 of 13, 1 of 14 hidden instructions worked | **Not added.** The answers were acceptable, but the server was not reliable. The app still shows the best passages |
 | The long test stopped after 1 of 60 questions | 503 and 504 errors from the Gemma server | Longer waits (15 to 180 s) and automatic restarts; then a very small request, to see if our question was the cause | 31 of 31 attempts failed in about 75 minutes, and the small request failed 4 of 4: the server was the cause. Test stopped |
+
+### 10.15 The 60-question answer test, repeated (24 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| Two follow-up questions had no answer (d319, xe20) | The memory did not know the place of the last answer; the title page was hard to find | Asked all 60 questions again after the two fixes of 10.11 | Both right. Judge: 54 → **56 of 60**; follow-ups 4 → 6 of 6 |
+| aw14 was marked wrong, but its answer agrees with the key | The judge connected the note with Chapter I | Read the text of the book: the note is directly under "Chapter II" | The grade in the file stays; the notes give both numbers (judge 56, after reading 57) |
