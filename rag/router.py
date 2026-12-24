@@ -39,7 +39,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from rag import config
+from rag import config, log
 from rag.table_qa import SQL_RULES, tables_in
 
 ROUTE_INSTRUCTION = """You decide how a question about the user's documents is answered.
@@ -147,7 +147,7 @@ def choose_route(tables, question, sources=None, model=None, files=()):
     try:
         reply = write_route(tables, question, files, model)
     except Exception as e:                               # no key, no internet, quota ...
-        print(f"Router failed: {type(e).__name__}: {e}")   # the full error, for the server log
+        log.problem("router_failed", e)
         return "search", f"{ROUTER_FAILED} ({type(e).__name__})"
     if reply.route == "document":
         return "document", reply.document.strip()

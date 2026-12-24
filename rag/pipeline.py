@@ -36,10 +36,11 @@ Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
 
+import logging
 import sqlite3
 from pathlib import Path
 
-from rag import config
+from rag import config, log
 config.stop_if_wrong()     # Phase 8.1: a wrong setting ends the app here, with a clear message
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
@@ -264,10 +265,14 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
                 # The rows did not answer it ("rocky" planets: the table says
                 # "terrestrial"). The text documents may; one more try.
                 sql = f"table rows did not answer ({sql}), searched instead"
+                log.note(table="did not answer")
             else:
                 sql = f"table query found no rows ({sql}), searched instead"
+                log.note(table="no rows")
         except (UnsafeQuery, sqlite3.Error) as e:
             sql = f"table query failed ({e}), searched instead"
+            log.problem("sql_failed", e, logging.WARNING)
+            log.note(table="failed")
     answer, results = ask(store, question, k, min_score, sources, stream)
     return answer, results, "search", sql
 

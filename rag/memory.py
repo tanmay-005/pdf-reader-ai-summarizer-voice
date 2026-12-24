@@ -34,7 +34,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from rag import config
+from rag import config, log
 
 MAX_TURNS = 3             # turns of history the condenser sees
 MAX_ANSWER_CHARS = 400    # each earlier answer is cut to this length
@@ -140,7 +140,8 @@ def condense(conversation, question, model=None):
             ),
         )
         standalone = (response.parsed.question if response.parsed else "").strip()
-    except Exception:          # no internet, quota ... : use the question as typed
+    except Exception as e:     # no internet, quota ... : use the question as typed
+        log.problem("memory_failed", e)
         failures += 1
         last_failed = True
         return question

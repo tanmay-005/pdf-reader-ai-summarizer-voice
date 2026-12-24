@@ -254,7 +254,7 @@ RAG_DB_FOLDER=my_index
 RAG_MAX_UPLOAD_MB=50
 ```
 
-`python -m rag.config` shows all 29 settings and where each value comes from. If a value is wrong, the app does not start and tells you which one.
+`python -m rag.config` shows all settings and where each value comes from. If a value is wrong, the app does not start and tells you which one.
 </details>
 
 <details>
@@ -264,6 +264,7 @@ RAG_MAX_UPLOAD_MB=50
 | Command (`python` = the one in `.venv`) | What it does |
 |---|---|
 | `python -m rag.pipeline` | Chat in the terminal |
+| `python -m rag.log` | The last problems. With an error number from the page: everything about that request |
 | `python -m rag.eval_retrieval` | Search test on the short documents, no Gemini calls |
 | `python scripts/get_long_docs.py` | Download the long test documents |
 | `python -m rag.eval_long` | Search test on the long documents |

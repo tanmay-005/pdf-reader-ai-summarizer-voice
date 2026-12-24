@@ -359,3 +359,14 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | An empty `GEMINI_MODEL=` gave an empty model name | `os.getenv(name, default)` uses the default only if the name is missing, not if it is empty | Same list | Empty means the default |
 | A wrong limit gave a long traceback, not the clear message | `session_cache.py` reads its limit while it loads, before the check ran | Thought about the order after the first test | The check is now the first line of the server and the terminal app |
 | My script that connected the modules broke `reranker.py` and `table_qa.py` | One file had only one import; the other had `import os` inside a function | The script stopped, and the compile check found the second one | Restored the files, corrected the script and the indent; all modules import |
+
+### 11.2 The log and error handling (25 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| A question could wait almost 5 minutes when Gemini did not answer, and block all others | 30 s for each try, but 3 tries, for each of up to 3 calls; the library retried by itself, unseen | Read the retry code, then counted the time with a fake clock: 288 s | All retries are in `with_retries()`; one question loses at most about 60 s: 62 s in the same test |
+| Error texts were printed in full | `print(e)`; such a text can quote the question or the document | Put the word SECRET in every input and searched the log for it | Type, code and place only; 0 finds |
+| A fault in our code looked like a busy server | Every unknown error gives "The server is busy" | Raised a KeyError in the test | The user still gets the plain message, but the log says ERROR and the place |
+| A damaged upload stayed in `data/`, in no list, and replaced the good version | The file was saved before it was read | The log showed the same `file_failed` line at each later sync | Taken away again; the old version comes back |
+| The memory step failed silently | `except Exception:` with no message | Listed every `except` | `memory_failed` in the log |
+| My first `where` always showed the retry code | It took the last 3 places of the error, and those are the wrapper | Read the first test log | Wrapper functions are left out: `router.py:148 choose_route` |

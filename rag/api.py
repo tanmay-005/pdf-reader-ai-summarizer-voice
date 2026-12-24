@@ -41,20 +41,23 @@ Run it (only this computer can connect: 127.0.0.1):
 
 import asyncio
 import json
+import logging
 import threading
+import time
 import uuid
 from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from rag import config
+from rag import config, log
 config.stop_if_wrong()     # Phase 8.1: before the slow imports, which already read settings
-from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model, user_message
+from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time_limit, use_fallback_model,
+                           user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
 from rag import memory
@@ -119,10 +122,15 @@ class State:
 
 @asynccontextmanager
 async def lifespan(app):
+    log.start()                  # Phase 8.2: logs/app.log
+    begin = time.monotonic()
     use_fallback_model()         # the main model's daily limit used up -> the fallback model
     with State.lock:
         State.load()             # once, when the server starts
+    log.event("start", "Ready", files=len(State.files), chunks=len(State.store), model=config.get("GEMINI_MODEL"),
+              seconds=round(time.monotonic() - begin, 1))
     yield
+    log.event("stop")
 
 
 app = FastAPI(title="DocTalkie", lifespan=lifespan)
@@ -166,6 +174,7 @@ def delete_file(name: str):
             raise HTTPException(404, f"There is no document named {name}.")
         path.unlink()
         report = State.load(sync=True)
+    log.event("delete", type=Path(name).suffix.lower(), chunks=report.chunks_removed)
     return {"name": name, "chunks_removed": report.chunks_removed, "total_chunks": report.total_chunks}
 
 
@@ -211,12 +220,23 @@ def upload(file: UploadFile = File(...)):
 
     with State.lock:
         path = DATA_FOLDER / name
-        replaced = path.exists()
+        old = path.read_bytes() if path.exists() else None
+        replaced = old is not None
         path.write_bytes(content)
         report = State.load(sync=True)           # indexes only new or changed files
-    error = next((e for p, e in report.errors.items() if Path(p).name == name), None)
-    if error:
-        raise HTTPException(422, f"The file was saved but could not be read: {error}")
+        if any(Path(p).name == name for p in report.errors):
+            # Not readable: take it away again (Phase 8.2). It would be in no list, so
+            # nobody could delete it. If it replaced a good file, that one comes back.
+            if replaced:
+                path.write_bytes(old)
+            else:
+                path.unlink()
+            State.load(sync=True)
+            # The user gets plain words; the log has the error ("file_failed").
+            raise HTTPException(422, "The text of this file could not be read, so it was not added. "
+                                     "It may be damaged, or protected with a password.")
+    log.event("upload", type=Path(name).suffix.lower(), kb=len(content) // 1024, replaced=replaced,
+              chunks=report.chunks_added, seconds=round(report.seconds, 1))
     return {"name": name, "replaced": replaced, "chunks_added": report.chunks_added,
             "total_chunks": report.total_chunks, "seconds": round(report.seconds, 1)}
 
@@ -260,10 +280,50 @@ def warnings_for(answer, results):
 
 def gemini_error(e):
     """A short plain message for the user (user_message in rag/generator.py).
-    The full error is printed on the server."""
-    print(f"/ask failed: {type(e).__name__}: {e}")
+    The facts of the error are in the log."""
+    log.problem("answer_failed", e, level=logging.ERROR)
     status, message = user_message(e)
     return HTTPException(status, message)
+
+
+def outcome_of(result):
+    """One word for the log: how did this question end?"""
+    if result["passages_only"]:
+        return "passages"            # Gemini failed: only the best passages
+    if result.get("saved"):
+        return "kept"                # the kept answer of the same question
+    return "not_found" if NOT_FOUND_ANSWER in result["answer"] else "ok"
+
+
+def logged_answer(request, question, stream=None):
+    """
+    answer_request() with ONE line in the log for each question, also when it
+    fails or the user stops it. If it fails because of the server, the user
+    sees the id of that line: "Error number 3f9a1c20".
+    """
+    begin = time.monotonic()
+    with log.request() as facts, time_limit():
+        outcome, level = "error", logging.ERROR
+        try:
+            result = answer_request(request, question, stream)
+            outcome, level = outcome_of(result), logging.INFO
+            log.note(route=result["route"], sources=len(result["sources"]))
+            return result
+        except Stopped:
+            outcome, level = "stopped", logging.INFO
+            raise
+        except Exception as e:
+            error = e if isinstance(e, HTTPException) else gemini_error(e)
+            log.note(status=error.status_code)
+            if error.status_code == 400:                 # for example: a filter that matches no file
+                outcome, level = "refused", logging.INFO
+            if error.status_code >= 500:
+                error = HTTPException(error.status_code, f"{error.detail} (Error number {facts['id']})")
+            raise error from None
+        finally:
+            line = {k: v for k, v in facts.items() if k != "id"}
+            log.event("question", level=level, outcome=outcome, seconds=round(time.monotonic() - begin, 1),
+                      chars=len(question), **line)
 
 
 def checked_question(request):
@@ -286,7 +346,9 @@ def answer_request(request, question, stream=None):
                 "understood_as": None, "route": "small_talk", "detail": "", "searched_only": None,
                 "sources": [], "warnings": []}
 
+    arrived = time.monotonic()
     with State.lock:
+        log.note(waited=round(time.monotonic() - arrived, 1))    # for the question of somebody else
         conversation_id, conversation = State.conversation(request.conversation_id)
         only = None
         if request.only:
@@ -314,7 +376,7 @@ def answer_request(request, question, stream=None):
             passages = passages_answer(State.store, standalone, e, sources)
             if passages is None:
                 raise gemini_error(e)
-            print(f"/ask: Gemini failed ({type(e).__name__}), so only passages were sent")
+            log.problem("gemini_failed", e)
             message, results = passages   # not added to the conversation: it is not an answer
             return {
                 "answer": message,
@@ -357,7 +419,7 @@ def kept_answer(conversation, question, standalone, results, result):
 
 @app.post("/ask")
 def ask(request: AskRequest):
-    return answer_request(request, checked_question(request))
+    return logged_answer(request, checked_question(request))
 
 
 # ---------------------------------------------------------------- /ask/stream
@@ -439,13 +501,11 @@ async def ask_stream(request: AskRequest):
     def work():
         try:
             sender = AnswerSender(send, stopped) if streaming_enabled() else None
-            send({"type": "done", **answer_request(request, question, sender)})
+            send({"type": "done", **logged_answer(request, question, sender)})
         except Stopped:
-            print("/ask/stream: stopped by the user")
-        except HTTPException as e:
+            pass                         # nobody waits; the log has it
+        except HTTPException as e:       # logged_answer() makes one of every error
             send({"type": "error", "message": e.detail})
-        except Exception as e:
-            send({"type": "error", "message": gemini_error(e).detail})
 
     async def lines():
         threading.Thread(target=work, daemon=True).start()
@@ -480,6 +540,29 @@ def page():
 
 
 app.mount("/web", StaticFiles(directory=WEB_FOLDER), name="web")   # app.css, app.js
+
+
+@app.middleware("http")
+async def log_requests(request, call_next):
+    """
+    Phase 8.2: the other requests. A question has its own line (logged_answer),
+    and a page file that loads is not interesting. A refused request, and an
+    error that no code expected, get a line. The path is cut to its first part:
+    DELETE /files/my_letter.pdf is "DELETE /files".
+    """
+    begin = time.monotonic()
+    path = "/" + request.url.path.strip("/").split("/")[0][:20]
+    with log.request() as facts:
+        try:
+            response = await call_next(request)
+        except Exception as e:
+            log.problem("request_failed", e, level=logging.ERROR, method=request.method, path=path)
+            response = JSONResponse({"detail": f"{BUSY_MESSAGE} (Error number {facts['id']})"}, 500)
+        if response.status_code >= 400 and not (path == "/ask" and response.status_code in (429, 500, 502)):   # has its line
+            log.event("request", level=logging.WARNING if response.status_code >= 500 else logging.INFO,
+                      method=request.method, path=path, status=response.status_code,
+                      seconds=round(time.monotonic() - begin, 1))
+        return response
 
 
 @app.middleware("http")

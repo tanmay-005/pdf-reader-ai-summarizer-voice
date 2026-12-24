@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-25. Phase 8.1 (one file for all settings) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
+**Last updated:** 2026-12-25. Phase 8.2 (the log and error handling) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
 
 ---
 
@@ -60,12 +60,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 36. Phase 7.2: The web page
 37. Phase 7.3: Read aloud with a natural voice
 38. Phase 8.1: One file for all settings
-39. Problems we hit and how we fixed them
-40. Concept questions I asked
-41. How to run everything
-42. Commit history
-43. Roadmap (what's next)
-44. Appendix: full source code
+39. Phase 8.2: The log and error handling
+40. Problems we hit and how we fixed them
+41. Concept questions I asked
+42. How to run everything
+43. Commit history
+44. Roadmap (what's next)
+45. Appendix: full source code
 
 ---
 
@@ -2450,7 +2451,7 @@ python -m rag.api
 # then open http://127.0.0.1:8000
 ```
 
-The design is the FINAL mockup of section 43 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
+The design is the FINAL mockup of section 44 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
 
 | Part | What it does | API call |
 |---|---|---|
@@ -3276,7 +3277,7 @@ The repository now has a `README.md`: an animated banner, a recording of the rea
 
 **The problem.** The app must run on a laptop, in tests, in Docker and on a server. The code is the same, but the folders, the port, the key and the limits are different. Before this step, 12 files of the app read the environment, each in its own way, and the folders and the port were fixed in the code.
 
-**What we built.** All 29 settings are in one table, `SETTINGS` in `rag/config.py`. Each one has a default, a help text, and the allowed values. Other files ask with one line:
+**What we built.** All settings (29 then, 31 after Phase 8.2) are in one table, `SETTINGS` in `rag/config.py`. Each one has a default, a help text, and the allowed values. Other files ask with one line:
 
 ```python
 config.get("RAG_PORT")      # 8000   (a number, not the text "8000")
@@ -3323,7 +3324,67 @@ Wrong settings:
 
 ---
 
-## 39. Problems we hit and how we fixed them
+## 39. Phase 8.2: The log and error handling (`rag/log.py`)
+
+**The problem.** On a server nobody looks at the screen. When a user says "it did not work", we must find out when, where and why. Before, errors were only `print` lines, some with the full error text, and they were gone when the window closed.
+
+**One line of JSON for each question**, in `logs/app.log`:
+
+```json
+{"time": "2026-12-25T00:56:03+05:30", "level": "INFO", "event": "question", "id": "27d1a310",
+ "outcome": "ok", "seconds": 6.7, "chars": 26, "waited": 0.0, "calls": 3, "gemini_seconds": 6.42,
+ "model": "gemini-3.5-flash-lite", "route": "search", "sources": 4}
+```
+
+This line already tells something: 6.42 of the 6.7 seconds were Gemini. Our own search is not the slow part. `waited` is the time the question stood in the queue behind another one.
+
+| `outcome` | Meaning |
+|---|---|
+| `ok`, `not_found` | An answer, or "I couldn't find the answer" |
+| `kept` | The same question again: the kept answer, 0 calls |
+| `passages` | Gemini failed; the user got the best passages |
+| `stopped`, `refused` | The user pressed Stop; or the filter matched no file |
+| `error` | No answer. The user sees the number of this line |
+
+**From the user to the line.** The user sees "The server is busy ... (Error number 27d1a310)". Then:
+
+```powershell
+.\.venv\Scripts\python.exe -m rag.log                # the last problems
+.\.venv\Scripts\python.exe -m rag.log 27d1a310       # every line of this request: retries, router, answer
+```
+
+**How all lines get the same id.** `log.request()` puts the id in a `ContextVar`, a variable that belongs to one request. The router or the retry code writes `log.event(...)` and does not need to know the id. `log.count(calls=1)` adds to the line of the question in the same way.
+
+**What is never in the log:** questions, answers, document text, SQL, file names (`blood_test_result.pdf` is private too) and keys. The message of an error is a trap: a validation error quotes its input. So we write the TYPE of the error and the place in our code (`router.py:148 choose_route`). Only Google's texts about limits and busy servers are kept. uvicorn's own access log is off, because it shows `DELETE /files/my_letter.pdf`.
+
+**The file cannot fill the disk:** a new file at 5 MB, and 5 old ones stay.
+
+**WARNING or ERROR?** WARNING: something outside failed (Gemini, a damaged file), and the app went on another way. ERROR: the user got no answer, or the fault is in OUR code. Before, a `KeyError` looked the same as a busy server.
+
+### A time limit for Gemini
+
+There was a limit of 30 seconds for one try, but not for all tries together. The Gemini library tried 3 times by itself, for the router and again for the answer, and the wait for the per-minute limit was up to 66 seconds. While one question waited, nobody else could ask.
+
+Now `with_retries()` in `rag/generator.py` makes every retry, and one question may LOSE at most 60 seconds (`RAG_GEMINI_SECONDS`) with failed tries and waits:
+
+| Case | Before | Now |
+|---|---|---|
+| Gemini never answers, 3 calls | 288 s | 62 s |
+| Google says "wait 20 s" | waits | waits |
+| Google says "wait 58 s" | waits | the user reads "Wait about a minute" at once |
+| 10 good calls of 29 s (a long document) | works | works |
+
+Only lost time counts, so a summary of a long document is never cut. The evaluations have no such limit: they may wait. (The second try can take a bit less than 30 s, because Google refuses a limit under 10 s.)
+
+### A damaged upload is taken away again
+
+Before, a file that could not be read stayed in `data/`. It was in no list, so nobody could delete it, and the app read it again at every start. If it replaced a good file, the good one was lost. Now the new file is removed and the old version comes back.
+
+**Tests** (a fake Gemini, 0 real calls): 26 of 26 log checks. The question, document, file name, SQL and error texts had the word SECRET in them; it was 0 times in the log and on the screen. 13 of 13 retry checks. The real Gemini library against a server that never answers: stopped after exactly the 12 s we set. Live: search, follow-up, table and summary, one line each. Search test unchanged: 98%, MRR 0.92.
+
+---
+
+## 40. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -3419,7 +3480,7 @@ Wrong settings:
 
 ---
 
-## 40. Concept questions I asked
+## 41. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -3445,10 +3506,11 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 41. How to run everything (PowerShell, from the project folder)
+## 42. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.config         # Phase 8.1: every setting, its value and where it comes from
+.\.venv\Scripts\python.exe -m rag.log            # Phase 8.2: the last problems; with an error number: that request
 .\.venv\Scripts\python.exe -m rag.loaders        # Step 1 demo: list loaded Documents (all file types)
 .\.venv\Scripts\python.exe scripts\make_sample_docs.py   # Phase 2.1: recreate the .docx/.xlsx/.pptx/.html samples
 .\.venv\Scripts\python.exe scripts\get_long_docs.py      # long-document test set: download to data_long/, check SHA-256, make the summary .xlsx
@@ -3518,7 +3580,7 @@ python -m rag.api                         # Phase 7.1 + 7.2: the server; open ht
 
 ---
 
-## 42. Commit history (RAG part)
+## 43. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -3566,7 +3628,7 @@ Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 43. Roadmap (what's next)
+## 44. Roadmap (what's next)
 
 Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). **3.3** ✅ (chunk sizes: 230/46 stays). Phase 3 complete. **7.1** ✅ (FastAPI backend). Next up: **Phase 7.2** (the web page).
 
@@ -3645,7 +3707,7 @@ Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so tha
 | Step | What we build | Ready when |
 |---|---|---|
 | 8.1 Config file ✅ | One place for all settings (folders, models, limits, port). Keys stay in `.env` | The app starts on another folder and port with no code change |
-| 8.2 Logging and error handling | A log with time, route, seconds and errors. No document text and no keys in it | Every failed question can be found in the log |
+| 8.2 Logging and error handling ✅ | A log with time, route, seconds and errors. No document text and no keys in it | Every failed question can be found in the log |
 | 8.3 Automated tests (pytest) | Our offline checks as real tests, with a fake Gemini (0 calls) | One command runs all; GitHub runs them at each push |
 | 8.4 Separate users | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
 | 8.5 Limits and safety | Questions per user per day, number and size of files, a time limit for reading a file, `/docs` off, delete my account and data | One user cannot use all 500 daily calls or fill the disk |
@@ -3708,7 +3770,7 @@ New things for the user. Not part of the build now.
 
 ---
 
-## 44. Appendix: full source code
+## 45. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -5022,6 +5084,7 @@ Pick one with the RAG_VECTOR_DB environment variable: "qdrant" (default),
 
 import hashlib
 import json
+import logging
 import os
 import time
 from dataclasses import dataclass, field
@@ -5030,7 +5093,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from rag import config
+from rag import config, log
 from rag.chunking import chunk_documents, chunk_settings
 from rag.embeddings import (DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, count_tokens, embed_model_key,
                             embed_texts)
@@ -5365,6 +5428,7 @@ def sync_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None,
             store.add_documents(chunks)
         except Exception as e:
             report.errors[path] = f"{type(e).__name__}: {e}"
+            log.problem("file_failed", e, logging.WARNING, type=Path(path).suffix.lower())   # not its name: it can be private
             continue
         files[path] = {"hash": on_disk[path], "chunks": len(chunks), "opening": opening_of(chunks)}
         report.chunks_added += len(chunks)
@@ -5945,7 +6009,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from rag import config
+from rag import config, log
 
 # Rewriting is a small, easy task: use the fast, cheap model (a different
 # free-tier quota from the answering model). Change with GEMINI_REWRITE_MODEL.
@@ -6051,7 +6115,7 @@ def rewrite_query(question):
     except Exception as e:   # no key, no internet, quota used up, bad reply...
         failures += 1
         if not _warned:
-            print(f"[query rewriting skipped: {type(e).__name__}: {str(e)[:120]}]")
+            log.problem("rewrite_failed", e)
             _warned = True
         return []
     cache[key] = queries
@@ -6355,15 +6419,19 @@ This is the ONLY file that knows which LLM we use. To switch to Claude, OpenAI
 or a local model later, only generate_answer() changes.
 """
 
+import contextvars
 import itertools
+import logging
 import re
 import sys
 import time
+from contextlib import contextmanager
 
+import httpx
 from google import genai
 from google.genai import types
 
-from rag import config
+from rag import config, log
 from rag.guardrails import SOURCE_RULES, find_injection, guardrails_enabled, neutralize
 from rag.retriever import format_source
 
@@ -6482,22 +6550,10 @@ def get_client():
             )
         _client = QuotaAwareClient(genai.Client(
             api_key=api_key,
-            # Automatically retry when Google has a problem (500), is busy (503)
-            # or too slow (504): wait 2s, then 4s... up to 3 tries. Give up on a
-            # single attempt after 30 seconds, so the worst case is about 1.5
-            # minutes, not 5 (60 s x 5 tries before).
-            # NOT 429 (a limit): the SDK cannot tell the per-minute limit (wait
-            # a few seconds, then it works) from the daily limit (every retry
-            # fails until the reset). QuotaAwareClient decides that.
-            http_options=types.HttpOptions(
-                timeout=30_000,  # milliseconds
-                retry_options=types.HttpRetryOptions(
-                    attempts=3,
-                    initial_delay=2.0,
-                    max_delay=30.0,
-                    http_status_codes=[500, 503, 504],
-                ),
-            ),
+            # One try takes at most 30 s. attempts=1: the library does not try
+            # again by itself; with_retries() below does, inside a time limit.
+            http_options=types.HttpOptions(timeout=TRY_SECONDS * 1000,
+                                           retry_options=types.HttpRetryOptions(attempts=1)),
         ))
     return _client
 
@@ -6635,26 +6691,80 @@ def user_message(e):
     return 502, BUSY_MESSAGE
 
 
-# --- Limits (429): wait for the per-minute limit, stop at once for the daily one ---
+# --- When Gemini is busy, slow or at a limit: try again, but not for ever ---
+# One place decides about every retry (Phase 8.2). Before, the Gemini library
+# tried again by itself, and nobody could see it or stop it.
+#   500, 503, 504, no answer in 30 s   3 tries, with a wait of 2 s and 4 s
+#   429, the per-minute limit          wait as long as Google says, 2 times
+#   429, the daily limit               no retry (the fallback model, below)
+TRIES = 3
+BUSY_CODES = (500, 503, 504)
+TRY_SECONDS = 30        # one try; Google gets this number too, and stops its work then
+MIN_TRY_SECONDS = 10    # Google refuses a smaller number
 MINUTE_RETRIES = 2      # tries again after a per-minute limit, at most this often
 MAX_MINUTE_WAIT = 65    # seconds; never wait longer than this for one retry
 _sleep = time.sleep     # the tests replace it, so they do not wait
 
+# The time that one question may LOSE: failed tries and waits, of all its
+# calls together. Good calls cost nothing, so a long document can take minutes.
+# None (the evaluations, the terminal app): no such limit.
+_budget = contextvars.ContextVar("gemini_budget", default=None)
 
-def with_minute_retry(call):
-    """Run call(). On the per-minute limit, wait as long as Google says and
-    try again (at most MINUTE_RETRIES times). On the daily limit, or any other
-    error, raise at once: before, the client tried a used-up daily limit 3
-    times, which only made the user wait for the same error."""
-    for attempt in range(MINUTE_RETRIES + 1):
+
+@contextmanager
+def time_limit():
+    """The server puts each question in this: after RAG_GEMINI_SECONDS of lost
+    time the user gets a message, and the next question can start."""
+    token = _budget.set({"left": config.get("RAG_GEMINI_SECONDS"), "error": None})
+    try:
+        yield
+    finally:
+        _budget.reset(token)
+
+
+def is_busy(e):
+    """True for an error that can be gone a moment later."""
+    return getattr(e, "code", None) in BUSY_CODES or isinstance(e, httpx.TransportError)   # timeout, no connection
+
+
+def with_retries(call, kwargs):
+    """call(kwargs), and again if it makes sense (the table above). Raises the
+    last error when the tries or the time are used up."""
+    budget = _budget.get()
+    busy = minute = 0
+    while True:
+        if budget:
+            if budget["left"] < MIN_TRY_SECONDS:      # an earlier call of this question used all the time
+                raise budget["error"]
+            seconds = min(TRY_SECONDS, budget["left"])
+            options = kwargs.get("config") or types.GenerateContentConfig()
+            kwargs = {**kwargs, "config": options.model_copy(
+                update={"http_options": types.HttpOptions(timeout=int(seconds * 1000))})}
+        start = time.monotonic()
         try:
-            return call()
+            result = call(kwargs)
         except Exception as e:
-            if not is_rate_limit(e) or is_daily_limit(str(e)) or attempt == MINUTE_RETRIES:
+            spent, wait = time.monotonic() - start, None
+            log.count(calls=1, gemini_seconds=spent)
+            if is_rate_limit(e):
+                if not is_daily_limit(str(e)) and minute < MINUTE_RETRIES:
+                    minute += 1
+                    wait = min(wait_seconds(str(e)) or 0, MAX_MINUTE_WAIT) + 1
+            elif is_busy(e) and busy < TRIES - 1:
+                busy += 1
+                wait = 2 ** busy
+            if budget:
+                budget["left"] -= spent + (wait or 0)
+                budget["error"] = e
+            if wait is None or (budget and budget["left"] < MIN_TRY_SECONDS):
                 raise
-            wait = min(wait_seconds(str(e)) or 0, MAX_MINUTE_WAIT) + 1
-            print(f"(Gemini per-minute limit: waiting {wait:.0f} s, then trying again)")
+            log.event("gemini_retry", f"Gemini is busy or at a limit: trying again in {wait:.0f} s",
+                      level=logging.WARNING, model=kwargs.get("model"), wait=round(wait, 1), **log.describe(e))
             _sleep(wait)
+        else:
+            log.count(calls=1, gemini_seconds=time.monotonic() - start)
+            log.note(model=kwargs.get("model"))
+            return result
 
 
 def _started(stream):
@@ -6692,27 +6802,28 @@ def use_fallback_model(name=None):
 
 
 def with_fallback(call, kwargs):
-    """call(kwargs) with the minute retry. If the model's DAILY limit is used
+    """call(kwargs) with the retries. If the model's DAILY limit is used
     up, remember it until the reset and ask the fallback model instead; the
     next calls go to the fallback at once (no wasted call) until the reset."""
     model = kwargs.get("model")
     if not _fallback or model == _fallback:
-        return with_minute_retry(lambda: call(kwargs))
+        return with_retries(call, kwargs)
     if _used_up.get(model, 0) > _clock():
-        return with_minute_retry(lambda: call({**kwargs, "model": _fallback}))
+        return with_retries(call, {**kwargs, "model": _fallback})
     try:
-        return with_minute_retry(lambda: call(kwargs))
+        return with_retries(call, kwargs)
     except Exception as e:
         if not (is_rate_limit(e) and is_daily_limit(str(e))):
             raise
         wait = wait_seconds(str(e))
         _used_up[model] = _clock() + (wait if wait and wait >= 120 else DEFAULT_USED_UP_SECONDS)
-        print(f"(Daily limit of {model} used up: using {_fallback} until it resets)")
-        return with_minute_retry(lambda: call({**kwargs, "model": _fallback}))
+        log.event("gemini_fallback", f"Daily limit of {model} used up: using {_fallback} until it resets",
+                  level=logging.WARNING, model=model, fallback=_fallback)
+        return with_retries(call, {**kwargs, "model": _fallback})
 
 
 class QuotaAwareModels:
-    """client.models, with with_minute_retry() and the fallback model around
+    """client.models, with with_retries() and the fallback model around
     every answer call."""
 
     def __init__(self, models):
@@ -7330,7 +7441,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from rag import config
+from rag import config, log
 from rag.table_qa import SQL_RULES, tables_in
 
 ROUTE_INSTRUCTION = """You decide how a question about the user's documents is answered.
@@ -7438,7 +7549,7 @@ def choose_route(tables, question, sources=None, model=None, files=()):
     try:
         reply = write_route(tables, question, files, model)
     except Exception as e:                               # no key, no internet, quota ...
-        print(f"Router failed: {type(e).__name__}: {e}")   # the full error, for the server log
+        log.problem("router_failed", e)
         return "search", f"{ROUTER_FAILED} ({type(e).__name__})"
     if reply.route == "document":
         return "document", reply.document.strip()
@@ -7703,7 +7814,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from rag import config
+from rag import config, log
 
 MAX_TURNS = 3             # turns of history the condenser sees
 MAX_ANSWER_CHARS = 400    # each earlier answer is cut to this length
@@ -7809,7 +7920,8 @@ def condense(conversation, question, model=None):
             ),
         )
         standalone = (response.parsed.question if response.parsed else "").strip()
-    except Exception:          # no internet, quota ... : use the question as typed
+    except Exception as e:     # no internet, quota ... : use the question as typed
+        log.problem("memory_failed", e)
         failures += 1
         last_failed = True
         return question
@@ -7978,10 +8090,11 @@ Phase 4.5: /only space_report.pdf (or a type: /only pdf) searches only there;
 /all undoes it; a file name written in the question filters that question.
 """
 
+import logging
 import sqlite3
 from pathlib import Path
 
-from rag import config
+from rag import config, log
 config.stop_if_wrong()     # Phase 8.1: a wrong setting ends the app here, with a clear message
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
@@ -8206,10 +8319,14 @@ def answer_question(store, tables, question, k=TOP_K, min_score=MIN_SCORE, sourc
                 # The rows did not answer it ("rocky" planets: the table says
                 # "terrestrial"). The text documents may; one more try.
                 sql = f"table rows did not answer ({sql}), searched instead"
+                log.note(table="did not answer")
             else:
                 sql = f"table query found no rows ({sql}), searched instead"
+                log.note(table="no rows")
         except (UnsafeQuery, sqlite3.Error) as e:
             sql = f"table query failed ({e}), searched instead"
+            log.problem("sql_failed", e, logging.WARNING)
+            log.note(table="failed")
     answer, results = ask(store, question, k, min_score, sources, stream)
     return answer, results, "search", sql
 
@@ -10737,6 +10854,7 @@ SETTINGS = {
     # --- folders and server ---
     "RAG_DATA_FOLDER": Setting("data", "the documents"),
     "RAG_DB_FOLDER": Setting("vector_db", "the search index"),
+    "RAG_LOG_FOLDER": Setting("logs", "the log files (off = only the screen)"),
     "RAG_HOST": Setting("127.0.0.1", "127.0.0.1 = only this computer; 0.0.0.0 = the network too"),
     "RAG_PORT": Setting(8000, "the port of the web page", high=65535),
     # --- limits ---
@@ -10745,6 +10863,7 @@ SETTINGS = {
     "RAG_MAX_CONVERSATIONS": Setting(200, "chats the server remembers"),
     "RAG_CACHE_MINUTES": Setting(60, "how long a chat keeps an answer after its last use"),
     "RAG_CACHE_ANSWERS": Setting(50, "answers kept for each chat"),
+    "RAG_GEMINI_SECONDS": Setting(60, "time one question may lose with failed tries and waits for Gemini", low=10),
     "RAG_DOC_TOKENS": Setting(60000, "up to this size a whole document is read in one call"),
     # --- database and models ---
     "RAG_VECTOR_DB": Setting("qdrant", "the vector database", ("qdrant", "chroma", "numpy")),
@@ -10845,6 +10964,193 @@ if __name__ == "__main__":
     stop_if_wrong()
 ```
 
+### `rag/log.py`
+
+```python
+"""
+THE LOG: WHAT HAPPENED, WITHOUT PRIVATE TEXT (Phase 8.2)
+========================================================
+
+On a server nobody looks at the screen. When a user says "it did not work",
+the log must answer: when, which part, how long, which error.
+
+Each event is ONE LINE OF JSON in logs/app.log, so a program can read it:
+
+  {"time": "2026-12-25T14:03:11+05:30", "level": "INFO", "event": "question",
+   "id": "3f9a1c20", "outcome": "ok", "route": "search", "seconds": 3.2, "calls": 2}
+
+All lines of one request have the same id. When a question fails, the user
+sees this number, and we can find it:
+
+    python -m rag.log                the last problems
+    python -m rag.log 3f9a1c20       everything about one request
+
+NEVER in the log: questions, answers, document text, SQL, file names, keys.
+A name such as "blood_test_result.pdf" is private too. The message of an error can
+hold such text ("invalid input: ..."), so we write the error's TYPE and the
+place in our code. Only the messages of Google about limits and busy servers
+are kept.
+
+The file cannot fill the disk: at 5 MB a new one starts, and 5 old ones stay.
+"""
+
+import contextvars
+import json
+import logging
+import sys
+import traceback
+import uuid
+from contextlib import contextmanager
+from datetime import datetime
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+from rag import config
+
+FILE_NAME = "app.log"
+MAX_BYTES, OLD_FILES = 5_000_000, 5
+SAFE_MESSAGE_CODES = (401, 403, 429, 500, 503, 504)    # Google's own texts; a 400 can quote our input
+
+# Every Gemini call goes through these, so they say nothing about the place of an error.
+WRAPPERS = ("with_retries", "with_fallback", "_started", "<lambda>", "generate_content", "generate_content_stream")
+
+_request = contextvars.ContextVar("request", default=None)   # the facts of the request that runs now
+
+
+# ------------------------------------------------------------------ writing
+
+class JsonLine(logging.Formatter):
+    def format(self, record):
+        when = datetime.fromtimestamp(record.created).astimezone().isoformat(timespec="seconds")
+        return json.dumps({"time": when, "level": record.levelname, "event": record.msg, **record.fields},
+                          ensure_ascii=False, default=str)
+
+
+class ScreenLine(logging.Formatter):
+    def format(self, record):
+        facts = " ".join(f"{k}={v}" for k, v in record.fields.items())
+        return f"{datetime.fromtimestamp(record.created):%H:%M:%S} {record.text or record.msg} {facts}".rstrip()
+
+
+class Screen(logging.StreamHandler):
+    """Always the CURRENT sys.stdout (a test or a notebook can replace it)."""
+    stream = property(lambda self: sys.stdout, lambda self, value: None)
+
+
+logger = logging.getLogger("doctalkie")
+logger.propagate = False
+logger.setLevel(logging.INFO)
+_screen = Screen()
+_screen.setFormatter(ScreenLine())
+_screen.setLevel(logging.WARNING)      # the terminal app and the evaluations: only problems
+logger.addHandler(_screen)
+
+
+def start():
+    """The server calls this once: also the normal events, and also in the file."""
+    _screen.setLevel(logging.INFO)
+    # uvicorn's own line for each request shows the file name (DELETE /files/my_file.pdf)
+    logging.getLogger("uvicorn.access").disabled = True
+    folder = config.get("RAG_LOG_FOLDER")
+    if folder.lower() == "off" or any(isinstance(h, RotatingFileHandler) for h in logger.handlers):
+        return
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    file = RotatingFileHandler(Path(folder) / FILE_NAME, maxBytes=MAX_BYTES, backupCount=OLD_FILES, encoding="utf-8")
+    file.setFormatter(JsonLine())
+    logger.addHandler(file)
+
+
+def event(name, text="", level=logging.INFO, **fields):
+    """Write one event. text: a sentence for the screen only."""
+    current = _request.get()
+    if current:
+        fields = {"id": current["id"], **fields}
+    logger.log(level, name, extra={"fields": fields, "text": text})
+
+
+def describe(error):
+    """The facts of an error that are safe to write."""
+    facts = {"error": type(error).__name__}
+    code = getattr(error, "code", None)
+    if isinstance(code, int):                       # an error from Gemini
+        facts["code"] = code
+        if code in SAFE_MESSAGE_CODES:
+            facts["message"] = " ".join(str(getattr(error, "message", "") or "").split())[:300]
+    here = Path(__file__).parent
+    places = [f"{Path(f.filename).name}:{f.lineno} {f.name}" for f in traceback.extract_tb(error.__traceback__)
+              if Path(f.filename).parent == here and f.name not in WRAPPERS]
+    if places:
+        facts["where"] = " > ".join(places[-3:])    # file, line and function, never the values
+    return facts
+
+
+def problem(name, error, level=None, **fields):
+    """Write an error. WARNING: something outside failed (Gemini, the internet, a
+    damaged file) and the app went on another way. ERROR: the user got no
+    answer, or the fault is in our own code (a KeyError must not look like a busy server)."""
+    if level is None:
+        outside = isinstance(getattr(error, "code", None), int) or type(error).__module__.startswith("httpx")
+        level = logging.WARNING if outside else logging.ERROR
+    event(name, level=level, **fields, **describe(error))
+
+
+# ------------------------------------------------------------------ one request
+
+@contextmanager
+def request():
+    """All events inside get the same id. Gives a dict to collect facts in."""
+    outer = _request.get()
+    facts = {"id": outer["id"] if outer else uuid.uuid4().hex[:8]}
+    token = _request.set(facts)
+    try:
+        yield facts
+    finally:
+        _request.reset(token)
+
+
+def note(**facts):
+    """Add facts to the line of the current request (nothing happens outside a request)."""
+    current = _request.get()
+    if current is not None:
+        current.update(facts)
+
+
+def count(**amounts):
+    """Add amounts to the counters of the current request: count(calls=1)."""
+    current = _request.get()
+    if current is not None:
+        for name, amount in amounts.items():
+            current[name] = round(current.get(name, 0) + amount, 2)
+
+
+# ------------------------------------------------------------------ reading
+
+def read_events(folder=None):
+    """Every event in the log files, the oldest first."""
+    base = Path(folder or config.get("RAG_LOG_FOLDER")) / FILE_NAME
+    for path in [Path(f"{base}.{n}") for n in range(OLD_FILES, 0, -1)] + [base]:
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                try:
+                    yield json.loads(line)
+                except json.JSONDecodeError:        # the computer stopped in the middle of a line
+                    continue
+
+
+def main():
+    wanted = sys.argv[1] if len(sys.argv) > 1 else None
+    events = [e for e in read_events() if (e.get("id") == wanted if wanted else e["level"] != "INFO")]
+    for e in events if wanted else events[-20:]:
+        head = f"{e.pop('time')[:19].replace('T', ' ')}  {e.pop('level'):7}  {e.pop('event')}"
+        print(head + "  " + " ".join(f"{k}={v}" for k, v in e.items()))
+    if not events:
+        print(f"Nothing in the log for {wanted}." if wanted else "No problems in the log.")
+
+
+if __name__ == "__main__":
+    main()
+```
+
 ### `rag/api.py`
 
 ```python
@@ -10891,20 +11197,23 @@ Run it (only this computer can connect: 127.0.0.1):
 
 import asyncio
 import json
+import logging
 import threading
+import time
 import uuid
 from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from rag import config
+from rag import config, log
 config.stop_if_wrong()     # Phase 8.1: before the slow imports, which already read settings
-from rag.generator import NOT_FOUND_ANSWER, split_citations, use_fallback_model, user_message
+from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time_limit, use_fallback_model,
+                           user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
 from rag import memory
@@ -10969,10 +11278,15 @@ class State:
 
 @asynccontextmanager
 async def lifespan(app):
+    log.start()                  # Phase 8.2: logs/app.log
+    begin = time.monotonic()
     use_fallback_model()         # the main model's daily limit used up -> the fallback model
     with State.lock:
         State.load()             # once, when the server starts
+    log.event("start", "Ready", files=len(State.files), chunks=len(State.store), model=config.get("GEMINI_MODEL"),
+              seconds=round(time.monotonic() - begin, 1))
     yield
+    log.event("stop")
 
 
 app = FastAPI(title="DocTalkie", lifespan=lifespan)
@@ -11016,6 +11330,7 @@ def delete_file(name: str):
             raise HTTPException(404, f"There is no document named {name}.")
         path.unlink()
         report = State.load(sync=True)
+    log.event("delete", type=Path(name).suffix.lower(), chunks=report.chunks_removed)
     return {"name": name, "chunks_removed": report.chunks_removed, "total_chunks": report.total_chunks}
 
 
@@ -11061,12 +11376,23 @@ def upload(file: UploadFile = File(...)):
 
     with State.lock:
         path = DATA_FOLDER / name
-        replaced = path.exists()
+        old = path.read_bytes() if path.exists() else None
+        replaced = old is not None
         path.write_bytes(content)
         report = State.load(sync=True)           # indexes only new or changed files
-    error = next((e for p, e in report.errors.items() if Path(p).name == name), None)
-    if error:
-        raise HTTPException(422, f"The file was saved but could not be read: {error}")
+        if any(Path(p).name == name for p in report.errors):
+            # Not readable: take it away again (Phase 8.2). It would be in no list, so
+            # nobody could delete it. If it replaced a good file, that one comes back.
+            if replaced:
+                path.write_bytes(old)
+            else:
+                path.unlink()
+            State.load(sync=True)
+            # The user gets plain words; the log has the error ("file_failed").
+            raise HTTPException(422, "The text of this file could not be read, so it was not added. "
+                                     "It may be damaged, or protected with a password.")
+    log.event("upload", type=Path(name).suffix.lower(), kb=len(content) // 1024, replaced=replaced,
+              chunks=report.chunks_added, seconds=round(report.seconds, 1))
     return {"name": name, "replaced": replaced, "chunks_added": report.chunks_added,
             "total_chunks": report.total_chunks, "seconds": round(report.seconds, 1)}
 
@@ -11110,10 +11436,50 @@ def warnings_for(answer, results):
 
 def gemini_error(e):
     """A short plain message for the user (user_message in rag/generator.py).
-    The full error is printed on the server."""
-    print(f"/ask failed: {type(e).__name__}: {e}")
+    The facts of the error are in the log."""
+    log.problem("answer_failed", e, level=logging.ERROR)
     status, message = user_message(e)
     return HTTPException(status, message)
+
+
+def outcome_of(result):
+    """One word for the log: how did this question end?"""
+    if result["passages_only"]:
+        return "passages"            # Gemini failed: only the best passages
+    if result.get("saved"):
+        return "kept"                # the kept answer of the same question
+    return "not_found" if NOT_FOUND_ANSWER in result["answer"] else "ok"
+
+
+def logged_answer(request, question, stream=None):
+    """
+    answer_request() with ONE line in the log for each question, also when it
+    fails or the user stops it. If it fails because of the server, the user
+    sees the id of that line: "Error number 3f9a1c20".
+    """
+    begin = time.monotonic()
+    with log.request() as facts, time_limit():
+        outcome, level = "error", logging.ERROR
+        try:
+            result = answer_request(request, question, stream)
+            outcome, level = outcome_of(result), logging.INFO
+            log.note(route=result["route"], sources=len(result["sources"]))
+            return result
+        except Stopped:
+            outcome, level = "stopped", logging.INFO
+            raise
+        except Exception as e:
+            error = e if isinstance(e, HTTPException) else gemini_error(e)
+            log.note(status=error.status_code)
+            if error.status_code == 400:                 # for example: a filter that matches no file
+                outcome, level = "refused", logging.INFO
+            if error.status_code >= 500:
+                error = HTTPException(error.status_code, f"{error.detail} (Error number {facts['id']})")
+            raise error from None
+        finally:
+            line = {k: v for k, v in facts.items() if k != "id"}
+            log.event("question", level=level, outcome=outcome, seconds=round(time.monotonic() - begin, 1),
+                      chars=len(question), **line)
 
 
 def checked_question(request):
@@ -11136,7 +11502,9 @@ def answer_request(request, question, stream=None):
                 "understood_as": None, "route": "small_talk", "detail": "", "searched_only": None,
                 "sources": [], "warnings": []}
 
+    arrived = time.monotonic()
     with State.lock:
+        log.note(waited=round(time.monotonic() - arrived, 1))    # for the question of somebody else
         conversation_id, conversation = State.conversation(request.conversation_id)
         only = None
         if request.only:
@@ -11164,7 +11532,7 @@ def answer_request(request, question, stream=None):
             passages = passages_answer(State.store, standalone, e, sources)
             if passages is None:
                 raise gemini_error(e)
-            print(f"/ask: Gemini failed ({type(e).__name__}), so only passages were sent")
+            log.problem("gemini_failed", e)
             message, results = passages   # not added to the conversation: it is not an answer
             return {
                 "answer": message,
@@ -11207,7 +11575,7 @@ def kept_answer(conversation, question, standalone, results, result):
 
 @app.post("/ask")
 def ask(request: AskRequest):
-    return answer_request(request, checked_question(request))
+    return logged_answer(request, checked_question(request))
 
 
 # ---------------------------------------------------------------- /ask/stream
@@ -11289,13 +11657,11 @@ async def ask_stream(request: AskRequest):
     def work():
         try:
             sender = AnswerSender(send, stopped) if streaming_enabled() else None
-            send({"type": "done", **answer_request(request, question, sender)})
+            send({"type": "done", **logged_answer(request, question, sender)})
         except Stopped:
-            print("/ask/stream: stopped by the user")
-        except HTTPException as e:
+            pass                         # nobody waits; the log has it
+        except HTTPException as e:       # logged_answer() makes one of every error
             send({"type": "error", "message": e.detail})
-        except Exception as e:
-            send({"type": "error", "message": gemini_error(e).detail})
 
     async def lines():
         threading.Thread(target=work, daemon=True).start()
@@ -11330,6 +11696,29 @@ def page():
 
 
 app.mount("/web", StaticFiles(directory=WEB_FOLDER), name="web")   # app.css, app.js
+
+
+@app.middleware("http")
+async def log_requests(request, call_next):
+    """
+    Phase 8.2: the other requests. A question has its own line (logged_answer),
+    and a page file that loads is not interesting. A refused request, and an
+    error that no code expected, get a line. The path is cut to its first part:
+    DELETE /files/my_letter.pdf is "DELETE /files".
+    """
+    begin = time.monotonic()
+    path = "/" + request.url.path.strip("/").split("/")[0][:20]
+    with log.request() as facts:
+        try:
+            response = await call_next(request)
+        except Exception as e:
+            log.problem("request_failed", e, level=logging.ERROR, method=request.method, path=path)
+            response = JSONResponse({"detail": f"{BUSY_MESSAGE} (Error number {facts['id']})"}, 500)
+        if response.status_code >= 400 and not (path == "/ask" and response.status_code in (429, 500, 502)):   # has its line
+            log.event("request", level=logging.WARNING if response.status_code >= 500 else logging.INFO,
+                      method=request.method, path=path, status=response.status_code,
+                      seconds=round(time.monotonic() - begin, 1))
+        return response
 
 
 @app.middleware("http")
@@ -18823,6 +19212,7 @@ GEMINI_API_KEY=paste-your-key-here
 # Folders and server. RAG_HOST=0.0.0.0 lets other devices connect.
 # RAG_DATA_FOLDER=data
 # RAG_DB_FOLDER=vector_db
+# RAG_LOG_FOLDER=logs
 # RAG_HOST=127.0.0.1
 # RAG_PORT=8000
 
@@ -18832,6 +19222,7 @@ GEMINI_API_KEY=paste-your-key-here
 # RAG_MAX_CONVERSATIONS=200
 # RAG_CACHE_MINUTES=60
 # RAG_CACHE_ANSWERS=50
+# RAG_GEMINI_SECONDS=60
 
 # A Qdrant server instead of the local folder
 # QDRANT_URL=http://localhost:6333

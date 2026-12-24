@@ -38,7 +38,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from rag import config
+from rag import config, log
 
 # Rewriting is a small, easy task: use the fast, cheap model (a different
 # free-tier quota from the answering model). Change with GEMINI_REWRITE_MODEL.
@@ -144,7 +144,7 @@ def rewrite_query(question):
     except Exception as e:   # no key, no internet, quota used up, bad reply...
         failures += 1
         if not _warned:
-            print(f"[query rewriting skipped: {type(e).__name__}: {str(e)[:120]}]")
+            log.problem("rewrite_failed", e)
             _warned = True
         return []
     cache[key] = queries

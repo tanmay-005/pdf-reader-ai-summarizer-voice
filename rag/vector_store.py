@@ -40,6 +40,7 @@ Pick one with the RAG_VECTOR_DB environment variable: "qdrant" (default),
 
 import hashlib
 import json
+import logging
 import os
 import time
 from dataclasses import dataclass, field
@@ -48,7 +49,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from rag import config
+from rag import config, log
 from rag.chunking import chunk_documents, chunk_settings
 from rag.embeddings import (DEFAULT_EMBED_MODEL, DIMENSIONS, MODEL_NAME, count_tokens, embed_model_key,
                             embed_texts)
@@ -383,6 +384,7 @@ def sync_index(data_folder=None, db_folder=None, chunk_size=None, overlap=None,
             store.add_documents(chunks)
         except Exception as e:
             report.errors[path] = f"{type(e).__name__}: {e}"
+            log.problem("file_failed", e, logging.WARNING, type=Path(path).suffix.lower())   # not its name: it can be private
             continue
         files[path] = {"hash": on_disk[path], "chunks": len(chunks), "opening": opening_of(chunks)}
         report.chunks_added += len(chunks)

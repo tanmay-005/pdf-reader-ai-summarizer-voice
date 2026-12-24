@@ -19,15 +19,19 @@ This is the ONLY file that knows which LLM we use. To switch to Claude, OpenAI
 or a local model later, only generate_answer() changes.
 """
 
+import contextvars
 import itertools
+import logging
 import re
 import sys
 import time
+from contextlib import contextmanager
 
+import httpx
 from google import genai
 from google.genai import types
 
-from rag import config
+from rag import config, log
 from rag.guardrails import SOURCE_RULES, find_injection, guardrails_enabled, neutralize
 from rag.retriever import format_source
 
@@ -146,22 +150,10 @@ def get_client():
             )
         _client = QuotaAwareClient(genai.Client(
             api_key=api_key,
-            # Automatically retry when Google has a problem (500), is busy (503)
-            # or too slow (504): wait 2s, then 4s... up to 3 tries. Give up on a
-            # single attempt after 30 seconds, so the worst case is about 1.5
-            # minutes, not 5 (60 s x 5 tries before).
-            # NOT 429 (a limit): the SDK cannot tell the per-minute limit (wait
-            # a few seconds, then it works) from the daily limit (every retry
-            # fails until the reset). QuotaAwareClient decides that.
-            http_options=types.HttpOptions(
-                timeout=30_000,  # milliseconds
-                retry_options=types.HttpRetryOptions(
-                    attempts=3,
-                    initial_delay=2.0,
-                    max_delay=30.0,
-                    http_status_codes=[500, 503, 504],
-                ),
-            ),
+            # One try takes at most 30 s. attempts=1: the library does not try
+            # again by itself; with_retries() below does, inside a time limit.
+            http_options=types.HttpOptions(timeout=TRY_SECONDS * 1000,
+                                           retry_options=types.HttpRetryOptions(attempts=1)),
         ))
     return _client
 
@@ -299,26 +291,80 @@ def user_message(e):
     return 502, BUSY_MESSAGE
 
 
-# --- Limits (429): wait for the per-minute limit, stop at once for the daily one ---
+# --- When Gemini is busy, slow or at a limit: try again, but not for ever ---
+# One place decides about every retry (Phase 8.2). Before, the Gemini library
+# tried again by itself, and nobody could see it or stop it.
+#   500, 503, 504, no answer in 30 s   3 tries, with a wait of 2 s and 4 s
+#   429, the per-minute limit          wait as long as Google says, 2 times
+#   429, the daily limit               no retry (the fallback model, below)
+TRIES = 3
+BUSY_CODES = (500, 503, 504)
+TRY_SECONDS = 30        # one try; Google gets this number too, and stops its work then
+MIN_TRY_SECONDS = 10    # Google refuses a smaller number
 MINUTE_RETRIES = 2      # tries again after a per-minute limit, at most this often
 MAX_MINUTE_WAIT = 65    # seconds; never wait longer than this for one retry
 _sleep = time.sleep     # the tests replace it, so they do not wait
 
+# The time that one question may LOSE: failed tries and waits, of all its
+# calls together. Good calls cost nothing, so a long document can take minutes.
+# None (the evaluations, the terminal app): no such limit.
+_budget = contextvars.ContextVar("gemini_budget", default=None)
 
-def with_minute_retry(call):
-    """Run call(). On the per-minute limit, wait as long as Google says and
-    try again (at most MINUTE_RETRIES times). On the daily limit, or any other
-    error, raise at once: before, the client tried a used-up daily limit 3
-    times, which only made the user wait for the same error."""
-    for attempt in range(MINUTE_RETRIES + 1):
+
+@contextmanager
+def time_limit():
+    """The server puts each question in this: after RAG_GEMINI_SECONDS of lost
+    time the user gets a message, and the next question can start."""
+    token = _budget.set({"left": config.get("RAG_GEMINI_SECONDS"), "error": None})
+    try:
+        yield
+    finally:
+        _budget.reset(token)
+
+
+def is_busy(e):
+    """True for an error that can be gone a moment later."""
+    return getattr(e, "code", None) in BUSY_CODES or isinstance(e, httpx.TransportError)   # timeout, no connection
+
+
+def with_retries(call, kwargs):
+    """call(kwargs), and again if it makes sense (the table above). Raises the
+    last error when the tries or the time are used up."""
+    budget = _budget.get()
+    busy = minute = 0
+    while True:
+        if budget:
+            if budget["left"] < MIN_TRY_SECONDS:      # an earlier call of this question used all the time
+                raise budget["error"]
+            seconds = min(TRY_SECONDS, budget["left"])
+            options = kwargs.get("config") or types.GenerateContentConfig()
+            kwargs = {**kwargs, "config": options.model_copy(
+                update={"http_options": types.HttpOptions(timeout=int(seconds * 1000))})}
+        start = time.monotonic()
         try:
-            return call()
+            result = call(kwargs)
         except Exception as e:
-            if not is_rate_limit(e) or is_daily_limit(str(e)) or attempt == MINUTE_RETRIES:
+            spent, wait = time.monotonic() - start, None
+            log.count(calls=1, gemini_seconds=spent)
+            if is_rate_limit(e):
+                if not is_daily_limit(str(e)) and minute < MINUTE_RETRIES:
+                    minute += 1
+                    wait = min(wait_seconds(str(e)) or 0, MAX_MINUTE_WAIT) + 1
+            elif is_busy(e) and busy < TRIES - 1:
+                busy += 1
+                wait = 2 ** busy
+            if budget:
+                budget["left"] -= spent + (wait or 0)
+                budget["error"] = e
+            if wait is None or (budget and budget["left"] < MIN_TRY_SECONDS):
                 raise
-            wait = min(wait_seconds(str(e)) or 0, MAX_MINUTE_WAIT) + 1
-            print(f"(Gemini per-minute limit: waiting {wait:.0f} s, then trying again)")
+            log.event("gemini_retry", f"Gemini is busy or at a limit: trying again in {wait:.0f} s",
+                      level=logging.WARNING, model=kwargs.get("model"), wait=round(wait, 1), **log.describe(e))
             _sleep(wait)
+        else:
+            log.count(calls=1, gemini_seconds=time.monotonic() - start)
+            log.note(model=kwargs.get("model"))
+            return result
 
 
 def _started(stream):
@@ -356,27 +402,28 @@ def use_fallback_model(name=None):
 
 
 def with_fallback(call, kwargs):
-    """call(kwargs) with the minute retry. If the model's DAILY limit is used
+    """call(kwargs) with the retries. If the model's DAILY limit is used
     up, remember it until the reset and ask the fallback model instead; the
     next calls go to the fallback at once (no wasted call) until the reset."""
     model = kwargs.get("model")
     if not _fallback or model == _fallback:
-        return with_minute_retry(lambda: call(kwargs))
+        return with_retries(call, kwargs)
     if _used_up.get(model, 0) > _clock():
-        return with_minute_retry(lambda: call({**kwargs, "model": _fallback}))
+        return with_retries(call, {**kwargs, "model": _fallback})
     try:
-        return with_minute_retry(lambda: call(kwargs))
+        return with_retries(call, kwargs)
     except Exception as e:
         if not (is_rate_limit(e) and is_daily_limit(str(e))):
             raise
         wait = wait_seconds(str(e))
         _used_up[model] = _clock() + (wait if wait and wait >= 120 else DEFAULT_USED_UP_SECONDS)
-        print(f"(Daily limit of {model} used up: using {_fallback} until it resets)")
-        return with_minute_retry(lambda: call({**kwargs, "model": _fallback}))
+        log.event("gemini_fallback", f"Daily limit of {model} used up: using {_fallback} until it resets",
+                  level=logging.WARNING, model=model, fallback=_fallback)
+        return with_retries(call, {**kwargs, "model": _fallback})
 
 
 class QuotaAwareModels:
-    """client.models, with with_minute_retry() and the fallback model around
+    """client.models, with with_retries() and the fallback model around
     every answer call."""
 
     def __init__(self, models):

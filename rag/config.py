@@ -54,6 +54,7 @@ SETTINGS = {
     # --- folders and server ---
     "RAG_DATA_FOLDER": Setting("data", "the documents"),
     "RAG_DB_FOLDER": Setting("vector_db", "the search index"),
+    "RAG_LOG_FOLDER": Setting("logs", "the log files (off = only the screen)"),
     "RAG_HOST": Setting("127.0.0.1", "127.0.0.1 = only this computer; 0.0.0.0 = the network too"),
     "RAG_PORT": Setting(8000, "the port of the web page", high=65535),
     # --- limits ---
@@ -62,6 +63,7 @@ SETTINGS = {
     "RAG_MAX_CONVERSATIONS": Setting(200, "chats the server remembers"),
     "RAG_CACHE_MINUTES": Setting(60, "how long a chat keeps an answer after its last use"),
     "RAG_CACHE_ANSWERS": Setting(50, "answers kept for each chat"),
+    "RAG_GEMINI_SECONDS": Setting(60, "time one question may lose with failed tries and waits for Gemini", low=10),
     "RAG_DOC_TOKENS": Setting(60000, "up to this size a whole document is read in one call"),
     # --- database and models ---
     "RAG_VECTOR_DB": Setting("qdrant", "the vector database", ("qdrant", "chroma", "numpy")),
