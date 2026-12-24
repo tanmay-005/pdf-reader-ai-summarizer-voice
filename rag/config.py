@@ -60,6 +60,9 @@ SETTINGS = {
     # --- users ---
     "RAG_ACCOUNTS": Setting(False, "each visitor has their own documents (off = one user, your own computer)"),
     "RAG_USERS_FOLDER": Setting("users", "the database (users and chats) and, with accounts, the files of each user"),
+    "GOOGLE_CLIENT_ID": Setting("", "for \"Sign in with Google\" (empty = only guests); console.cloud.google.com"),
+    "GOOGLE_CLIENT_SECRET": Setting("", "the secret that belongs to it", secret=True),
+    "RAG_PUBLIC_URL": Setting("", "the address that visitors type (empty = http://127.0.0.1 and the port)"),
     "RAG_GUEST_HOURS": Setting(24, "a guest who does not come back for this time is deleted, with all files"),
     "RAG_OPEN_SPACES": Setting(50, "users whose index stays open in memory"),
     # --- limits ---
@@ -138,6 +141,12 @@ def check():
                  for name in sorted(os.environ) if name.startswith("RAG_") and name not in SETTINGS]
     if not mistakes and get("RAG_ACCOUNTS") and get("RAG_REWRITE"):
         mistakes.append("RAG_REWRITE cannot be on with RAG_ACCOUNTS: it keeps the questions of all users in one file")
+    if not mistakes:
+        if bool(get("GOOGLE_CLIENT_ID")) != bool(get("GOOGLE_CLIENT_SECRET")):
+            mistakes.append("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET belong together: set both, or none")
+        url = get("RAG_PUBLIC_URL")
+        if url and not url.startswith(("https://", "http://127.0.0.1", "http://localhost")):
+            mistakes.append("RAG_PUBLIC_URL must start with https:// (http:// only for 127.0.0.1 and localhost)")
     if mistakes:
         raise ConfigError("Wrong settings:\n  - " + "\n  - ".join(mistakes))
 

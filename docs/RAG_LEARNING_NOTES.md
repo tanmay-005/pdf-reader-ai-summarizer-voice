@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-25. Phase 8.4 parts 1 and 2 (separate spaces, guests, chats in a database) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
+**Last updated:** 2026-12-25. Phase 8.4 (separate spaces, guests, chats in a database, sign in with Google) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
 
 ---
 
@@ -3429,7 +3429,7 @@ The code of the tests is not in the appendix below: read it in the folder `tests
 
 **Goal:** many people can use the app at the same time, and nobody can see the files of somebody else. An interviewer clicks one button and can ask at once.
 
-The step has three parts. **Parts 1 and 2 are built:** separate spaces with "Try as guest", and the chats in a database. Part 3 adds Google sign-in.
+The step has three parts. All are built: (1) separate spaces with "Try as guest", (2) the chats in a database, (3) sign in with Google.
 
 ### Two ways to run the app
 
@@ -3522,6 +3522,54 @@ The browser keeps only the theme, the width of the side panel and which chat is 
 **Tests:** 13 new tests, and 8 planted faults (for example "delete without the user"): 8 of 8 caught.
 
 **Question for you:** `finish()` uses only UPDATE and never INSERT. What would go wrong with INSERT?
+
+### Part 3: sign in with Google (`rag/google_login.py`)
+
+Registration and login in one button. The first sign-in makes the account; the next ones find it. We ask Google only for the email address, and we never see a password.
+
+**The trip**
+
+1. The page goes to `/login/google`. Our server makes three random values and sends the browser to Google.
+2. The user signs in at Google.
+3. Google sends the browser back to `/login/google/callback` with a one-time **code**.
+4. Our **server** sends the code and our client secret to Google, and gets an **ID token**, signed by Google.
+5. We check the token, find or make the user, and give the browser our own session cookie, as for a guest.
+
+| Check | Which attack it stops |
+|---|---|
+| `state` fits the cookie of this browser | Somebody sends you a link that logs you in to THEIR account, and you upload your files there |
+| `nonce` in the token | An old token is used again |
+| PKCE (`code_challenge`) | A stolen code: it is useless without our secret |
+| Signature, issuer, time | A token that Google did not make, or an old one |
+| `aud` is our client id | A real Google token that was made for another app |
+| A new session at each sign-in | Somebody who knew the guest cookie would be in the account ("session fixation") |
+
+**Found by `sub`, not by email.** `sub` is Google's fixed number for a person. An email address can change, or later belong to somebody else.
+
+**What happens to a guest who signs in?** With a new account, the guest *becomes* the account: the same files and chats, and no deletion by time. If the account exists already, the guest's own files and chats are copied there, and the guest is deleted. A file with the same name in the account wins.
+
+A session ends after 30 days. "Sign out" ends it on the server too. "Delete my account and data" deletes everything now.
+
+#### Set it up (free, about 10 minutes)
+
+1. Open https://console.cloud.google.com/auth and make a project, for example "DocTalkie". If a page asks for a payment card, leave that page: sign-in does not need it.
+2. **Branding:** app name "DocTalkie", your email as the support address and as the contact. Do not upload a logo (a logo needs a review by Google).
+3. **Audience:** choose **External**. (Not "Personal": then only you could sign in, and this cannot be changed later.)
+4. **Clients → Create client → Web application.** Under *Authorized redirect URIs* add exactly:
+   `http://127.0.0.1:8000/login/google/callback`
+5. Google shows the client id and the client secret. **The full secret is shown only once.** Put both in `.env`, and nowhere else:
+
+   ```
+   GOOGLE_CLIENT_ID=...
+   GOOGLE_CLIENT_SECRET=...
+   ```
+6. Start the app with accounts on. The button "Sign in with Google" is there.
+
+If Google says `redirect_uri_mismatch`: the address in step 4 is not exactly the same (http, the port, no `/` at the end). A change at Google can take from 5 minutes to some hours. After the deployment, add the https address of the app there too, and set `RAG_PUBLIC_URL` to it.
+
+**Tests:** 21 new tests with a fake Google that signs with a real key, and 8 planted faults: 8 of 8 caught.
+
+**Question for you:** why must the SERVER, and not the page, exchange the code for the token?
 
 ## 42. Problems we hit and how we fixed them
 
@@ -3850,7 +3898,7 @@ Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so tha
 | 8.1 Config file ✅ | One place for all settings (folders, models, limits, port). Keys stay in `.env` | The app starts on another folder and port with no code change |
 | 8.2 Logging and error handling ✅ | A log with time, route, seconds and errors. No document text and no keys in it | Every failed question can be found in the log |
 | 8.3 Automated tests (pytest) ✅ | Our offline checks as real tests, with a fake Gemini (0 calls) | One command runs all; GitHub runs them at each push |
-| 8.4 Separate users (parts 1 and 2 of 3 ✅) | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
+| 8.4 Separate users ✅ | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
 | 8.5 Limits and safety | Questions per user per day, number and size of files, a time limit for reading a file, `/docs` off, delete my account and data | One user cannot use all 500 daily calls or fill the disk |
 | 8.6 Monitoring | A health address, calls used today, answer times, failures | We see a problem before a user tells us |
 
@@ -11089,6 +11137,9 @@ SETTINGS = {
     # --- users ---
     "RAG_ACCOUNTS": Setting(False, "each visitor has their own documents (off = one user, your own computer)"),
     "RAG_USERS_FOLDER": Setting("users", "the database (users and chats) and, with accounts, the files of each user"),
+    "GOOGLE_CLIENT_ID": Setting("", "for \"Sign in with Google\" (empty = only guests); console.cloud.google.com"),
+    "GOOGLE_CLIENT_SECRET": Setting("", "the secret that belongs to it", secret=True),
+    "RAG_PUBLIC_URL": Setting("", "the address that visitors type (empty = http://127.0.0.1 and the port)"),
     "RAG_GUEST_HOURS": Setting(24, "a guest who does not come back for this time is deleted, with all files"),
     "RAG_OPEN_SPACES": Setting(50, "users whose index stays open in memory"),
     # --- limits ---
@@ -11167,6 +11218,12 @@ def check():
                  for name in sorted(os.environ) if name.startswith("RAG_") and name not in SETTINGS]
     if not mistakes and get("RAG_ACCOUNTS") and get("RAG_REWRITE"):
         mistakes.append("RAG_REWRITE cannot be on with RAG_ACCOUNTS: it keeps the questions of all users in one file")
+    if not mistakes:
+        if bool(get("GOOGLE_CLIENT_ID")) != bool(get("GOOGLE_CLIENT_SECRET")):
+            mistakes.append("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET belong together: set both, or none")
+        url = get("RAG_PUBLIC_URL")
+        if url and not url.startswith(("https://", "http://127.0.0.1", "http://localhost")):
+            mistakes.append("RAG_PUBLIC_URL must start with https:// (http:// only for 127.0.0.1 and localhost)")
     if mistakes:
         raise ConfigError("Wrong settings:\n  - " + "\n  - ".join(mistakes))
 
@@ -11398,7 +11455,7 @@ With RAG_ACCOUNTS=on, every request must belong to a user. A small SQLite
 database (users/app.db) knows the users and their sessions.
 
 How the browser proves who it is:
-  1. "Try as guest" makes a user and a TOKEN: 32 random bytes, impossible to guess.
+  1. "Try as guest" or "Sign in with Google" makes a user and a TOKEN: 32 random bytes, impossible to guess.
   2. The browser keeps the token in a cookie and sends it with every request.
      HttpOnly: no script on the page can read it. SameSite=Lax: another site
      cannot use it to send requests in the user's name.
@@ -11424,13 +11481,15 @@ from typing import NamedTuple
 from rag import config
 
 _now = time.time              # the tests replace it
+SESSION_DAYS = 30             # then a person with a Google account signs in again
+LOGIN_SECONDS = 600           # so long may the trip to Google and back take
 SEEN_EVERY = 60               # seconds; "last seen" is not written more often than this
 
 
 class User(NamedTuple):
     id: str                   # 32 random letters and digits; also the name of the user's folder
-    kind: str                 # "owner", "guest" (later: "google")
-    name: str
+    kind: str                 # "owner", "guest" or "google"
+    name: str                 # what the page shows; for "google" the email address
 
 
 OWNER = User("owner", "owner", "")
@@ -11458,6 +11517,12 @@ def prepare():
                    "created REAL NOT NULL, seen REAL NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL "
                    "REFERENCES users (id) ON DELETE CASCADE, created REAL NOT NULL)")
+        # sub: Google's number for this person (rag/google_login.py)
+        db.execute("CREATE TABLE IF NOT EXISTS google_accounts (sub TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE "
+                   "REFERENCES users (id) ON DELETE CASCADE)")
+        # Sign-ins that are at Google now
+        db.execute("CREATE TABLE IF NOT EXISTS logins (state_hash TEXT PRIMARY KEY, nonce TEXT NOT NULL, "
+                   "verifier TEXT NOT NULL, created REAL NOT NULL)")
         # The owner has no session: nobody can get in as the owner when accounts are on.
         db.execute("INSERT OR IGNORE INTO users VALUES (?, ?, ?, ?, ?)", (*OWNER, _now(), _now()))
         chats.prepare(db)
@@ -11482,13 +11547,72 @@ def user_of(token):
         return None
     now = _now()
     with closing(connect()) as db, db:
-        row = db.execute("SELECT u.id, u.kind, u.name, u.seen FROM sessions s JOIN users u ON u.id = s.user_id "
+        row = db.execute("SELECT u.id, u.kind, u.name, u.seen, s.created FROM sessions s JOIN users u ON u.id = s.user_id "
                          "WHERE s.token_hash = ?", (_hash(token),)).fetchone()
         if row is None or (row[1] == "guest" and row[3] <= _guest_limit()):
+            return None
+        if row[1] == "google" and now - row[4] > SESSION_DAYS * 24 * 3600:
             return None
         if now - row[3] > SEEN_EVERY:
             db.execute("UPDATE users SET seen = ? WHERE id = ?", (now, row[0]))
     return User(*row[:3])
+
+
+def new_session(user_id):
+    """A token for a new session of this user."""
+    token = secrets.token_urlsafe(32)
+    with closing(connect()) as db, db:
+        db.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_hash(token), user_id, _now()))
+    return token
+
+
+def end_session(token):
+    """Sign out: the token opens nothing from now on, also if somebody has a copy."""
+    with closing(connect()) as db, db:
+        db.execute("DELETE FROM sessions WHERE token_hash = ?", (_hash(token or ""),))
+
+
+# ---- Google accounts
+
+def google_user(person):
+    """The user of this Google account, or None. The email can have changed: save the new one."""
+    with closing(connect()) as db, db:
+        row = db.execute("SELECT user_id FROM google_accounts WHERE sub = ?", (person.sub,)).fetchone()
+        if row is None:
+            return None
+        db.execute("UPDATE users SET name = ?, seen = ? WHERE id = ?", (person.email, _now(), row[0]))
+    return User(row[0], "google", person.email)
+
+
+def new_google_user(person):
+    """A new user for this Google account. IntegrityError: the account exists already."""
+    user, now = User(uuid.uuid4().hex, "google", person.email), _now()
+    with closing(connect()) as db, db:
+        db.execute("INSERT INTO users VALUES (?, ?, ?, ?, ?)", (*user, now, now))
+        db.execute("INSERT INTO google_accounts VALUES (?, ?)", (person.sub, user.id))
+    return user
+
+
+def guest_to_google(guest, person):
+    """The guest signs in for the first time: the same user, files and chats, but now never deleted by time."""
+    with closing(connect()) as db, db:
+        db.execute("INSERT INTO google_accounts VALUES (?, ?)", (person.sub, guest.id))
+        db.execute("UPDATE users SET kind = 'google', name = ? WHERE id = ?", (person.email, guest.id))
+    return User(guest.id, "google", person.email)
+
+
+def save_login(state, nonce, verifier):
+    with closing(connect()) as db, db:
+        db.execute("DELETE FROM logins WHERE created <= ?", (_now() - LOGIN_SECONDS,))
+        db.execute("INSERT INTO logins VALUES (?, ?, ?, ?)", (_hash(state), nonce, verifier, _now()))
+
+
+def take_login(state):
+    """(nonce, verifier) of this sign-in, once; None if unknown or too old."""
+    with closing(connect()) as db, db:
+        rows = db.execute("DELETE FROM logins WHERE state_hash = ? RETURNING nonce, verifier, created",
+                          (_hash(state),)).fetchall()
+    return rows[0][:2] if rows and rows[0][2] > _now() - LOGIN_SECONDS else None
 
 
 def _guest_limit():
@@ -11675,6 +11799,23 @@ class Spaces:
         with self.samples_lock:
             copy_index(str(self.folder("_samples")), str(docs), str(index))
 
+    def move_guest(self, guest, account):
+        """
+        A guest signs in to an account that exists already: bring the guest's own
+        files and chats, then delete the guest. A file of the account with the
+        same name wins. The sample files do not come: perhaps the account deleted them.
+        """
+        samples = set(load_eval_documents())
+        with self.use(account) as space, space.lock:
+            new = [p for p in (self.folder(guest.id) / "docs").iterdir()
+                   if p.name not in samples and not (space.docs / p.name).exists()]
+            for path in new:
+                shutil.copyfile(path, space.docs / path.name)
+            if new:
+                space.load()
+        chats.copy_to(guest.id, account.id)
+        self.delete(guest.id)
+
     def delete(self, user_id):
         """Delete a user: first the right to get in, then the files."""
         users.delete(user_id)
@@ -11820,6 +11961,15 @@ def delete(user_id, chat_id=None):
                           (user_id, chat_id)).rowcount
 
 
+def copy_to(from_user, to_user):
+    """A guest signs in to an account that exists already: the chats go with them."""
+    with closing(users.connect()) as db, db:
+        db.execute("INSERT OR IGNORE INTO chats SELECT ?, id, title FROM chats WHERE user_id = ? ORDER BY rowid",
+                   (to_user, from_user))
+        db.execute("INSERT OR IGNORE INTO messages SELECT ?, chat_id, id, question, only_files, answer, error, "
+                   "complete, attempt FROM messages WHERE user_id = ? ORDER BY rowid", (to_user, from_user))
+
+
 def bring_in(user_id, old):
     """Save chats that an older version kept in the browser. A chat that is already here is not changed."""
     with closing(users.connect()) as db, db:
@@ -11835,6 +11985,125 @@ def bring_in(user_id, old):
                             for m in chat["msgs"]])
 ```
 
+### `rag/google_login.py`
+
+```python
+"""
+SIGN IN WITH GOOGLE (Phase 8.4, part 3)
+=======================================
+
+Registration and login in one button. We never see a password. The protocol is
+OpenID Connect, "authorization code" flow with PKCE:
+
+  1. begin():  the browser goes to Google, with three random values:
+       state      comes back with the answer, and must fit the browser's cookie.
+                  Else somebody could log you in to THEIR account (login CSRF).
+       nonce      comes back inside the signed token: the token is for THIS login.
+       challenge  the hash of a secret (PKCE). Only who has the secret can use
+                  the code, so a stolen code is useless.
+  2. The user signs in at Google. Google sends the browser back with a one-time CODE.
+  3. finish(): our server sends the code, our client secret and the PKCE secret
+     to Google, and gets an ID TOKEN: a small text signed by Google. The
+     signature, the issuer, the receiver (us) and the time are checked.
+
+We ask only for the email address, to show "Signed in as ...". The account is
+found by `sub`, Google's fixed number for a person; an email can change.
+
+It is free. The client id and secret come from console.cloud.google.com:
+docs/RAG_LEARNING_NOTES.md, section 41, has the steps.
+"""
+
+import base64
+import hashlib
+import secrets
+from typing import NamedTuple
+from urllib.parse import urlencode, urlsplit
+
+import httpx
+
+from rag import config, users
+
+AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+CALLBACK = "/login/google/callback"
+SECONDS = 10                   # for each call to Google
+
+
+class LoginError(Exception):
+    """The sign-in did not work. The text is for the log: it has no code, token or email."""
+
+
+class Person(NamedTuple):
+    sub: str
+    email: str
+
+
+def available():
+    return bool(config.get("RAG_ACCOUNTS") and config.get("GOOGLE_CLIENT_ID"))
+
+
+def public_url():
+    """
+    The address of the app as the browser sees it. It is a setting, and not
+    taken from the request: a request can lie about it ("Host" header).
+    """
+    return (config.get("RAG_PUBLIC_URL") or f"http://127.0.0.1:{config.get('RAG_PORT')}").rstrip("/")
+
+
+def is_https():
+    return urlsplit(public_url()).scheme == "https"
+
+
+def _challenge(verifier):
+    return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+
+
+def begin():
+    """(the address at Google, state). The state also goes into a cookie."""
+    state, nonce, verifier = (secrets.token_urlsafe(32) for _ in range(3))
+    users.save_login(state, nonce, verifier)
+    return AUTH_URL + "?" + urlencode({
+        "client_id": config.get("GOOGLE_CLIENT_ID"), "redirect_uri": public_url() + CALLBACK,
+        "response_type": "code", "scope": "openid email", "state": state, "nonce": nonce,
+        "code_challenge": _challenge(verifier), "code_challenge_method": "S256",
+        "prompt": "select_account"}), state
+
+
+def finish(code, state, cookie_state):
+    """The Person who signed in, or a LoginError."""
+    if not (code and state and cookie_state and secrets.compare_digest(state.encode(), cookie_state.encode())):
+        raise LoginError("state does not fit the cookie")
+    saved = users.take_login(state)              # works once
+    if saved is None:
+        raise LoginError("unknown or old login")
+    nonce, verifier = saved
+    try:
+        reply = httpx.post(TOKEN_URL, timeout=SECONDS, data={
+            "grant_type": "authorization_code", "code": code, "redirect_uri": public_url() + CALLBACK,
+            "client_id": config.get("GOOGLE_CLIENT_ID"), "client_secret": config.get("GOOGLE_CLIENT_SECRET"),
+            "code_verifier": verifier})
+        if reply.status_code != 200:
+            raise LoginError(f"Google refused the code: {reply.status_code}")
+        facts = _checked(reply.json()["id_token"])
+    except LoginError:
+        raise
+    except Exception as e:                       # no internet, no JSON, a wrong signature ...
+        raise LoginError(type(e).__name__) from None
+    if not secrets.compare_digest(str(facts.get("nonce", "")).encode(), nonce.encode()):
+        raise LoginError("wrong nonce")
+    return Person(facts["sub"], str(facts.get("email") or "Google user"))
+
+
+def _checked(token):
+    """What the token says, after the check of signature, issuer, receiver and time."""
+    import requests                              # imported here: only needed for a sign-in
+    from google.auth.transport.requests import Request
+    from google.oauth2 import id_token
+    with requests.Session() as session:          # Google's public keys, over https
+        return id_token.verify_oauth2_token(token, Request(session=session), config.get("GOOGLE_CLIENT_ID"),
+                                            clock_skew_in_seconds=10)
+```
+
 ### `rag/api.py`
 
 ```python
@@ -11848,7 +12117,8 @@ a test script, or curl.
 
     GET  /me       who am I? The page asks this first (Phase 8.4)
     POST /guest    "Try as guest": a new user with the sample files
-    POST /leave    a guest leaves, and all data of the guest is deleted
+    GET  /login/google   "Sign in with Google"; POST /logout ends the session
+    POST /leave    delete the user with all files and chats
     GET  /chats    all chats of the user; DELETE one or all, PATCH the title
     GET  /files    the indexed files
     POST /upload   send a file: it is checked, saved to data/, and indexed
@@ -11893,9 +12163,10 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -11905,7 +12176,7 @@ from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time
                            user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
-from rag import chats, memory, users
+from rag import chats, google_login, memory, users
 from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, resolve_files
@@ -11922,6 +12193,7 @@ SOURCE_TEXT_CHARS = 1500      # how much of each source's text /ask returns
 
 SPACES = Spaces()             # Phase 8.4: the documents, index and chats of each user
 COOKIE = "doctalkie_session"
+LOGIN_COOKIE = "doctalkie_login"   # only while the user is at Google
 COOKIE_SECONDS = 30 * 24 * 3600   # the browser forgets it then; the server decides earlier (rag/users.py)
 CLEAN_EVERY = 600             # seconds between two looks for guests who did not come back
 
@@ -11986,7 +12258,17 @@ def me(request: Request):
     """The page asks this first: show the app, or the start screen?"""
     accounts = config.get("RAG_ACCOUNTS")
     user = users.user_of(request.cookies.get(COOKIE)) if accounts else users.OWNER
-    return {"accounts": accounts, "user": about(user) if user else None, "guest_hours": config.get("RAG_GUEST_HOURS")}
+    return {"accounts": accounts, "user": about(user) if user else None, "guest_hours": config.get("RAG_GUEST_HOURS"),
+            "google": google_login.available()}
+
+
+def give_cookie(response, request, name, value, seconds):
+    """
+    HttpOnly, SameSite: see rag/users.py. secure: with https, never send it without
+    encryption. A proxy can take the https away before us, so the public address counts too.
+    """
+    response.set_cookie(name, value, max_age=seconds, httponly=True, samesite="lax",
+                        secure=request.url.scheme == "https" or google_login.is_https())
 
 
 @app.post("/guest")
@@ -12002,22 +12284,102 @@ def start_as_guest(request: Request, response: Response):
         except Exception:
             SPACES.delete(user.id)       # no half-made user
             raise
-        # HttpOnly, SameSite: see rag/users.py. secure: with https, never send it without encryption.
-        response.set_cookie(COOKIE, token, max_age=COOKIE_SECONDS, httponly=True,
-                            samesite="lax", secure=request.url.scheme == "https")
+        give_cookie(response, request, COOKIE, token, COOKIE_SECONDS)
         log.event("guest", user=user.id[:8])
     return about(user)
 
 
 @app.post("/leave")
 def leave(response: Response, user: User = Depends(current_user)):
-    """A guest leaves: the user, the files and the chats are deleted now."""
-    if user.kind != "guest":
-        raise HTTPException(400, "Only a guest can do this.")
+    """Delete the user (a guest, or an account), the files and the chats now."""
+    if user == users.OWNER:
+        raise HTTPException(400, "The owner of this computer cannot be deleted.")
     SPACES.delete(user.id)
     response.delete_cookie(COOKIE)
-    log.event("guest_left", user=user.id[:8])
+    log.event("user_deleted", user=user.id[:8], kind=user.kind)
     return {"left": True}
+
+
+# ---- Google (rag/google_login.py explains the steps)
+
+def needs_google():
+    if not google_login.available():
+        raise HTTPException(404, "Sign-in with Google is not set up.")
+
+
+@app.get("/login/google", dependencies=[Depends(needs_google)])
+def google_begin(request: Request):
+    """To Google. The state also goes into a cookie: only this browser can finish the sign-in."""
+    home = google_login.public_url()
+    # "localhost" and "127.0.0.1" are the same computer, but not the same site for cookies.
+    if {request.url.hostname, urlsplit(home).hostname} == {"localhost", "127.0.0.1"}:
+        return RedirectResponse(home + "/login/google", 303)
+    address, state = google_login.begin()
+    response = RedirectResponse(address, 303)
+    give_cookie(response, request, LOGIN_COOKIE, state, users.LOGIN_SECONDS)
+    return response
+
+
+@app.get(google_login.CALLBACK, dependencies=[Depends(needs_google)])
+def google_end(request: Request, code: str = "", state: str = "", error: str = ""):
+    """Back from Google. The page gets only one word about a problem: /?login=failed."""
+    token = None
+    if error:
+        problem = "cancelled" if error == "access_denied" else "failed"
+        log.event("sign_in", outcome=problem)
+    else:
+        try:
+            person = google_login.finish(code, state, request.cookies.get(LOGIN_COOKIE))
+            token, problem = sign_in(person, request.cookies.get(COOKIE)), None
+        except google_login.LoginError as e:
+            problem = "failed"
+            log.event("sign_in", level=logging.WARNING, outcome=problem, why=str(e))
+    response = RedirectResponse(f"/?login={problem}" if problem else "/", 303)
+    response.delete_cookie(LOGIN_COOKIE)
+    if token:
+        give_cookie(response, request, COOKIE, token, COOKIE_SECONDS)
+    return response
+
+
+def sign_in(person, old_token):
+    """
+    The token of a NEW session for this person; a first sign-in makes the account.
+    A guest keeps the files and chats. The old token ends: somebody who knew it
+    must not be in the account now ("session fixation").
+    """
+    before = users.user_of(old_token)
+    guest = before if before and before.kind == "guest" else None
+    account, outcome = users.google_user(person), "known"
+    if account is None:
+        try:
+            outcome = "guest_became_user" if guest else "new"
+            account = users.guest_to_google(guest, person) if guest else users.new_google_user(person)
+        except sqlite3.IntegrityError:           # two sign-ins at the same moment: the other one made it
+            account, outcome = users.google_user(person), "known"
+            if account is None:                  # or the guest was deleted at this moment
+                raise google_login.LoginError("the guest is gone") from None
+    if outcome == "new":
+        try:
+            SPACES.fill_with_samples(account)
+        except Exception:
+            SPACES.delete(account.id)
+            raise
+    elif outcome == "known" and guest:
+        try:
+            SPACES.move_guest(guest, account)
+        except Exception as e:                   # the sign-in still works, and the guest stays for some hours
+            log.problem("move_guest_failed", e)
+    users.end_session(old_token)
+    log.event("sign_in", outcome=outcome, user=account.id[:8])
+    return users.new_session(account.id)
+
+
+@app.post("/logout")
+def logout(request: Request, response: Response, user: User = Depends(current_user)):
+    """End this session. The files and chats stay for the next sign-in."""
+    users.end_session(request.cookies.get(COOKIE))
+    response.delete_cookie(COOKIE)
+    return {"signed_out": True}
 
 
 # ---------------------------------------------------------------- /files
@@ -12574,7 +12936,9 @@ async def security_headers(request, call_next):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host=config.get("RAG_HOST"), port=config.get("RAG_PORT"))   # 127.0.0.1: only this computer can connect
+    # 127.0.0.1: only this computer can connect. access_log: it prints whole addresses, and the address
+    # after a Google sign-in has a one-time code. Our own log (rag/log.py) never has it.
+    uvicorn.run(app, host=config.get("RAG_HOST"), port=config.get("RAG_PORT"), access_log=False)
 ```
 
 ### `web/index.html`
@@ -12635,6 +12999,7 @@ if __name__ == "__main__":
   <div class="gate-in">
     <div class="gate-brand">DocTalkie</div>
     <p class="gate-lead">Ask your documents a question. Get an answer that shows its sources.</p>
+    <a class="google" id="google" href="/login/google" hidden><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24s.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Sign in with Google</a>
     <button type="button" class="new-chat gate-btn" id="guest">Try as guest</button>
     <p class="small muted" id="gateNote"></p>
     <p class="qerr" id="gateErr" role="alert"></p>
@@ -12678,7 +13043,9 @@ if __name__ == "__main__":
           </div>
           <div class="account" id="account" hidden>
             <div class="small muted" id="accountNote"></div>
-            <button type="button" class="link danger-text" id="leave">Leave and delete my data</button>
+            <a class="link" id="keep" href="/login/google" hidden>Sign in with Google to keep them</a>
+            <button type="button" class="link" id="logout" hidden>Sign out</button>
+            <button type="button" class="link danger-text" id="leave"></button>
           </div>
         </div>
         <button type="button" class="settings" id="settings" aria-haspopup="true"><span data-icon="settings"></span> Settings</button>
@@ -12993,6 +13360,11 @@ input, textarea { font: inherit; color: var(--text); }
 .account { margin-top: 12px; display: grid; gap: 8px; line-height: 1.4; }
 .account .link { text-align: left; }
 .danger-text { color: var(--danger); }
+.google { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 12px; margin-bottom: 12px;
+          border-radius: 999px; border: 1px solid #747775; background: #fff; color: #1f1f1f; font-size: 16px; font-weight: 500; text-decoration: none; }
+.google:hover { background: #f2f2f2; }
+.google:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+a.link { text-decoration: none; }
 ```
 
 ### `web/app.js`
@@ -13003,7 +13375,9 @@ input, textarea { font: inherit; color: var(--text); }
 
   The page talks to the API of Phase 7.1 (rag/api.py) on the same server:
       GET    /me             who am I? Without a user, the start screen is shown (Phase 8.4)
-      POST   /guest, /leave  start as a guest; leave and delete everything
+      GET    /login/google   sign in (a link: the browser goes to Google and comes back)
+      POST   /guest, /leave  start as a guest; delete the user and everything
+      POST   /logout         end the session
       GET    /files          the documents (name, type, chunks)
       POST   /upload         add or replace a document
       DELETE /files/{name}   delete a document
@@ -13194,7 +13568,7 @@ async function request(path, options = {}) {
     throw new Error('The server does not answer. Is "python -m rag.api" running?');
   }
   if (!response.ok) {
-    if (response.status === 401) showGate('Your session has ended, and the files of a guest are deleted then. You can start again.');
+    if (response.status === 401) showGate('Your session has ended. Sign in again. (The files of a guest are deleted then.)');
     let data = null;
     try { data = await response.json(); } catch (e) { /* not JSON */ }
     const detail = data && data.detail;
@@ -14020,7 +14394,7 @@ function showGate(message = '') {
 }
 
 /** Open the app for this user. Chats of an earlier guest of this browser are removed: that guest is gone. */
-async function enter(user, guestHours) {
+async function enter(user, guestHours, google = false) {
   if (user.kind !== 'owner') {
     storeKey = OWNER_KEY + '.' + user.key;
     try {
@@ -14032,7 +14406,13 @@ async function enter(user, guestHours) {
     applySettings();
     chosen.clear();
     $('account').hidden = false;
-    $('accountNote').textContent = `You are a guest. Your files and chats are deleted when you are away for ${guestHours} hours.`;
+    const guest = user.kind === 'guest';
+    $('accountNote').textContent = guest
+      ? `You are a guest. Your files and chats are deleted when you are away for ${guestHours} hours.`
+      : `Signed in as ${user.name}`;
+    $('keep').hidden = !(guest && google);
+    $('logout').hidden = guest;                  // a guest who signs out can never come back: only "leave"
+    $('leave').textContent = guest ? 'Leave and delete my data' : 'Delete my account and data';
   }
   await loadChats();
   $('gate').hidden = true;
@@ -14049,15 +14429,28 @@ async function openApp() {
   try { me = await api('/me'); }
   catch (e) { me = { user: { kind: 'owner' } }; }      // no server: show the app with its usual error
   const hours = me.guest_hours;
-  $('gateNote').textContent = `No sign-up. You start with 11 sample files about space, and you can add your own. Everything is deleted when you are away for ${hours} hours.`;
+  $('google').hidden = !me.google;
+  $('gateNote').textContent = 'You start with 11 sample files about space, and you can add your own. ' +
+    `As a guest you need no account, and everything is deleted when you are away for ${hours} hours.` +
+    (me.google ? ' With Google, your files and chats stay. We see only your email address, never your password.' : '');
+  const problem = { cancelled: 'You did not finish the sign-in.', failed: 'The sign-in with Google did not work. Try again.' }[
+    new URLSearchParams(location.search).get('login')] || '';
+  if (location.search) history.replaceState(null, '', '/');        // a reload must not show it again
   $('guest').addEventListener('click', async () => {
     $('guest').disabled = true;
     $('gateErr').textContent = '';
-    try { await enter(await api('/guest', { method: 'POST' }), hours); }
+    try { await enter(await api('/guest', { method: 'POST' }), hours, me.google); }
     catch (e) { showGate(e.message); }
   });
+  $('logout').addEventListener('click', async () => {
+    if (controller) controller.abort();
+    try { await api('/logout', { method: 'POST' }); }
+    catch (e) { toast(e.message, 6000); return; }
+    closeMenus(); closeDrawer();
+    showGate();
+  });
   $('leave').addEventListener('click', async () => {
-    const ok = await confirmDialog('Leave and delete your data?', 'Your files and all your chats are deleted now. You cannot undo this.', 'Delete all');
+    const ok = await confirmDialog($('leave').textContent + '?', 'Your files and all your chats are deleted now. You cannot undo this.', 'Delete all');
     if (!ok) return;
     if (controller) controller.abort();
     try { await api('/leave', { method: 'POST' }); }
@@ -14066,7 +14459,9 @@ async function openApp() {
     closeMenus(); closeDrawer();
     showGate('Your files and chats are deleted.');
   });
-  if (me.user) await enter(me.user, hours); else showGate();
+  if (!me.user) { showGate(problem); return; }
+  await enter(me.user, hours, me.google);
+  if (problem) toast(problem, 6000);
 }
 
 // ---------------------------------------------------------------- start
@@ -20175,6 +20570,10 @@ GEMINI_API_KEY=paste-your-key-here
 # RAG_ACCOUNTS=off
 # RAG_USERS_FOLDER=users
 # RAG_GUEST_HOURS=24
+# "Sign in with Google" (free): the steps are in docs/RAG_LEARNING_NOTES.md, section 41
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# RAG_PUBLIC_URL=
 
 # Limits
 # RAG_MAX_UPLOAD_MB=20

@@ -158,6 +158,23 @@ class Spaces:
         with self.samples_lock:
             copy_index(str(self.folder("_samples")), str(docs), str(index))
 
+    def move_guest(self, guest, account):
+        """
+        A guest signs in to an account that exists already: bring the guest's own
+        files and chats, then delete the guest. A file of the account with the
+        same name wins. The sample files do not come: perhaps the account deleted them.
+        """
+        samples = set(load_eval_documents())
+        with self.use(account) as space, space.lock:
+            new = [p for p in (self.folder(guest.id) / "docs").iterdir()
+                   if p.name not in samples and not (space.docs / p.name).exists()]
+            for path in new:
+                shutil.copyfile(path, space.docs / path.name)
+            if new:
+                space.load()
+        chats.copy_to(guest.id, account.id)
+        self.delete(guest.id)
+
     def delete(self, user_id):
         """Delete a user: first the right to get in, then the files."""
         users.delete(user_id)

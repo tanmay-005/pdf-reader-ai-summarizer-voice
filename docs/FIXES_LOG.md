@@ -399,3 +399,12 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | The answer of an old try could overwrite "Ask again" | Both tries write to the same line | Thought about Stop and "Ask again" at once | Each try has a number, and only the newest can save |
 | Deleted text stays in the database file | SQLite only marks the space as free | Searched the file for a deleted question in a test | `PRAGMA secure_delete = ON`; the text is not in the file |
 | A saved theme was not used after a reload (from part 1) | The page applied the settings before it knew the user | A screenshot was dark, but "light" was saved | The settings are applied again when the user is known |
+
+### 11.6 Separate users, part 3: sign in with Google (25 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| The one-time code of Google would be printed on the screen of the server | uvicorn prints every address, and the code is in the address | Read how the server starts, before the first sign-in | `access_log=False`; our own log never has it |
+| `localhost` and `127.0.0.1` would break the sign-in | The same computer, but two sites for cookies: the `state` cookie would be missing | Thought about what the user types | The app first goes to the address that Google knows |
+| Behind a proxy, the cookie would not be `Secure` | The proxy takes the https away, so the app sees http | Read my code of part 1 again for the deployment | `RAG_PUBLIC_URL` counts too |
+| A test did not see the fault "a login works twice" | The fake Google also refuses a used code, and that hid our fault | Planted 8 faults: 7 caught | The test also checks our side alone: 8 of 8 |

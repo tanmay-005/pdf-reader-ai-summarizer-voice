@@ -104,6 +104,15 @@ def delete(user_id, chat_id=None):
                           (user_id, chat_id)).rowcount
 
 
+def copy_to(from_user, to_user):
+    """A guest signs in to an account that exists already: the chats go with them."""
+    with closing(users.connect()) as db, db:
+        db.execute("INSERT OR IGNORE INTO chats SELECT ?, id, title FROM chats WHERE user_id = ? ORDER BY rowid",
+                   (to_user, from_user))
+        db.execute("INSERT OR IGNORE INTO messages SELECT ?, chat_id, id, question, only_files, answer, error, "
+                   "complete, attempt FROM messages WHERE user_id = ? ORDER BY rowid", (to_user, from_user))
+
+
 def bring_in(user_id, old):
     """Save chats that an older version kept in the browser. A chat that is already here is not changed."""
     with closing(users.connect()) as db, db:

@@ -8,7 +8,8 @@ a test script, or curl.
 
     GET  /me       who am I? The page asks this first (Phase 8.4)
     POST /guest    "Try as guest": a new user with the sample files
-    POST /leave    a guest leaves, and all data of the guest is deleted
+    GET  /login/google   "Sign in with Google"; POST /logout ends the session
+    POST /leave    delete the user with all files and chats
     GET  /chats    all chats of the user; DELETE one or all, PATCH the title
     GET  /files    the indexed files
     POST /upload   send a file: it is checked, saved to data/, and indexed
@@ -53,9 +54,10 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -65,7 +67,7 @@ from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time
                            user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
-from rag import chats, memory, users
+from rag import chats, google_login, memory, users
 from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, resolve_files
@@ -82,6 +84,7 @@ SOURCE_TEXT_CHARS = 1500      # how much of each source's text /ask returns
 
 SPACES = Spaces()             # Phase 8.4: the documents, index and chats of each user
 COOKIE = "doctalkie_session"
+LOGIN_COOKIE = "doctalkie_login"   # only while the user is at Google
 COOKIE_SECONDS = 30 * 24 * 3600   # the browser forgets it then; the server decides earlier (rag/users.py)
 CLEAN_EVERY = 600             # seconds between two looks for guests who did not come back
 
@@ -146,7 +149,17 @@ def me(request: Request):
     """The page asks this first: show the app, or the start screen?"""
     accounts = config.get("RAG_ACCOUNTS")
     user = users.user_of(request.cookies.get(COOKIE)) if accounts else users.OWNER
-    return {"accounts": accounts, "user": about(user) if user else None, "guest_hours": config.get("RAG_GUEST_HOURS")}
+    return {"accounts": accounts, "user": about(user) if user else None, "guest_hours": config.get("RAG_GUEST_HOURS"),
+            "google": google_login.available()}
+
+
+def give_cookie(response, request, name, value, seconds):
+    """
+    HttpOnly, SameSite: see rag/users.py. secure: with https, never send it without
+    encryption. A proxy can take the https away before us, so the public address counts too.
+    """
+    response.set_cookie(name, value, max_age=seconds, httponly=True, samesite="lax",
+                        secure=request.url.scheme == "https" or google_login.is_https())
 
 
 @app.post("/guest")
@@ -162,22 +175,102 @@ def start_as_guest(request: Request, response: Response):
         except Exception:
             SPACES.delete(user.id)       # no half-made user
             raise
-        # HttpOnly, SameSite: see rag/users.py. secure: with https, never send it without encryption.
-        response.set_cookie(COOKIE, token, max_age=COOKIE_SECONDS, httponly=True,
-                            samesite="lax", secure=request.url.scheme == "https")
+        give_cookie(response, request, COOKIE, token, COOKIE_SECONDS)
         log.event("guest", user=user.id[:8])
     return about(user)
 
 
 @app.post("/leave")
 def leave(response: Response, user: User = Depends(current_user)):
-    """A guest leaves: the user, the files and the chats are deleted now."""
-    if user.kind != "guest":
-        raise HTTPException(400, "Only a guest can do this.")
+    """Delete the user (a guest, or an account), the files and the chats now."""
+    if user == users.OWNER:
+        raise HTTPException(400, "The owner of this computer cannot be deleted.")
     SPACES.delete(user.id)
     response.delete_cookie(COOKIE)
-    log.event("guest_left", user=user.id[:8])
+    log.event("user_deleted", user=user.id[:8], kind=user.kind)
     return {"left": True}
+
+
+# ---- Google (rag/google_login.py explains the steps)
+
+def needs_google():
+    if not google_login.available():
+        raise HTTPException(404, "Sign-in with Google is not set up.")
+
+
+@app.get("/login/google", dependencies=[Depends(needs_google)])
+def google_begin(request: Request):
+    """To Google. The state also goes into a cookie: only this browser can finish the sign-in."""
+    home = google_login.public_url()
+    # "localhost" and "127.0.0.1" are the same computer, but not the same site for cookies.
+    if {request.url.hostname, urlsplit(home).hostname} == {"localhost", "127.0.0.1"}:
+        return RedirectResponse(home + "/login/google", 303)
+    address, state = google_login.begin()
+    response = RedirectResponse(address, 303)
+    give_cookie(response, request, LOGIN_COOKIE, state, users.LOGIN_SECONDS)
+    return response
+
+
+@app.get(google_login.CALLBACK, dependencies=[Depends(needs_google)])
+def google_end(request: Request, code: str = "", state: str = "", error: str = ""):
+    """Back from Google. The page gets only one word about a problem: /?login=failed."""
+    token = None
+    if error:
+        problem = "cancelled" if error == "access_denied" else "failed"
+        log.event("sign_in", outcome=problem)
+    else:
+        try:
+            person = google_login.finish(code, state, request.cookies.get(LOGIN_COOKIE))
+            token, problem = sign_in(person, request.cookies.get(COOKIE)), None
+        except google_login.LoginError as e:
+            problem = "failed"
+            log.event("sign_in", level=logging.WARNING, outcome=problem, why=str(e))
+    response = RedirectResponse(f"/?login={problem}" if problem else "/", 303)
+    response.delete_cookie(LOGIN_COOKIE)
+    if token:
+        give_cookie(response, request, COOKIE, token, COOKIE_SECONDS)
+    return response
+
+
+def sign_in(person, old_token):
+    """
+    The token of a NEW session for this person; a first sign-in makes the account.
+    A guest keeps the files and chats. The old token ends: somebody who knew it
+    must not be in the account now ("session fixation").
+    """
+    before = users.user_of(old_token)
+    guest = before if before and before.kind == "guest" else None
+    account, outcome = users.google_user(person), "known"
+    if account is None:
+        try:
+            outcome = "guest_became_user" if guest else "new"
+            account = users.guest_to_google(guest, person) if guest else users.new_google_user(person)
+        except sqlite3.IntegrityError:           # two sign-ins at the same moment: the other one made it
+            account, outcome = users.google_user(person), "known"
+            if account is None:                  # or the guest was deleted at this moment
+                raise google_login.LoginError("the guest is gone") from None
+    if outcome == "new":
+        try:
+            SPACES.fill_with_samples(account)
+        except Exception:
+            SPACES.delete(account.id)
+            raise
+    elif outcome == "known" and guest:
+        try:
+            SPACES.move_guest(guest, account)
+        except Exception as e:                   # the sign-in still works, and the guest stays for some hours
+            log.problem("move_guest_failed", e)
+    users.end_session(old_token)
+    log.event("sign_in", outcome=outcome, user=account.id[:8])
+    return users.new_session(account.id)
+
+
+@app.post("/logout")
+def logout(request: Request, response: Response, user: User = Depends(current_user)):
+    """End this session. The files and chats stay for the next sign-in."""
+    users.end_session(request.cookies.get(COOKIE))
+    response.delete_cookie(COOKIE)
+    return {"signed_out": True}
 
 
 # ---------------------------------------------------------------- /files
@@ -734,4 +827,6 @@ async def security_headers(request, call_next):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host=config.get("RAG_HOST"), port=config.get("RAG_PORT"))   # 127.0.0.1: only this computer can connect
+    # 127.0.0.1: only this computer can connect. access_log: it prints whole addresses, and the address
+    # after a Google sign-in has a one-time code. Our own log (rag/log.py) never has it.
+    uvicorn.run(app, host=config.get("RAG_HOST"), port=config.get("RAG_PORT"), access_log=False)

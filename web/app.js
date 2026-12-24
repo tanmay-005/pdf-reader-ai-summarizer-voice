@@ -3,7 +3,9 @@
 
   The page talks to the API of Phase 7.1 (rag/api.py) on the same server:
       GET    /me             who am I? Without a user, the start screen is shown (Phase 8.4)
-      POST   /guest, /leave  start as a guest; leave and delete everything
+      GET    /login/google   sign in (a link: the browser goes to Google and comes back)
+      POST   /guest, /leave  start as a guest; delete the user and everything
+      POST   /logout         end the session
       GET    /files          the documents (name, type, chunks)
       POST   /upload         add or replace a document
       DELETE /files/{name}   delete a document
@@ -194,7 +196,7 @@ async function request(path, options = {}) {
     throw new Error('The server does not answer. Is "python -m rag.api" running?');
   }
   if (!response.ok) {
-    if (response.status === 401) showGate('Your session has ended, and the files of a guest are deleted then. You can start again.');
+    if (response.status === 401) showGate('Your session has ended. Sign in again. (The files of a guest are deleted then.)');
     let data = null;
     try { data = await response.json(); } catch (e) { /* not JSON */ }
     const detail = data && data.detail;
@@ -1020,7 +1022,7 @@ function showGate(message = '') {
 }
 
 /** Open the app for this user. Chats of an earlier guest of this browser are removed: that guest is gone. */
-async function enter(user, guestHours) {
+async function enter(user, guestHours, google = false) {
   if (user.kind !== 'owner') {
     storeKey = OWNER_KEY + '.' + user.key;
     try {
@@ -1032,7 +1034,13 @@ async function enter(user, guestHours) {
     applySettings();
     chosen.clear();
     $('account').hidden = false;
-    $('accountNote').textContent = `You are a guest. Your files and chats are deleted when you are away for ${guestHours} hours.`;
+    const guest = user.kind === 'guest';
+    $('accountNote').textContent = guest
+      ? `You are a guest. Your files and chats are deleted when you are away for ${guestHours} hours.`
+      : `Signed in as ${user.name}`;
+    $('keep').hidden = !(guest && google);
+    $('logout').hidden = guest;                  // a guest who signs out can never come back: only "leave"
+    $('leave').textContent = guest ? 'Leave and delete my data' : 'Delete my account and data';
   }
   await loadChats();
   $('gate').hidden = true;
@@ -1049,15 +1057,28 @@ async function openApp() {
   try { me = await api('/me'); }
   catch (e) { me = { user: { kind: 'owner' } }; }      // no server: show the app with its usual error
   const hours = me.guest_hours;
-  $('gateNote').textContent = `No sign-up. You start with 11 sample files about space, and you can add your own. Everything is deleted when you are away for ${hours} hours.`;
+  $('google').hidden = !me.google;
+  $('gateNote').textContent = 'You start with 11 sample files about space, and you can add your own. ' +
+    `As a guest you need no account, and everything is deleted when you are away for ${hours} hours.` +
+    (me.google ? ' With Google, your files and chats stay. We see only your email address, never your password.' : '');
+  const problem = { cancelled: 'You did not finish the sign-in.', failed: 'The sign-in with Google did not work. Try again.' }[
+    new URLSearchParams(location.search).get('login')] || '';
+  if (location.search) history.replaceState(null, '', '/');        // a reload must not show it again
   $('guest').addEventListener('click', async () => {
     $('guest').disabled = true;
     $('gateErr').textContent = '';
-    try { await enter(await api('/guest', { method: 'POST' }), hours); }
+    try { await enter(await api('/guest', { method: 'POST' }), hours, me.google); }
     catch (e) { showGate(e.message); }
   });
+  $('logout').addEventListener('click', async () => {
+    if (controller) controller.abort();
+    try { await api('/logout', { method: 'POST' }); }
+    catch (e) { toast(e.message, 6000); return; }
+    closeMenus(); closeDrawer();
+    showGate();
+  });
   $('leave').addEventListener('click', async () => {
-    const ok = await confirmDialog('Leave and delete your data?', 'Your files and all your chats are deleted now. You cannot undo this.', 'Delete all');
+    const ok = await confirmDialog($('leave').textContent + '?', 'Your files and all your chats are deleted now. You cannot undo this.', 'Delete all');
     if (!ok) return;
     if (controller) controller.abort();
     try { await api('/leave', { method: 'POST' }); }
@@ -1066,7 +1087,9 @@ async function openApp() {
     closeMenus(); closeDrawer();
     showGate('Your files and chats are deleted.');
   });
-  if (me.user) await enter(me.user, hours); else showGate();
+  if (!me.user) { showGate(problem); return; }
+  await enter(me.user, hours, me.google);
+  if (problem) toast(problem, 6000);
 }
 
 // ---------------------------------------------------------------- start
