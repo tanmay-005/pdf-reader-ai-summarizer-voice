@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-25. Phase 8.4 part 1 (separate spaces, guests) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
+**Last updated:** 2026-12-25. Phase 8.4 parts 1 and 2 (separate spaces, guests, chats in a database) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
 
 ---
 
@@ -3429,7 +3429,7 @@ The code of the tests is not in the appendix below: read it in the folder `tests
 
 **Goal:** many people can use the app at the same time, and nobody can see the files of somebody else. An interviewer clicks one button and can ask at once.
 
-The step has three parts. **Part 1 (this section) is built:** separate spaces and "Try as guest". Part 2 moves the chats to a database. Part 3 adds Google sign-in.
+The step has three parts. **Parts 1 and 2 are built:** separate spaces with "Try as guest", and the chats in a database. Part 3 adds Google sign-in.
 
 ### Two ways to run the app
 
@@ -3484,6 +3484,44 @@ A guest who is away for `RAG_GUEST_HOURS` (24) cannot get in any more, and a thr
 **Limits for now:** a guest can ask as many questions as they want, and can use up the free Gemini limit of the day. Phase 8.5 adds limits. Do not put the app on the internet before that.
 
 **Question for you:** why does the server save only the hash of the token, and not the token itself?
+
+### Part 2: the chats in a database (`rag/chats.py`)
+
+Before, the browser kept the chats (localStorage). A second device or a cleaned browser had nothing, and the server forgot the last turns at each restart. Now the server saves them in `users/app.db`:
+
+| Table | One line for each | Main columns |
+|---|---|---|
+| `chats` | chat | user, id, title |
+| `messages` | question | user, chat, id, question, answer (JSON), error, complete question, number of the try |
+
+The browser keeps only the theme, the width of the side panel and which chat is open.
+
+**The life of a question**
+
+1. `start()` saves the question before Gemini is asked.
+2. The answer comes, and the page shows it word by word.
+3. `finish()` saves the full answer with its sources, or the error, or the part before Stop.
+
+**Why each try has a number.** You press Stop and then "Ask again" at once. The old try can end after the new one and overwrite its answer. So `start()` makes a random number, and `finish()` changes only the line with this number. The same rule protects a deleted chat: there is no line any more, so nothing comes back.
+
+**Why the user is in every key.** The browser chooses the chat id, so the id proves nothing. The primary key is (user, chat id). If user B sends the id of a chat of user A, the database finds only a chat of user B, or none.
+
+**Memory after a restart.** `complete` is the question with its context ("How many moons does Mars have?"). When a chat is not in memory, the last turns are read from there. Only real answers count: not "hi", not half an answer.
+
+**Deleted means deleted.** `ON DELETE CASCADE` deletes the chats with the user. SQLite normally only marks the space of deleted text as free, and the text stays in the file. `PRAGMA secure_delete = ON` overwrites it.
+
+**Your old chats** go from the browser to the server at the first visit. The browser deletes its copy only after the server has said yes.
+
+| Address | What it does |
+|---|---|
+| `GET /chats` | All chats with their messages |
+| `PATCH /chats/{id}` | A new title |
+| `DELETE /chats/{id}`, `DELETE /chats` | One chat, or all (replaces `/new`) |
+| `POST /chats/import` | The old chats of the browser, once |
+
+**Tests:** 13 new tests, and 8 planted faults (for example "delete without the user"): 8 of 8 caught.
+
+**Question for you:** `finish()` uses only UPDATE and never INSERT. What would go wrong with INSERT?
 
 ## 42. Problems we hit and how we fixed them
 
@@ -3812,7 +3850,7 @@ Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so tha
 | 8.1 Config file ✅ | One place for all settings (folders, models, limits, port). Keys stay in `.env` | The app starts on another folder and port with no code change |
 | 8.2 Logging and error handling ✅ | A log with time, route, seconds and errors. No document text and no keys in it | Every failed question can be found in the log |
 | 8.3 Automated tests (pytest) ✅ | Our offline checks as real tests, with a fake Gemini (0 calls) | One command runs all; GitHub runs them at each push |
-| 8.4 Separate users (part 1 of 3 ✅) | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
+| 8.4 Separate users (parts 1 and 2 of 3 ✅) | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
 | 8.5 Limits and safety | Questions per user per day, number and size of files, a time limit for reading a file, `/docs` off, delete my account and data | One user cannot use all 500 daily calls or fill the disk |
 | 8.6 Monitoring | A health address, calls used today, answer times, failures | We see a problem before a user tells us |
 
@@ -8065,6 +8103,12 @@ class Conversation:
             answer = answer[:MAX_ANSWER_CHARS] + " ..."
         self.turns.append((question, answer, "; ".join(places)))
 
+    def restore(self, turns):
+        """Phase 8.4: the turns that the database has: [(question, answer, places)]."""
+        for question, answer, places in turns:
+            self.add(question, answer)
+            self.turns[-1] = (*self.turns[-1][:2], "; ".join(places[:MAX_PLACES]))
+
     def clear(self):
         self.turns.clear()
 
@@ -11044,7 +11088,7 @@ SETTINGS = {
     "RAG_PORT": Setting(8000, "the port of the web page", high=65535),
     # --- users ---
     "RAG_ACCOUNTS": Setting(False, "each visitor has their own documents (off = one user, your own computer)"),
-    "RAG_USERS_FOLDER": Setting("users", "with accounts: the user database and the files of each user"),
+    "RAG_USERS_FOLDER": Setting("users", "the database (users and chats) and, with accounts, the files of each user"),
     "RAG_GUEST_HOURS": Setting(24, "a guest who does not come back for this time is deleted, with all files"),
     "RAG_OPEN_SPACES": Setting(50, "users whose index stays open in memory"),
     # --- limits ---
@@ -11396,22 +11440,27 @@ def folder():
     return Path(config.get("RAG_USERS_FOLDER"))
 
 
-def _connect():
+def connect():
     """A new connection for each use: SQLite connections must not be shared by threads."""
     folder().mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(folder() / "app.db", timeout=10)
     db.execute("PRAGMA foreign_keys = ON")
+    db.execute("PRAGMA secure_delete = ON")          # deleted text is overwritten, not only marked as free
     return db
 
 
 def prepare():
     """Make the tables (once, when the server starts)."""
-    with closing(_connect()) as db, db:
+    from rag import chats                             # imported here: chats imports users
+    with closing(connect()) as db, db:
         db.execute("PRAGMA journal_mode = WAL")       # reading and writing at the same time
         db.execute("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, "
                    "created REAL NOT NULL, seen REAL NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL "
                    "REFERENCES users (id) ON DELETE CASCADE, created REAL NOT NULL)")
+        # The owner has no session: nobody can get in as the owner when accounts are on.
+        db.execute("INSERT OR IGNORE INTO users VALUES (?, ?, ?, ?, ?)", (*OWNER, _now(), _now()))
+        chats.prepare(db)
 
 
 def _hash(token):
@@ -11421,7 +11470,7 @@ def _hash(token):
 def new_guest():
     """(user, token). The token goes to the browser and is saved nowhere."""
     user, token, now = User(uuid.uuid4().hex, "guest", "Guest"), secrets.token_urlsafe(32), _now()
-    with closing(_connect()) as db, db:
+    with closing(connect()) as db, db:
         db.execute("INSERT INTO users VALUES (?, ?, ?, ?, ?)", (*user, now, now))
         db.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_hash(token), user.id, now))
     return user, token
@@ -11432,7 +11481,7 @@ def user_of(token):
     if not token:
         return None
     now = _now()
-    with closing(_connect()) as db, db:
+    with closing(connect()) as db, db:
         row = db.execute("SELECT u.id, u.kind, u.name, u.seen FROM sessions s JOIN users u ON u.id = s.user_id "
                          "WHERE s.token_hash = ?", (_hash(token),)).fetchone()
         if row is None or (row[1] == "guest" and row[3] <= _guest_limit()):
@@ -11448,18 +11497,18 @@ def _guest_limit():
 
 def old_guests():
     """The ids of the guests whose time is over."""
-    with closing(_connect()) as db:
+    with closing(connect()) as db:
         return [r[0] for r in db.execute("SELECT id FROM users WHERE kind = 'guest' AND seen <= ?", (_guest_limit(),))]
 
 
 def delete(user_id):
     """Delete the user and the sessions (ON DELETE CASCADE). From now on the token opens nothing."""
-    with closing(_connect()) as db, db:
+    with closing(connect()) as db, db:
         db.execute("DELETE FROM users WHERE id = ?", (user_id,))
 
 
 def all_ids():
-    with closing(_connect()) as db:
+    with closing(connect()) as db:
         return {r[0] for r in db.execute("SELECT id FROM users")}
 ```
 
@@ -11474,7 +11523,8 @@ A space is everything that belongs to one user:
 
     users/<id>/docs/      the uploaded files
     users/<id>/index/     the search index of these files
-    in memory             the tables (SQLite), the chats and their kept answers
+    users/app.db          the chats (rag/chats.py)
+    in memory             the tables (SQLite), and the last turns and kept answers of the chats
 
 Why separate folders, and not one big index with a "user" field? With one
 index, EVERY search must have the filter, and one forgotten filter shows the
@@ -11495,7 +11545,7 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from pathlib import Path
 
-from rag import config, log, users
+from rag import chats, config, log, users
 from rag.evaluation import load_eval_documents
 from rag.memory import Conversation
 from rag.retriever import list_files
@@ -11518,7 +11568,8 @@ class Chat(Conversation):
 class Space:
     """The files, index, tables and chats of one user. Only use them while holding `lock`."""
 
-    def __init__(self, docs, index):
+    def __init__(self, user_id, docs, index):
+        self.user_id = user_id
         self.docs, self.index = Path(docs), Path(index)
         self.lock = threading.Lock()
         self.using = 0                         # requests that have this space now (Spaces.use)
@@ -11539,12 +11590,13 @@ class Space:
         return report
 
     def conversation(self, conversation_id):
-        """The conversation with this id; a new one (and a new id) if unknown."""
+        """The conversation with this id. Not in memory (new, or the server started again): from the database."""
         for chat in self.conversations.values():     # empty the kept answers of chats nobody uses
             chat.kept.drop_old()
         if conversation_id not in self.conversations:
             conversation_id = conversation_id or uuid.uuid4().hex
-            self.conversations[conversation_id] = Chat()
+            chat = self.conversations[conversation_id] = Chat()
+            chat.restore(chats.turns(self.user_id, conversation_id, chat.turns.maxlen))
             while len(self.conversations) > config.get("RAG_MAX_CONVERSATIONS"):
                 self.conversations.popitem(last=False)   # forget the oldest
         self.conversations.move_to_end(conversation_id)
@@ -11565,8 +11617,8 @@ class Spaces:
 
     def _new(self, user):
         if user == users.OWNER:                # accounts are off: the folders of the settings
-            return Space(config.get("RAG_DATA_FOLDER"), config.get("RAG_DB_FOLDER"))
-        return Space(self.folder(user.id) / "docs", self.folder(user.id) / "index")
+            return Space(user.id, config.get("RAG_DATA_FOLDER"), config.get("RAG_DB_FOLDER"))
+        return Space(user.id, self.folder(user.id) / "docs", self.folder(user.id) / "index")
 
     @contextmanager
     def use(self, user):
@@ -11586,6 +11638,15 @@ class Spaces:
         finally:
             with self.lock:
                 space.using -= 1
+
+    def forget_chats(self, user, chat_id=None):
+        """The chat (None = all) was deleted from the database: also forget it in memory."""
+        with self.lock:
+            space = self.open.get(user.id)
+        if space:
+            with space.lock:
+                for cid in [chat_id] if chat_id else list(space.conversations):
+                    space.conversations.pop(cid, None)
 
     def _close_some(self):
         """Too many spaces in memory: close those that nobody uses now, the oldest first."""
@@ -11650,6 +11711,130 @@ class Spaces:
             self.open.clear()
 ```
 
+### `rag/chats.py`
+
+```python
+"""
+THE CHATS OF EACH USER, IN A DATABASE (Phase 8.4, part 2)
+=========================================================
+
+Before, the page kept its chats in the browser. Another browser, or a cleaned
+one, had nothing. Now the server saves them, in the same SQLite file as the
+users (users/app.db):
+
+    chats      one line for each chat: the user, the title
+    messages   one line for each question: the text, and the answer as JSON
+
+  1. start()  saves the question BEFORE Gemini is asked.
+  2. finish() saves the answer, the error, or the part before Stop.
+
+Every function needs the user's id, and every SQL statement has it in WHERE.
+The id of a chat comes from the browser, so it proves nothing: user B can send
+the id of a chat of user A, and gets (or makes) only a chat of user B.
+
+If the user is deleted, the database deletes the chats too (ON DELETE CASCADE).
+"""
+
+import json
+import sqlite3
+import uuid
+from contextlib import closing
+
+from rag import users
+
+MAX_TITLE = 80
+
+
+def prepare(db):
+    """Make the tables; called by users.prepare()."""
+    db.execute("CREATE TABLE IF NOT EXISTS chats (user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE, "
+               "id TEXT NOT NULL, title TEXT NOT NULL, PRIMARY KEY (user_id, id))")
+    db.execute("CREATE TABLE IF NOT EXISTS messages (user_id TEXT NOT NULL, chat_id TEXT NOT NULL, id TEXT NOT NULL, "
+               "question TEXT NOT NULL, only_files TEXT, answer TEXT, error TEXT, "
+               "complete TEXT, attempt TEXT, PRIMARY KEY (user_id, chat_id, id), "
+               "FOREIGN KEY (user_id, chat_id) REFERENCES chats (user_id, id) ON DELETE CASCADE)")
+
+
+def start(user_id, chat_id, message_id, question, only=None, title=None):
+    """
+    Save the question. Returns the number of this try, for finish(). The same
+    message again ("Ask again") keeps its place in the chat and loses its old answer.
+    """
+    attempt = uuid.uuid4().hex
+    with closing(users.connect()) as db, db:
+        # A new title comes with the first real question. Without one, the old title stays.
+        db.execute("INSERT INTO chats VALUES (?1, ?2, coalesce(?3, ?4)) "
+                   "ON CONFLICT DO UPDATE SET title = coalesce(?3, title)",
+                   (user_id, chat_id, title and title[:MAX_TITLE], question[:MAX_TITLE]))
+        db.execute("INSERT INTO messages (user_id, chat_id, id, question, only_files, attempt) VALUES (?, ?, ?, ?, ?, ?) "
+                   "ON CONFLICT DO UPDATE SET question = excluded.question, only_files = excluded.only_files, "
+                   "attempt = excluded.attempt, answer = NULL, error = NULL, complete = NULL",
+                   (user_id, chat_id, message_id, question, json.dumps(only) if only else None, attempt))
+    return attempt
+
+
+def finish(attempt, answer=None, error=None, complete=None):
+    """
+    Save how the try ended. It only UPDATES: if the chat was deleted, or a newer
+    try has started, there is no such line and nothing happens.
+    complete: the question with its context ("How big is Mars?"), for turns().
+    """
+    with closing(users.connect()) as db, db:
+        db.execute("UPDATE messages SET answer = ?, error = ?, complete = ? WHERE attempt = ?",
+                   (json.dumps(answer, ensure_ascii=False) if answer else None, error, complete, attempt))
+
+
+def all_of(user_id):
+    """All chats of the user as the page needs them, the newest chat first."""
+    with closing(users.connect()) as db:
+        chats = {cid: {"id": cid, "title": title, "msgs": []} for cid, title in db.execute(
+            "SELECT id, title FROM chats WHERE user_id = ? ORDER BY rowid DESC", (user_id,))}
+        for cid, mid, question, only, answer, error in db.execute(
+                "SELECT chat_id, id, question, only_files, answer, error FROM messages WHERE user_id = ? ORDER BY rowid",
+                (user_id,)):
+            if cid in chats:             # a chat made between the two queries: next time
+                chats[cid]["msgs"].append({"id": mid, "q": question, "only": json.loads(only) if only else [],
+                                           "a": json.loads(answer) if answer else None, "error": error})
+    return list(chats.values())
+
+
+def turns(user_id, chat_id, count):
+    """The last answered questions of a chat, to give it its memory back: [(complete question, answer, places)]."""
+    with closing(users.connect()) as db:
+        rows = db.execute("SELECT complete, answer FROM messages WHERE user_id = ? AND chat_id = ? "
+                          "AND complete IS NOT NULL ORDER BY rowid DESC LIMIT ?", (user_id, chat_id, count)).fetchall()
+    answers = [(question, json.loads(answer)) for question, answer in reversed(rows)]
+    return [(question, a["answer"], [s["source"] for s in a["sources"]]) for question, a in answers]
+
+
+def rename(user_id, chat_id, title):
+    with closing(users.connect()) as db, db:
+        return db.execute("UPDATE chats SET title = ? WHERE user_id = ? AND id = ?",
+                          (title[:MAX_TITLE], user_id, chat_id)).rowcount == 1
+
+
+def delete(user_id, chat_id=None):
+    """Delete one chat, or all chats of the user."""
+    with closing(users.connect()) as db, db:
+        return db.execute("DELETE FROM chats WHERE user_id = ?1 AND (?2 IS NULL OR id = ?2)",
+                          (user_id, chat_id)).rowcount
+
+
+def bring_in(user_id, old):
+    """Save chats that an older version kept in the browser. A chat that is already here is not changed."""
+    with closing(users.connect()) as db, db:
+        for chat in reversed(old):       # the page has the newest first
+            try:
+                db.execute("INSERT INTO chats VALUES (?, ?, ?)", (user_id, chat["id"], chat["title"][:MAX_TITLE]))
+            except sqlite3.IntegrityError:
+                continue
+            db.executemany("INSERT OR IGNORE INTO messages (user_id, chat_id, id, question, only_files, answer, error) "
+                           "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                           [(user_id, chat["id"], m["id"], m["q"], json.dumps(m["only"]) if m["only"] else None,
+                             json.dumps(m["a"], ensure_ascii=False) if m["a"] else None, m["error"])
+                            for m in chat["msgs"]])
+```
+
 ### `rag/api.py`
 
 ```python
@@ -11664,6 +11849,7 @@ a test script, or curl.
     GET  /me       who am I? The page asks this first (Phase 8.4)
     POST /guest    "Try as guest": a new user with the sample files
     POST /leave    a guest leaves, and all data of the guest is deleted
+    GET  /chats    all chats of the user; DELETE one or all, PATCH the title
     GET  /files    the indexed files
     POST /upload   send a file: it is checked, saved to data/, and indexed
                    (only the new file: incremental indexing, Phase 2.4)
@@ -11701,15 +11887,17 @@ Run it (only this computer can connect: 127.0.0.1):
 import asyncio
 import json
 import logging
+import sqlite3
 import threading
 import time
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from rag import config, log
 config.stop_if_wrong()     # Phase 8.1: before the slow imports, which already read settings
@@ -11717,7 +11905,7 @@ from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time
                            user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
-from rag import memory, users
+from rag import chats, memory, users
 from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, resolve_files
@@ -11744,11 +11932,11 @@ async def lifespan(app):
     begin = time.monotonic()
     use_fallback_model()         # the main model's daily limit used up -> the fallback model
     stop = threading.Event()
+    users.prepare()
     if config.get("RAG_ACCOUNTS"):
-        users.prepare()
         SPACES.prepare_samples()
         threading.Thread(target=clean_up_often, args=(stop,), daemon=True).start()
-        facts = {"accounts": "on", "users": len(users.all_ids())}
+        facts = {"accounts": "on", "users": len(users.all_ids() - {users.OWNER.id})}
     else:
         with SPACES.use(users.OWNER) as space:       # open it now, so that the first question is fast
             facts = {"files": len(space.files), "chunks": len(space.store)}
@@ -11941,7 +12129,9 @@ def upload(file: UploadFile = File(...), user: User = Depends(current_user)):
 
 class AskRequest(BaseModel):
     question: str
-    conversation_id: str | None = None   # None: start a new conversation
+    conversation_id: str | None = Field(None, max_length=64)   # None: start a new conversation
+    message_id: str | None = Field(None, max_length=64)        # the page sends it, for "Ask again"
+    title: str | None = Field(None, max_length=200)            # a name for the chat (None: the question)
     only: list[str] | None = None         # file names or types, as /only in the terminal app
     fresh: bool = False                   # True ("Ask again"): do not use a kept answer
 
@@ -12021,6 +12211,36 @@ def logged_answer(request, question, user, stream=None):
             line = {k: v for k, v in facts.items() if k != "id"}
             log.event("question", level=level, outcome=outcome, seconds=round(time.monotonic() - begin, 1),
                       chars=len(question), **line)
+
+
+def for_page(result):
+    """The parts of a result that the page shows, and the database keeps."""
+    return {"answer": result["answer"], "sources": [s for s in result["sources"] if s["cited"]],
+            "warnings": result["warnings"], "passages": result["passages_only"], "saved": bool(result.get("saved"))}
+
+
+def saved_answer(request, question, user, stream=None):
+    """logged_answer(), and the database gets the question before it and the answer (or the error) after it."""
+    request.conversation_id = request.conversation_id or uuid.uuid4().hex
+    try:
+        attempt = chats.start(user.id, request.conversation_id, request.message_id or uuid.uuid4().hex, question,
+                              request.only, request.title)
+    except sqlite3.IntegrityError:           # the user left a moment ago
+        raise HTTPException(401, "Your session has ended. Start again.")
+    try:
+        result = logged_answer(request, question, user, stream)
+    except Stopped:
+        if stream.text:
+            chats.finish(attempt, {"answer": stream.text, "sources": [], "warnings": [], "stopped": True})
+        else:
+            chats.finish(attempt, error="You stopped this answer. Click ↻ to ask again.")
+        raise
+    except HTTPException as e:
+        chats.finish(attempt, error=e.detail)
+        raise
+    real = result["route"] != "small_talk" and not result["passages_only"]     # only these are turns of the memory
+    chats.finish(attempt, for_page(result), complete=(result["understood_as"] or question) if real else None)
+    return result
 
 
 def checked_question(request):
@@ -12116,7 +12336,7 @@ def kept_answer(conversation, question, standalone, results, result):
 
 @app.post("/ask")
 def ask(request: AskRequest, user: User = Depends(current_user)):
-    return logged_answer(request, checked_question(request), user)
+    return saved_answer(request, checked_question(request), user)
 
 
 # ---------------------------------------------------------------- /ask/stream
@@ -12135,6 +12355,7 @@ class AnswerSender(AnswerPrinter):
     def __init__(self, send, stopped):
         self.send, self.stopped = send, stopped     # stopped: a threading.Event
         self.started = False
+        self.text = ""                               # what the user has read, for Stop
         super().__init__()
 
     def check(self):
@@ -12145,6 +12366,7 @@ class AnswerSender(AnswerPrinter):
         self.check()
         if self.started:                 # a second try: the first text is not the answer
             self.send({"type": "clear"})
+            self.text = ""
         super().begin(header, hold_not_found)
 
     def feed(self, piece):
@@ -12152,9 +12374,11 @@ class AnswerSender(AnswerPrinter):
         super().feed(piece)
 
     def show_first(self, text):
+        self.text += text
         self.send({"type": "text", "text": text})
 
     def show_more(self, piece):
+        self.text += piece
         self.send({"type": "text", "text": piece})
 
     def show_end(self):
@@ -12198,11 +12422,14 @@ async def ask_stream(request: AskRequest, user: User = Depends(current_user)):
     def work():
         try:
             sender = AnswerSender(send, stopped) if streaming_enabled() else None
-            send({"type": "done", **logged_answer(request, question, user, sender)})
+            send({"type": "done", **saved_answer(request, question, user, sender)})
         except Stopped:
             pass                         # nobody waits; the log has it
         except HTTPException as e:       # logged_answer() makes one of every error
             send({"type": "error", "message": e.detail})
+        except Exception as e:           # for example the database: without a last event, the page waits for ever
+            log.problem("answer_failed", e, level=logging.ERROR)
+            send({"type": "error", "message": "The server had a problem. Ask again."})
 
     async def lines():
         threading.Thread(target=work, daemon=True).start()
@@ -12221,12 +12448,78 @@ async def ask_stream(request: AskRequest, user: User = Depends(current_user)):
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
-@app.post("/new")
-def new_conversation(conversation_id: str, user: User = Depends(current_user)):
-    """Forget a conversation (the terminal app's /new)."""
-    with SPACES.use(user) as space, space.lock:
-        space.conversations.pop(conversation_id, None)
-    return {"forgotten": conversation_id}
+# ---------------------------------------------------------------- /chats (Phase 8.4, part 2)
+
+class NewTitle(BaseModel):
+    title: str = Field(min_length=1, max_length=chats.MAX_TITLE)
+
+
+class OldSource(BaseModel):
+    n: int
+    source: str = Field(max_length=1000)
+    text: str = Field("", max_length=20_000)
+    cited: bool = True
+
+
+class OldAnswer(BaseModel):
+    answer: str = Field(max_length=100_000)
+    sources: list[OldSource] = Field([], max_length=100)
+    warnings: list[str] = Field([], max_length=50)
+    passages: bool = False
+    saved: bool = False
+
+
+class OldMessage(BaseModel):
+    id: str = Field(max_length=64)
+    q: str = Field(max_length=20_000)
+    only: list[str] | None = Field(None, max_length=200)
+    a: OldAnswer | None = None
+    error: str | None = Field(None, max_length=2000)
+
+
+class OldChat(BaseModel):
+    id: str = Field(max_length=64)
+    title: str = Field(max_length=500)
+    msgs: list[OldMessage] = Field(max_length=1000)
+
+
+class OldChats(BaseModel):
+    chats: list[OldChat] = Field(max_length=500)
+
+
+@app.get("/chats")
+def get_chats(user: User = Depends(current_user)):
+    """All chats of this user, with their messages."""
+    return {"chats": chats.all_of(user.id)}
+
+
+@app.post("/chats/import")
+def import_chats(old: OldChats, user: User = Depends(current_user)):
+    """The page sends the chats that it kept in the browser before Phase 8.4, once."""
+    chats.bring_in(user.id, old.model_dump()["chats"])
+    return {"chats": chats.all_of(user.id)}
+
+
+@app.patch("/chats/{chat_id}")
+def rename_chat(chat_id: str, new: NewTitle, user: User = Depends(current_user)):
+    if not chats.rename(user.id, chat_id, new.title):
+        raise HTTPException(404, "This chat does not exist.")
+    return {"renamed": chat_id}
+
+
+@app.delete("/chats/{chat_id}")
+def delete_chat(chat_id: str, user: User = Depends(current_user)):
+    """Delete a chat and its memory."""
+    deleted = chats.delete(user.id, chat_id)
+    SPACES.forget_chats(user, chat_id)
+    return {"deleted": deleted}
+
+
+@app.delete("/chats")
+def delete_all_chats(user: User = Depends(current_user)):
+    deleted = chats.delete(user.id)
+    SPACES.forget_chats(user)
+    return {"deleted": deleted}
 
 
 # ---------------------------------------------------------------- the web page
@@ -12716,7 +13009,7 @@ input, textarea { font: inherit; color: var(--text); }
       DELETE /files/{name}   delete a document
       POST   /ask/stream     a question -> the answer while it is written,
                              then the full result (answer, sources, warnings)
-      POST   /new            forget a conversation's memory (deleted chat)
+      GET    /chats          the saved chats; PATCH renames one, DELETE deletes one or all
 
   Safety rules for this file:
     - Text from the server (answers, sources, file names) is ALWAYS put on
@@ -12724,7 +13017,8 @@ input, textarea { font: inherit; color: var(--text); }
       document that contains "<img src=...>" or "<script>" shows as plain
       text; it cannot load anything or run code.
     - Links in answers are not made clickable.
-  Chats are saved in this browser (localStorage), not on the server.
+  The server saves the chats (Phase 8.4). This browser keeps only the theme, the
+  width of the side panel and which chat is open (localStorage).
 */
 'use strict';
 
@@ -12751,27 +13045,56 @@ const sourcesOpen = new Map(); // message id -> is the sources box open
 
 // ---------------------------------------------------------------- saved state
 
+let oldChats = null;           // chats that an older version kept in this browser; enter() sends them to the server
 let state = loadState();
 
 function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(storeKey));
-    if (s && Array.isArray(s.chats)) {
-      for (const chat of s.chats) {
-        for (const m of chat.msgs) {
-          if (!m.a && !m.error) m.error = 'The page was closed before the answer came. Ask again.';
-        }
-      }
-      return s;
+    if (s) {
+      const old = (s.chats || []).filter((c) => c.msgs.length);
+      oldChats = old.length ? old : null;
+      return { ...s, chats: [] };
     }
   } catch (e) { /* damaged or blocked storage: start empty */ }
   return { chats: [], current: null, theme: null, sideW: SIDE_DEFAULT, sideClosed: false };
 }
 
 function save() {
-  try { localStorage.setItem(storeKey, JSON.stringify(state)); }
-  catch (e) { toast('This browser did not save your chats (its storage is full or blocked).'); }
+  // The old chats stay here until the server has them.
+  try { localStorage.setItem(storeKey, JSON.stringify({ ...state, chats: oldChats || undefined })); }
+  catch (e) { /* full or blocked storage: only the settings are lost */ }
 }
+
+const STOPPED = 'You stopped this answer, so it is not complete and its sources are not listed. Click ↻ to ask again.';
+
+/** The chats from the server. The first time, the server also gets the chats that this browser kept. */
+async function loadChats() {
+  try {
+    let data;
+    if (oldChats) {
+      data = await api('/chats/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chats: oldChats }) });
+      oldChats = null;
+    } else data = await api('/chats');
+    state.chats = data.chats;
+  } catch (e) {
+    state.chats = [];
+    toast('Your chats could not be loaded. ' + e.message, 6000);
+  }
+  for (const chat of state.chats) {
+    for (const m of chat.msgs) {
+      if (m.a && m.a.stopped) { m.a.answer = finishedPart(m.a.answer); m.a.warnings = [STOPPED]; }
+      if (!m.a && !m.error) m.error = 'The page was closed before the answer came. Ask again.';
+    }
+  }
+}
+
+/** Tell the server about a change of a chat. A chat without questions is not on the server: 404 is fine. */
+function tellServer(path, method, body) {
+  request(path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+    .catch((e) => { if (e.status !== 404) toast('This change was not saved. ' + e.message, 6000); });
+}
+const saveTitle = (chat) => tellServer('/chats/' + encodeURIComponent(chat.id), 'PATCH', { title: chat.title });
 
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
@@ -12779,7 +13102,7 @@ function currentChat() {
   let chat = state.chats.find((c) => c.id === state.current);
   if (!chat) {
     chat = state.chats[0];
-    if (!chat) { chat = { id: newId(), title: 'New chat', cid: null, msgs: [] }; state.chats.unshift(chat); }
+    if (!chat) { chat = { id: newId(), title: 'New chat', msgs: [] }; state.chats.unshift(chat); }
     state.current = chat.id;
   }
   return chat;
@@ -12877,7 +13200,7 @@ async function request(path, options = {}) {
     const detail = data && data.detail;
     const message = typeof detail === 'string' ? detail
       : Array.isArray(detail) ? 'The request was not valid.' : `The server answered with error ${response.status}.`;
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: response.status });
   }
   return response;
 }
@@ -13227,7 +13550,7 @@ function renderChats() {
       const finish = (keep) => {
         if (finished) return;
         finished = true;
-        if (keep && input.value.trim()) chat.title = input.value.trim().slice(0, 80);
+        if (keep && input.value.trim()) { chat.title = input.value.trim().slice(0, 80); saveTitle(chat); }
         renamingId = null; save(); renderChats();
       };
       input.addEventListener('click', (e) => e.stopPropagation());
@@ -13259,12 +13582,8 @@ function renderChats() {
   if (!shown.length) box.append(el('div', 'empty-note', search ? 'No chats match.' : 'No chats yet.'));
 }
 
-function forgetOnServer(chat) {
-  if (chat.cid) fetch('/new?conversation_id=' + encodeURIComponent(chat.cid), { method: 'POST' }).catch(() => {});
-}
-
 function deleteChat(chat) {
-  forgetOnServer(chat);
+  tellServer('/chats/' + encodeURIComponent(chat.id), 'DELETE');
   state.chats = state.chats.filter((c) => c !== chat);
   if (state.current === chat.id) state.current = null;
   currentChat();
@@ -13276,9 +13595,9 @@ async function clearAll() {
   const count = state.chats.filter((c) => c.msgs.length).length;
   if (!count) return;
   const ok = await confirmDialog('Delete all chats?',
-    `This removes all ${count} ${count === 1 ? 'chat' : 'chats'} from this browser. Your documents stay. You cannot undo this.`, 'Delete all');
+    `This removes all ${count} ${count === 1 ? 'chat' : 'chats'} for ever. Your documents stay. You cannot undo this.`, 'Delete all');
   if (!ok) return;
-  state.chats.forEach(forgetOnServer);
+  tellServer('/chats', 'DELETE');
   state.chats = [];
   state.current = null;
   currentChat();
@@ -13291,7 +13610,7 @@ function newChat() {
   if (chat.msgs.length) {
     const empty = state.chats.find((c) => !c.msgs.length);
     if (empty) state.current = empty.id;
-    else { const fresh = { id: newId(), title: 'New chat', cid: null, msgs: [] }; state.chats.unshift(fresh); state.current = fresh.id; }
+    else { const fresh = { id: newId(), title: 'New chat', msgs: [] }; state.chats.unshift(fresh); state.current = fresh.id; }
   }
   $('find').value = '';
   save(); renderChats(); renderMsgs();
@@ -13584,17 +13903,16 @@ async function send(chat, m, fresh = false) {
   save(); renderMsgs(true);
   try {
     const r = await askStream(
-      { question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null, fresh },
+      { question: m.q, conversation_id: chat.id, message_id: m.id, title: chat.title, only: m.only && m.only.length ? m.only : null, fresh },
       controller.signal, onLiveEvent);
-    chat.cid = r.conversation_id || chat.cid;
-    if (r.route === 'small_talk' && chat.title === chatTitle(m.q)) chat.title = 'New chat';   // not "Hi": wait for a real question
+    if (r.route === 'small_talk' && chat.title === chatTitle(m.q)) { chat.title = 'New chat'; saveTitle(chat); }   // not "Hi": wait for a real question
     m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [],
             passages: !!r.passages_only, saved: !!r.saved };   // no AI answer: only the best passages
   } catch (e) {
     if (e.name !== 'AbortError') m.error = e.message;
     else if (live.text) {                            // stopped in the middle: keep what the user has read
       m.a = { answer: finishedPart(live.text), sources: [], passages: false,
-              warnings: ['You stopped this answer, so it is not complete and its sources are not listed. Click ↻ to ask again.'] };
+              warnings: [STOPPED] };
     } else m.error = 'You stopped this answer. Click ↻ to ask again.';
   }
   const streamed = live.text !== '';
@@ -13653,6 +13971,13 @@ function setSideWidth(w) {
   document.documentElement.style.setProperty('--side-w', state.sideW + 'px');
 }
 
+/** The saved theme and side panel. Again in enter(): each user has settings of their own. */
+function applySettings() {
+  setTheme(state.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  setSideWidth(state.sideW || SIDE_DEFAULT);
+  app.classList.toggle('closed', !!state.sideClosed);
+}
+
 function closeDrawer() { app.classList.remove('open'); }
 
 function closeMenus() {
@@ -13695,7 +14020,7 @@ function showGate(message = '') {
 }
 
 /** Open the app for this user. Chats of an earlier guest of this browser are removed: that guest is gone. */
-function enter(user, guestHours) {
+async function enter(user, guestHours) {
   if (user.kind !== 'owner') {
     storeKey = OWNER_KEY + '.' + user.key;
     try {
@@ -13704,10 +14029,12 @@ function enter(user, guestHours) {
     const { theme } = state;
     state = loadState();
     state.theme = state.theme || theme;
+    applySettings();
     chosen.clear();
     $('account').hidden = false;
     $('accountNote').textContent = `You are a guest. Your files and chats are deleted when you are away for ${guestHours} hours.`;
   }
+  await loadChats();
   $('gate').hidden = true;
   app.hidden = false;
   currentChat();
@@ -13726,7 +14053,7 @@ async function openApp() {
   $('guest').addEventListener('click', async () => {
     $('guest').disabled = true;
     $('gateErr').textContent = '';
-    try { enter(await api('/guest', { method: 'POST' }), hours); }
+    try { await enter(await api('/guest', { method: 'POST' }), hours); }
     catch (e) { showGate(e.message); }
   });
   $('leave').addEventListener('click', async () => {
@@ -13739,7 +14066,7 @@ async function openApp() {
     closeMenus(); closeDrawer();
     showGate('Your files and chats are deleted.');
   });
-  if (me.user) enter(me.user, hours); else showGate();
+  if (me.user) await enter(me.user, hours); else showGate();
 }
 
 // ---------------------------------------------------------------- start
@@ -13747,9 +14074,7 @@ async function openApp() {
 function start() {
   document.querySelectorAll('[data-icon]').forEach((e) => e.prepend(icon(e.dataset.icon)));
 
-  setTheme(state.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-  setSideWidth(state.sideW || SIDE_DEFAULT);
-  app.classList.toggle('closed', !!state.sideClosed);
+  applySettings();
 
   $('newChat').addEventListener('click', newChat);
   $('newChat2').addEventListener('click', newChat);

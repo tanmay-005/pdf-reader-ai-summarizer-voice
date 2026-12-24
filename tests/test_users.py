@@ -73,7 +73,8 @@ def test_without_a_cookie_nothing_opens(server, gemini):
         assert stranger.post("/ask/stream", json={"question": QUESTION}).status_code == 401
         assert stranger.post("/upload", files={"file": ("a.txt", b"x")}).status_code == 401
         assert stranger.delete("/files/sun.html").status_code == 401
-        assert stranger.post("/new?conversation_id=a").status_code == 401
+        assert stranger.get("/chats").status_code == 401
+        assert stranger.delete("/chats").status_code == stranger.delete("/chats/a").status_code == 401
         assert stranger.post("/leave").status_code == 401
     assert gemini.calls == []
 
@@ -146,7 +147,8 @@ def test_b_cannot_continue_or_delete_a_chat_of_a(guest, gemini):
     gemini.calls.clear()
     reply = ask(b, conversation_id="chat-1").json()          # the same id, and the same question
     assert "saved" not in reply and "answer" in gemini.calls
-    b.post("/new?conversation_id=chat-1")
+    b.delete("/chats/chat-1")
+    b.delete("/chats")
     gemini.calls.clear()
     assert ask(a, conversation_id="chat-1").json()["saved"] and gemini.calls == []
 

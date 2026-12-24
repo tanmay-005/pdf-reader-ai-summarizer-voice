@@ -286,7 +286,7 @@ rag/       the app: loaders, search, router, SQL, guardrails, API, and the tests
 web/       the page
 data/      sample documents; your uploads go here too
 eval/      test questions, attacks and all results
-tests/     166 automatic tests, with a fake Gemini
+tests/     179 automatic tests, with a fake Gemini
 scripts/   makes the sample files, downloads the long test documents
 docs/      learning notes and the log of errors
 ```
@@ -299,7 +299,8 @@ docs/      learning notes and the log of errors
 - [x] Web page with streaming, read aloud, dark mode and phone layout
 - [x] Tests on long, real documents
 - [x] Guests, each with their own private documents (`RAG_ACCOUNTS=on`)
-- [ ] Chats in a database, and sign-in with Google
+- [x] Chats in a database: they stay after a restart
+- [ ] Sign-in with Google
 - [x] Automated tests on every push
 - [ ] Docker and a public demo
 

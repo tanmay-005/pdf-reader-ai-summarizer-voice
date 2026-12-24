@@ -106,6 +106,12 @@ class Conversation:
             answer = answer[:MAX_ANSWER_CHARS] + " ..."
         self.turns.append((question, answer, "; ".join(places)))
 
+    def restore(self, turns):
+        """Phase 8.4: the turns that the database has: [(question, answer, places)]."""
+        for question, answer, places in turns:
+            self.add(question, answer)
+            self.turns[-1] = (*self.turns[-1][:2], "; ".join(places[:MAX_PLACES]))
+
     def clear(self):
         self.turns.clear()
 

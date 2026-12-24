@@ -9,7 +9,7 @@
       DELETE /files/{name}   delete a document
       POST   /ask/stream     a question -> the answer while it is written,
                              then the full result (answer, sources, warnings)
-      POST   /new            forget a conversation's memory (deleted chat)
+      GET    /chats          the saved chats; PATCH renames one, DELETE deletes one or all
 
   Safety rules for this file:
     - Text from the server (answers, sources, file names) is ALWAYS put on
@@ -17,7 +17,8 @@
       document that contains "<img src=...>" or "<script>" shows as plain
       text; it cannot load anything or run code.
     - Links in answers are not made clickable.
-  Chats are saved in this browser (localStorage), not on the server.
+  The server saves the chats (Phase 8.4). This browser keeps only the theme, the
+  width of the side panel and which chat is open (localStorage).
 */
 'use strict';
 
@@ -44,27 +45,56 @@ const sourcesOpen = new Map(); // message id -> is the sources box open
 
 // ---------------------------------------------------------------- saved state
 
+let oldChats = null;           // chats that an older version kept in this browser; enter() sends them to the server
 let state = loadState();
 
 function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(storeKey));
-    if (s && Array.isArray(s.chats)) {
-      for (const chat of s.chats) {
-        for (const m of chat.msgs) {
-          if (!m.a && !m.error) m.error = 'The page was closed before the answer came. Ask again.';
-        }
-      }
-      return s;
+    if (s) {
+      const old = (s.chats || []).filter((c) => c.msgs.length);
+      oldChats = old.length ? old : null;
+      return { ...s, chats: [] };
     }
   } catch (e) { /* damaged or blocked storage: start empty */ }
   return { chats: [], current: null, theme: null, sideW: SIDE_DEFAULT, sideClosed: false };
 }
 
 function save() {
-  try { localStorage.setItem(storeKey, JSON.stringify(state)); }
-  catch (e) { toast('This browser did not save your chats (its storage is full or blocked).'); }
+  // The old chats stay here until the server has them.
+  try { localStorage.setItem(storeKey, JSON.stringify({ ...state, chats: oldChats || undefined })); }
+  catch (e) { /* full or blocked storage: only the settings are lost */ }
 }
+
+const STOPPED = 'You stopped this answer, so it is not complete and its sources are not listed. Click ↻ to ask again.';
+
+/** The chats from the server. The first time, the server also gets the chats that this browser kept. */
+async function loadChats() {
+  try {
+    let data;
+    if (oldChats) {
+      data = await api('/chats/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chats: oldChats }) });
+      oldChats = null;
+    } else data = await api('/chats');
+    state.chats = data.chats;
+  } catch (e) {
+    state.chats = [];
+    toast('Your chats could not be loaded. ' + e.message, 6000);
+  }
+  for (const chat of state.chats) {
+    for (const m of chat.msgs) {
+      if (m.a && m.a.stopped) { m.a.answer = finishedPart(m.a.answer); m.a.warnings = [STOPPED]; }
+      if (!m.a && !m.error) m.error = 'The page was closed before the answer came. Ask again.';
+    }
+  }
+}
+
+/** Tell the server about a change of a chat. A chat without questions is not on the server: 404 is fine. */
+function tellServer(path, method, body) {
+  request(path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+    .catch((e) => { if (e.status !== 404) toast('This change was not saved. ' + e.message, 6000); });
+}
+const saveTitle = (chat) => tellServer('/chats/' + encodeURIComponent(chat.id), 'PATCH', { title: chat.title });
 
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
@@ -72,7 +102,7 @@ function currentChat() {
   let chat = state.chats.find((c) => c.id === state.current);
   if (!chat) {
     chat = state.chats[0];
-    if (!chat) { chat = { id: newId(), title: 'New chat', cid: null, msgs: [] }; state.chats.unshift(chat); }
+    if (!chat) { chat = { id: newId(), title: 'New chat', msgs: [] }; state.chats.unshift(chat); }
     state.current = chat.id;
   }
   return chat;
@@ -170,7 +200,7 @@ async function request(path, options = {}) {
     const detail = data && data.detail;
     const message = typeof detail === 'string' ? detail
       : Array.isArray(detail) ? 'The request was not valid.' : `The server answered with error ${response.status}.`;
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: response.status });
   }
   return response;
 }
@@ -520,7 +550,7 @@ function renderChats() {
       const finish = (keep) => {
         if (finished) return;
         finished = true;
-        if (keep && input.value.trim()) chat.title = input.value.trim().slice(0, 80);
+        if (keep && input.value.trim()) { chat.title = input.value.trim().slice(0, 80); saveTitle(chat); }
         renamingId = null; save(); renderChats();
       };
       input.addEventListener('click', (e) => e.stopPropagation());
@@ -552,12 +582,8 @@ function renderChats() {
   if (!shown.length) box.append(el('div', 'empty-note', search ? 'No chats match.' : 'No chats yet.'));
 }
 
-function forgetOnServer(chat) {
-  if (chat.cid) fetch('/new?conversation_id=' + encodeURIComponent(chat.cid), { method: 'POST' }).catch(() => {});
-}
-
 function deleteChat(chat) {
-  forgetOnServer(chat);
+  tellServer('/chats/' + encodeURIComponent(chat.id), 'DELETE');
   state.chats = state.chats.filter((c) => c !== chat);
   if (state.current === chat.id) state.current = null;
   currentChat();
@@ -569,9 +595,9 @@ async function clearAll() {
   const count = state.chats.filter((c) => c.msgs.length).length;
   if (!count) return;
   const ok = await confirmDialog('Delete all chats?',
-    `This removes all ${count} ${count === 1 ? 'chat' : 'chats'} from this browser. Your documents stay. You cannot undo this.`, 'Delete all');
+    `This removes all ${count} ${count === 1 ? 'chat' : 'chats'} for ever. Your documents stay. You cannot undo this.`, 'Delete all');
   if (!ok) return;
-  state.chats.forEach(forgetOnServer);
+  tellServer('/chats', 'DELETE');
   state.chats = [];
   state.current = null;
   currentChat();
@@ -584,7 +610,7 @@ function newChat() {
   if (chat.msgs.length) {
     const empty = state.chats.find((c) => !c.msgs.length);
     if (empty) state.current = empty.id;
-    else { const fresh = { id: newId(), title: 'New chat', cid: null, msgs: [] }; state.chats.unshift(fresh); state.current = fresh.id; }
+    else { const fresh = { id: newId(), title: 'New chat', msgs: [] }; state.chats.unshift(fresh); state.current = fresh.id; }
   }
   $('find').value = '';
   save(); renderChats(); renderMsgs();
@@ -877,17 +903,16 @@ async function send(chat, m, fresh = false) {
   save(); renderMsgs(true);
   try {
     const r = await askStream(
-      { question: m.q, conversation_id: chat.cid || null, only: m.only && m.only.length ? m.only : null, fresh },
+      { question: m.q, conversation_id: chat.id, message_id: m.id, title: chat.title, only: m.only && m.only.length ? m.only : null, fresh },
       controller.signal, onLiveEvent);
-    chat.cid = r.conversation_id || chat.cid;
-    if (r.route === 'small_talk' && chat.title === chatTitle(m.q)) chat.title = 'New chat';   // not "Hi": wait for a real question
+    if (r.route === 'small_talk' && chat.title === chatTitle(m.q)) { chat.title = 'New chat'; saveTitle(chat); }   // not "Hi": wait for a real question
     m.a = { answer: r.answer, sources: r.sources.filter((s) => s.cited), warnings: r.warnings || [],
             passages: !!r.passages_only, saved: !!r.saved };   // no AI answer: only the best passages
   } catch (e) {
     if (e.name !== 'AbortError') m.error = e.message;
     else if (live.text) {                            // stopped in the middle: keep what the user has read
       m.a = { answer: finishedPart(live.text), sources: [], passages: false,
-              warnings: ['You stopped this answer, so it is not complete and its sources are not listed. Click ↻ to ask again.'] };
+              warnings: [STOPPED] };
     } else m.error = 'You stopped this answer. Click ↻ to ask again.';
   }
   const streamed = live.text !== '';
@@ -946,6 +971,13 @@ function setSideWidth(w) {
   document.documentElement.style.setProperty('--side-w', state.sideW + 'px');
 }
 
+/** The saved theme and side panel. Again in enter(): each user has settings of their own. */
+function applySettings() {
+  setTheme(state.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  setSideWidth(state.sideW || SIDE_DEFAULT);
+  app.classList.toggle('closed', !!state.sideClosed);
+}
+
 function closeDrawer() { app.classList.remove('open'); }
 
 function closeMenus() {
@@ -988,7 +1020,7 @@ function showGate(message = '') {
 }
 
 /** Open the app for this user. Chats of an earlier guest of this browser are removed: that guest is gone. */
-function enter(user, guestHours) {
+async function enter(user, guestHours) {
   if (user.kind !== 'owner') {
     storeKey = OWNER_KEY + '.' + user.key;
     try {
@@ -997,10 +1029,12 @@ function enter(user, guestHours) {
     const { theme } = state;
     state = loadState();
     state.theme = state.theme || theme;
+    applySettings();
     chosen.clear();
     $('account').hidden = false;
     $('accountNote').textContent = `You are a guest. Your files and chats are deleted when you are away for ${guestHours} hours.`;
   }
+  await loadChats();
   $('gate').hidden = true;
   app.hidden = false;
   currentChat();
@@ -1019,7 +1053,7 @@ async function openApp() {
   $('guest').addEventListener('click', async () => {
     $('guest').disabled = true;
     $('gateErr').textContent = '';
-    try { enter(await api('/guest', { method: 'POST' }), hours); }
+    try { await enter(await api('/guest', { method: 'POST' }), hours); }
     catch (e) { showGate(e.message); }
   });
   $('leave').addEventListener('click', async () => {
@@ -1032,7 +1066,7 @@ async function openApp() {
     closeMenus(); closeDrawer();
     showGate('Your files and chats are deleted.');
   });
-  if (me.user) enter(me.user, hours); else showGate();
+  if (me.user) await enter(me.user, hours); else showGate();
 }
 
 // ---------------------------------------------------------------- start
@@ -1040,9 +1074,7 @@ async function openApp() {
 function start() {
   document.querySelectorAll('[data-icon]').forEach((e) => e.prepend(icon(e.dataset.icon)));
 
-  setTheme(state.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-  setSideWidth(state.sideW || SIDE_DEFAULT);
-  app.classList.toggle('closed', !!state.sideClosed);
+  applySettings();
 
   $('newChat').addEventListener('click', newChat);
   $('newChat2').addEventListener('click', newChat);

@@ -389,3 +389,13 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | With `RAG_REWRITE=on`, questions of all users would be in one cache file | The cache was made for one user | Same list of shared things | The server does not start with both settings on, and says why |
 | A test waited forever, and did not fail | It held the lock and waited for a thread that waited for the lock | Planted the fault "one lock for everybody" | The lock is given back first; the test now fails after 20 s, as it must |
 | A light grey line at the left edge on phones | The closed menu kept its shadow | Seen on earlier screenshots | The shadow is there only when the menu is open |
+
+### 11.5 Separate users, part 2: chats in a database (25 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| Every question failed | I had removed `import uuid` from `api.py` in part 1, and part 2 needs it | The tests failed at once; the database code alone worked, so the fault was in `api.py` | The import is back |
+| The page would wait for ever if the database fails | The stream thread ended without a last event | The old tests did not end, they hung | Every error now sends an "error" event; new test with a broken database |
+| The answer of an old try could overwrite "Ask again" | Both tries write to the same line | Thought about Stop and "Ask again" at once | Each try has a number, and only the newest can save |
+| Deleted text stays in the database file | SQLite only marks the space as free | Searched the file for a deleted question in a test | `PRAGMA secure_delete = ON`; the text is not in the file |
+| A saved theme was not used after a reload (from part 1) | The page applied the settings before it knew the user | A screenshot was dark, but "light" was saved | The settings are applied again when the user is known |

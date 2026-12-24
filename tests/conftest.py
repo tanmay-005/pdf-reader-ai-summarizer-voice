@@ -29,7 +29,8 @@ for name in list(os.environ):
         del os.environ[name]
 HOME = Path(tempfile.mkdtemp(prefix="doctalkie_tests_"))   # promise 3
 os.environ.update(GEMINI_API_KEY="not-a-real-key", RAG_DATA_FOLDER=str(HOME / "docs"),
-                  RAG_DB_FOLDER=str(HOME / "index"), RAG_LOG_FOLDER=str(HOME / "logs"))
+                  RAG_DB_FOLDER=str(HOME / "index"), RAG_LOG_FOLDER=str(HOME / "logs"),
+                  RAG_USERS_FOLDER=str(HOME / "users"))
 
 from google.genai import errors                            # noqa: E402
 

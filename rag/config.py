@@ -59,7 +59,7 @@ SETTINGS = {
     "RAG_PORT": Setting(8000, "the port of the web page", high=65535),
     # --- users ---
     "RAG_ACCOUNTS": Setting(False, "each visitor has their own documents (off = one user, your own computer)"),
-    "RAG_USERS_FOLDER": Setting("users", "with accounts: the user database and the files of each user"),
+    "RAG_USERS_FOLDER": Setting("users", "the database (users and chats) and, with accounts, the files of each user"),
     "RAG_GUEST_HOURS": Setting(24, "a guest who does not come back for this time is deleted, with all files"),
     "RAG_OPEN_SPACES": Setting(50, "users whose index stays open in memory"),
     # --- limits ---

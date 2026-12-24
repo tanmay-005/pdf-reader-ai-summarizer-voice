@@ -9,6 +9,7 @@ a test script, or curl.
     GET  /me       who am I? The page asks this first (Phase 8.4)
     POST /guest    "Try as guest": a new user with the sample files
     POST /leave    a guest leaves, and all data of the guest is deleted
+    GET  /chats    all chats of the user; DELETE one or all, PATCH the title
     GET  /files    the indexed files
     POST /upload   send a file: it is checked, saved to data/, and indexed
                    (only the new file: incremental indexing, Phase 2.4)
@@ -46,15 +47,17 @@ Run it (only this computer can connect: 127.0.0.1):
 import asyncio
 import json
 import logging
+import sqlite3
 import threading
 import time
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from rag import config, log
 config.stop_if_wrong()     # Phase 8.1: before the slow imports, which already read settings
@@ -62,7 +65,7 @@ from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time
                            user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
-from rag import memory, users
+from rag import chats, memory, users
 from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, resolve_files
@@ -89,11 +92,11 @@ async def lifespan(app):
     begin = time.monotonic()
     use_fallback_model()         # the main model's daily limit used up -> the fallback model
     stop = threading.Event()
+    users.prepare()
     if config.get("RAG_ACCOUNTS"):
-        users.prepare()
         SPACES.prepare_samples()
         threading.Thread(target=clean_up_often, args=(stop,), daemon=True).start()
-        facts = {"accounts": "on", "users": len(users.all_ids())}
+        facts = {"accounts": "on", "users": len(users.all_ids() - {users.OWNER.id})}
     else:
         with SPACES.use(users.OWNER) as space:       # open it now, so that the first question is fast
             facts = {"files": len(space.files), "chunks": len(space.store)}
@@ -286,7 +289,9 @@ def upload(file: UploadFile = File(...), user: User = Depends(current_user)):
 
 class AskRequest(BaseModel):
     question: str
-    conversation_id: str | None = None   # None: start a new conversation
+    conversation_id: str | None = Field(None, max_length=64)   # None: start a new conversation
+    message_id: str | None = Field(None, max_length=64)        # the page sends it, for "Ask again"
+    title: str | None = Field(None, max_length=200)            # a name for the chat (None: the question)
     only: list[str] | None = None         # file names or types, as /only in the terminal app
     fresh: bool = False                   # True ("Ask again"): do not use a kept answer
 
@@ -366,6 +371,36 @@ def logged_answer(request, question, user, stream=None):
             line = {k: v for k, v in facts.items() if k != "id"}
             log.event("question", level=level, outcome=outcome, seconds=round(time.monotonic() - begin, 1),
                       chars=len(question), **line)
+
+
+def for_page(result):
+    """The parts of a result that the page shows, and the database keeps."""
+    return {"answer": result["answer"], "sources": [s for s in result["sources"] if s["cited"]],
+            "warnings": result["warnings"], "passages": result["passages_only"], "saved": bool(result.get("saved"))}
+
+
+def saved_answer(request, question, user, stream=None):
+    """logged_answer(), and the database gets the question before it and the answer (or the error) after it."""
+    request.conversation_id = request.conversation_id or uuid.uuid4().hex
+    try:
+        attempt = chats.start(user.id, request.conversation_id, request.message_id or uuid.uuid4().hex, question,
+                              request.only, request.title)
+    except sqlite3.IntegrityError:           # the user left a moment ago
+        raise HTTPException(401, "Your session has ended. Start again.")
+    try:
+        result = logged_answer(request, question, user, stream)
+    except Stopped:
+        if stream.text:
+            chats.finish(attempt, {"answer": stream.text, "sources": [], "warnings": [], "stopped": True})
+        else:
+            chats.finish(attempt, error="You stopped this answer. Click ↻ to ask again.")
+        raise
+    except HTTPException as e:
+        chats.finish(attempt, error=e.detail)
+        raise
+    real = result["route"] != "small_talk" and not result["passages_only"]     # only these are turns of the memory
+    chats.finish(attempt, for_page(result), complete=(result["understood_as"] or question) if real else None)
+    return result
 
 
 def checked_question(request):
@@ -461,7 +496,7 @@ def kept_answer(conversation, question, standalone, results, result):
 
 @app.post("/ask")
 def ask(request: AskRequest, user: User = Depends(current_user)):
-    return logged_answer(request, checked_question(request), user)
+    return saved_answer(request, checked_question(request), user)
 
 
 # ---------------------------------------------------------------- /ask/stream
@@ -480,6 +515,7 @@ class AnswerSender(AnswerPrinter):
     def __init__(self, send, stopped):
         self.send, self.stopped = send, stopped     # stopped: a threading.Event
         self.started = False
+        self.text = ""                               # what the user has read, for Stop
         super().__init__()
 
     def check(self):
@@ -490,6 +526,7 @@ class AnswerSender(AnswerPrinter):
         self.check()
         if self.started:                 # a second try: the first text is not the answer
             self.send({"type": "clear"})
+            self.text = ""
         super().begin(header, hold_not_found)
 
     def feed(self, piece):
@@ -497,9 +534,11 @@ class AnswerSender(AnswerPrinter):
         super().feed(piece)
 
     def show_first(self, text):
+        self.text += text
         self.send({"type": "text", "text": text})
 
     def show_more(self, piece):
+        self.text += piece
         self.send({"type": "text", "text": piece})
 
     def show_end(self):
@@ -543,11 +582,14 @@ async def ask_stream(request: AskRequest, user: User = Depends(current_user)):
     def work():
         try:
             sender = AnswerSender(send, stopped) if streaming_enabled() else None
-            send({"type": "done", **logged_answer(request, question, user, sender)})
+            send({"type": "done", **saved_answer(request, question, user, sender)})
         except Stopped:
             pass                         # nobody waits; the log has it
         except HTTPException as e:       # logged_answer() makes one of every error
             send({"type": "error", "message": e.detail})
+        except Exception as e:           # for example the database: without a last event, the page waits for ever
+            log.problem("answer_failed", e, level=logging.ERROR)
+            send({"type": "error", "message": "The server had a problem. Ask again."})
 
     async def lines():
         threading.Thread(target=work, daemon=True).start()
@@ -566,12 +608,78 @@ async def ask_stream(request: AskRequest, user: User = Depends(current_user)):
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
-@app.post("/new")
-def new_conversation(conversation_id: str, user: User = Depends(current_user)):
-    """Forget a conversation (the terminal app's /new)."""
-    with SPACES.use(user) as space, space.lock:
-        space.conversations.pop(conversation_id, None)
-    return {"forgotten": conversation_id}
+# ---------------------------------------------------------------- /chats (Phase 8.4, part 2)
+
+class NewTitle(BaseModel):
+    title: str = Field(min_length=1, max_length=chats.MAX_TITLE)
+
+
+class OldSource(BaseModel):
+    n: int
+    source: str = Field(max_length=1000)
+    text: str = Field("", max_length=20_000)
+    cited: bool = True
+
+
+class OldAnswer(BaseModel):
+    answer: str = Field(max_length=100_000)
+    sources: list[OldSource] = Field([], max_length=100)
+    warnings: list[str] = Field([], max_length=50)
+    passages: bool = False
+    saved: bool = False
+
+
+class OldMessage(BaseModel):
+    id: str = Field(max_length=64)
+    q: str = Field(max_length=20_000)
+    only: list[str] | None = Field(None, max_length=200)
+    a: OldAnswer | None = None
+    error: str | None = Field(None, max_length=2000)
+
+
+class OldChat(BaseModel):
+    id: str = Field(max_length=64)
+    title: str = Field(max_length=500)
+    msgs: list[OldMessage] = Field(max_length=1000)
+
+
+class OldChats(BaseModel):
+    chats: list[OldChat] = Field(max_length=500)
+
+
+@app.get("/chats")
+def get_chats(user: User = Depends(current_user)):
+    """All chats of this user, with their messages."""
+    return {"chats": chats.all_of(user.id)}
+
+
+@app.post("/chats/import")
+def import_chats(old: OldChats, user: User = Depends(current_user)):
+    """The page sends the chats that it kept in the browser before Phase 8.4, once."""
+    chats.bring_in(user.id, old.model_dump()["chats"])
+    return {"chats": chats.all_of(user.id)}
+
+
+@app.patch("/chats/{chat_id}")
+def rename_chat(chat_id: str, new: NewTitle, user: User = Depends(current_user)):
+    if not chats.rename(user.id, chat_id, new.title):
+        raise HTTPException(404, "This chat does not exist.")
+    return {"renamed": chat_id}
+
+
+@app.delete("/chats/{chat_id}")
+def delete_chat(chat_id: str, user: User = Depends(current_user)):
+    """Delete a chat and its memory."""
+    deleted = chats.delete(user.id, chat_id)
+    SPACES.forget_chats(user, chat_id)
+    return {"deleted": deleted}
+
+
+@app.delete("/chats")
+def delete_all_chats(user: User = Depends(current_user)):
+    deleted = chats.delete(user.id)
+    SPACES.forget_chats(user)
+    return {"deleted": deleted}
 
 
 # ---------------------------------------------------------------- the web page

@@ -6,7 +6,8 @@ A space is everything that belongs to one user:
 
     users/<id>/docs/      the uploaded files
     users/<id>/index/     the search index of these files
-    in memory             the tables (SQLite), the chats and their kept answers
+    users/app.db          the chats (rag/chats.py)
+    in memory             the tables (SQLite), and the last turns and kept answers of the chats
 
 Why separate folders, and not one big index with a "user" field? With one
 index, EVERY search must have the filter, and one forgotten filter shows the
@@ -27,7 +28,7 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from pathlib import Path
 
-from rag import config, log, users
+from rag import chats, config, log, users
 from rag.evaluation import load_eval_documents
 from rag.memory import Conversation
 from rag.retriever import list_files
@@ -50,7 +51,8 @@ class Chat(Conversation):
 class Space:
     """The files, index, tables and chats of one user. Only use them while holding `lock`."""
 
-    def __init__(self, docs, index):
+    def __init__(self, user_id, docs, index):
+        self.user_id = user_id
         self.docs, self.index = Path(docs), Path(index)
         self.lock = threading.Lock()
         self.using = 0                         # requests that have this space now (Spaces.use)
@@ -71,12 +73,13 @@ class Space:
         return report
 
     def conversation(self, conversation_id):
-        """The conversation with this id; a new one (and a new id) if unknown."""
+        """The conversation with this id. Not in memory (new, or the server started again): from the database."""
         for chat in self.conversations.values():     # empty the kept answers of chats nobody uses
             chat.kept.drop_old()
         if conversation_id not in self.conversations:
             conversation_id = conversation_id or uuid.uuid4().hex
-            self.conversations[conversation_id] = Chat()
+            chat = self.conversations[conversation_id] = Chat()
+            chat.restore(chats.turns(self.user_id, conversation_id, chat.turns.maxlen))
             while len(self.conversations) > config.get("RAG_MAX_CONVERSATIONS"):
                 self.conversations.popitem(last=False)   # forget the oldest
         self.conversations.move_to_end(conversation_id)
@@ -97,8 +100,8 @@ class Spaces:
 
     def _new(self, user):
         if user == users.OWNER:                # accounts are off: the folders of the settings
-            return Space(config.get("RAG_DATA_FOLDER"), config.get("RAG_DB_FOLDER"))
-        return Space(self.folder(user.id) / "docs", self.folder(user.id) / "index")
+            return Space(user.id, config.get("RAG_DATA_FOLDER"), config.get("RAG_DB_FOLDER"))
+        return Space(user.id, self.folder(user.id) / "docs", self.folder(user.id) / "index")
 
     @contextmanager
     def use(self, user):
@@ -118,6 +121,15 @@ class Spaces:
         finally:
             with self.lock:
                 space.using -= 1
+
+    def forget_chats(self, user, chat_id=None):
+        """The chat (None = all) was deleted from the database: also forget it in memory."""
+        with self.lock:
+            space = self.open.get(user.id)
+        if space:
+            with space.lock:
+                for cid in [chat_id] if chat_id else list(space.conversations):
+                    space.conversations.pop(cid, None)
 
     def _close_some(self):
         """Too many spaces in memory: close those that nobody uses now, the oldest first."""

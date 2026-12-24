@@ -48,22 +48,27 @@ def folder():
     return Path(config.get("RAG_USERS_FOLDER"))
 
 
-def _connect():
+def connect():
     """A new connection for each use: SQLite connections must not be shared by threads."""
     folder().mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(folder() / "app.db", timeout=10)
     db.execute("PRAGMA foreign_keys = ON")
+    db.execute("PRAGMA secure_delete = ON")          # deleted text is overwritten, not only marked as free
     return db
 
 
 def prepare():
     """Make the tables (once, when the server starts)."""
-    with closing(_connect()) as db, db:
+    from rag import chats                             # imported here: chats imports users
+    with closing(connect()) as db, db:
         db.execute("PRAGMA journal_mode = WAL")       # reading and writing at the same time
         db.execute("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, "
                    "created REAL NOT NULL, seen REAL NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL "
                    "REFERENCES users (id) ON DELETE CASCADE, created REAL NOT NULL)")
+        # The owner has no session: nobody can get in as the owner when accounts are on.
+        db.execute("INSERT OR IGNORE INTO users VALUES (?, ?, ?, ?, ?)", (*OWNER, _now(), _now()))
+        chats.prepare(db)
 
 
 def _hash(token):
@@ -73,7 +78,7 @@ def _hash(token):
 def new_guest():
     """(user, token). The token goes to the browser and is saved nowhere."""
     user, token, now = User(uuid.uuid4().hex, "guest", "Guest"), secrets.token_urlsafe(32), _now()
-    with closing(_connect()) as db, db:
+    with closing(connect()) as db, db:
         db.execute("INSERT INTO users VALUES (?, ?, ?, ?, ?)", (*user, now, now))
         db.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_hash(token), user.id, now))
     return user, token
@@ -84,7 +89,7 @@ def user_of(token):
     if not token:
         return None
     now = _now()
-    with closing(_connect()) as db, db:
+    with closing(connect()) as db, db:
         row = db.execute("SELECT u.id, u.kind, u.name, u.seen FROM sessions s JOIN users u ON u.id = s.user_id "
                          "WHERE s.token_hash = ?", (_hash(token),)).fetchone()
         if row is None or (row[1] == "guest" and row[3] <= _guest_limit()):
@@ -100,16 +105,16 @@ def _guest_limit():
 
 def old_guests():
     """The ids of the guests whose time is over."""
-    with closing(_connect()) as db:
+    with closing(connect()) as db:
         return [r[0] for r in db.execute("SELECT id FROM users WHERE kind = 'guest' AND seen <= ?", (_guest_limit(),))]
 
 
 def delete(user_id):
     """Delete the user and the sessions (ON DELETE CASCADE). From now on the token opens nothing."""
-    with closing(_connect()) as db, db:
+    with closing(connect()) as db, db:
         db.execute("DELETE FROM users WHERE id = ?", (user_id,))
 
 
 def all_ids():
-    with closing(_connect()) as db:
+    with closing(connect()) as db:
         return {r[0] for r in db.execute("SELECT id FROM users")}
