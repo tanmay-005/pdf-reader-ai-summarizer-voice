@@ -106,6 +106,59 @@ def test_daily_limit_changes_to_the_other_model(monkeypatch):
     assert [r["model"] for r in g.requests] == ["A", "B", "B"]    # A is not asked again before its reset
 
 
+class Stops(list):
+    """The pieces of a stream that breaks after them."""
+
+    def __init__(self, pieces, error):
+        super().__init__(SimpleNamespace(text=p) for p in pieces)
+        self.error = error
+
+    def __iter__(self):
+        yield from super().__iter__()
+        if self.error:
+            raise self.error
+
+
+def write(monkeypatch, *steps):
+    """What the page got, the answer (or the error), and the script."""
+    g, seen = Script(monkeypatch, *steps), []
+    monkeypatch.setattr(generator, "get_client", lambda: g)
+    try:
+        return seen, generator.generate_text("question", "rules", model="A", on_text=seen.append), g
+    except Exception as e:
+        return seen, e, g
+
+
+@pytest.mark.parametrize("error", [BUSY, httpx.ReadError("connection lost")])
+def test_an_answer_that_stops_in_the_middle_is_written_again(monkeypatch, error):
+    seen, answer, g = write(monkeypatch, (1, Stops(["Mars has "], error)), (1, Stops(["Mars has ", "2 moons."], None)))
+    assert answer == "Mars has 2 moons." and seen == ["Mars has ", None, "Mars has ", "2 moons."]
+    assert len(g.requests) == 2 and g.waits == [generator.MIDDLE_WAIT]
+
+
+def test_the_middle_is_tried_again_only_once(monkeypatch):
+    seen, answer, g = write(monkeypatch, (1, Stops(["Mars "], BUSY)))
+    assert answer is BUSY and len(g.requests) == 2 and seen == ["Mars ", None, "Mars "]
+
+
+def test_other_errors_in_the_middle_are_not_tried_again(monkeypatch):
+    for error in (DAILY, ValueError("our own fault")):
+        _, answer, g = write(monkeypatch, (1, Stops(["Mars "], error)))
+        assert answer is error and len(g.requests) == 1
+
+
+def test_an_error_before_the_first_word_does_not_get_more_tries(monkeypatch):
+    seen, answer, g = write(monkeypatch, (1, BUSY))
+    assert answer is BUSY and len(g.requests) == generator.TRIES and seen == []
+
+
+def test_no_new_try_when_the_time_of_the_question_is_used_up(monkeypatch):
+    monkeypatch.setenv("RAG_GEMINI_SECONDS", "60")
+    with generator.time_limit():
+        _, answer, g = write(monkeypatch, (55, Stops(["Mars "], BUSY)))
+    assert answer is BUSY and len(g.requests) == 1
+
+
 def test_a_stream_is_tried_again_only_before_its_first_word(monkeypatch):
     g = Script(monkeypatch, (1, BUSY), (1, ["He", "llo"]))
     assert list(g.models.generate_content_stream(model="A")) == ["He", "llo"]

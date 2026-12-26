@@ -285,3 +285,27 @@ def test_without_a_tick_a_follow_up_stays_in_its_file(web, ask, gemini):
     gemini.complete = "What does missions.json say about Voyager 1?"
     reply = ask("And about Voyager 1?", conversation_id=chat).json()
     assert reply["searched_only"] == ["missions.json"] and "Chosen files" not in gemini.prompts[-3]
+
+
+# ---- Gemini stops in the middle of an answer (found in the log of 2026-12-27)
+
+def test_the_page_gets_the_answer_after_a_stop_in_the_middle(web, gemini, monkeypatch, events):
+    whole, stops = gemini.generate_content_stream, [True]
+
+    def breaks_once(**request):
+        for piece in whole(**request):
+            yield piece
+            if stops:
+                stops.pop()
+                raise gemini_error(503)
+    monkeypatch.setattr(gemini, "generate_content_stream", breaks_once, raising=False)
+    gemini.answer = "Mars has 2 moons [1]."
+    sent = stream(web)
+    kinds = [e["type"] for e in sent]
+    assert "clear" in kinds and kinds[-1] == "done" and sent[-1]["answer"] == gemini.answer
+    text = ""
+    for e in sent:
+        text = "" if e["type"] == "clear" else text + e.get("text", "") * (e["type"] == "text")
+    assert text.strip() == gemini.answer                                       # nothing twice
+    assert gemini.calls.count("answer") == 2 and gemini.calls.count("route") == 1     # only the last call again
+    assert events("gemini_retry")[-1]["middle"] and events("question")[-1]["outcome"] == "ok"

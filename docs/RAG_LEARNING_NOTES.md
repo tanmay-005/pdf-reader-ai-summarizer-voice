@@ -2595,7 +2595,7 @@ A: planets.csv lists 5 planets [1].
   - The SDK retries only 500/503/504 now (`http_status_codes=[500, 503, 504]`).
   - `get_client()` returns a `QuotaAwareClient`: the real client, with `with_minute_retry()` around `models.generate_content` and `models.generate_content_stream`. All six Gemini calls of the app (answer, streamed answer, router, SQL, memory, query rewriting) go through `get_client()`, so they all get the rule with no change to their code. Other parts (`models.list()`) pass through unchanged.
   - `with_minute_retry(call)`: per-minute limit → wait as long as Google says (+1 s, at most 65 s) and try again, at most 2 times. Daily limit or any other error → raise at once.
-  - Streams: `_started()` reads the first piece at once, because a 429 comes at the start. Only the start is retried: a retry after some text was shown would show that text twice.
+  - Streams: `_started()` reads the first piece at once, because a 429 comes at the start. Only the start is retried: a retry after some text was shown would show that text twice. (Since 2026-12-27 the app can also take the text back: see "Gemini stops in the middle" in section 39.)
 
 **Test (a fake Gemini; no real waiting):**
 ```
@@ -3399,6 +3399,25 @@ Only lost time counts, so a summary of a long document is never cut. The evaluat
 Before, a file that could not be read stayed in `data/`. It was in no list, so nobody could delete it, and the app read it again at every start. If it replaced a good file, the good one was lost. Now the new file is removed and the old version comes back.
 
 **Tests** (a fake Gemini, 0 real calls): 26 of 26 log checks. The question, document, file name, SQL and error texts had the word SECRET in them; it was 0 times in the log and on the screen. 13 of 13 retry checks. The real Gemini library against a server that never answers: stopped after exactly the 12 s we set. Live: search, follow-up, table and summary, one line each. Search test unchanged: 98%, MRR 0.92.
+
+### Gemini stops in the middle (added 2026-12-27)
+
+A stream can fail at two moments: before the first word, or after it. The app tried again only for the first one. My own log showed the second: an error with no "trying again" line before it.
+
+Now, if Gemini stops in the middle:
+
+1. `on_text(None)` tells the page "forget the text so far".
+2. The page shows "The server was busy. Writing the answer again".
+3. After 2 seconds the app makes **this one call** again, only once.
+
+| | Extra calls |
+|---|---|
+| The app repeats the last call | 1 |
+| The user asks the question again | 3, and one more question of the daily limit |
+
+Only errors that can be gone a moment later (busy, connection lost) are tried again. The lost time counts in the 60 seconds of the question (`RAG_GEMINI_SECONDS`).
+
+**Two lessons:** repeat only the step that failed. And a line that is **missing** in a log can be the best clue.
 
 ---
 
@@ -7100,12 +7119,14 @@ def user_message(e):
 # One place decides about every retry (Phase 8.2). Before, the Gemini library
 # tried again by itself, and nobody could see it or stop it.
 #   500, 503, 504, no answer in 30 s   3 tries, with a wait of 2 s and 4 s
+#   the same, in the MIDDLE of a stream   1 more try of this call, after 2 s (generate_text)
 #   429, the per-minute limit          wait as long as Google says, 2 times
 #   429, the daily limit               no retry (the fallback model, below)
 TRIES = 3
 BUSY_CODES = (500, 503, 504)
 TRY_SECONDS = 30        # one try; Google gets this number too, and stops its work then
 MIN_TRY_SECONDS = 10    # Google refuses a smaller number
+MIDDLE_WAIT = 2         # seconds before the one new try, when an answer stopped in the middle
 MINUTE_RETRIES = 2      # tries again after a per-minute limit, at most this often
 MAX_MINUTE_WAIT = 65    # seconds; never wait longer than this for one retry
 _sleep = time.sleep     # the tests replace it, so they do not wait
@@ -7125,6 +7146,16 @@ def time_limit():
         yield
     finally:
         _budget.reset(token)
+
+
+def _lose(seconds, error):
+    """Take lost time from the question. False: too little is left for a new try."""
+    budget = _budget.get()
+    if not budget:
+        return True
+    budget["left"] -= seconds
+    budget["error"] = error
+    return budget["left"] >= MIN_TRY_SECONDS
 
 
 def is_busy(e):
@@ -7174,8 +7205,8 @@ def with_retries(call, kwargs):
 
 def _started(stream):
     """Get the first piece of a stream now (a 429 comes at the start), then
-    give back all of it. Only the start is retried: a retry after some text was
-    shown would show that text twice."""
+    give back all of it. Only the start is retried here: a retry after some text
+    was shown would show that text twice (generate_text() can take it back)."""
     try:
         first = next(stream)
     except StopIteration:
@@ -7259,7 +7290,11 @@ class QuotaAwareClient:
 
 def generate_text(contents, instruction, model=None, temperature=0.2, on_text=None):
     """One Gemini call with these rules; streamed to on_text if it is given.
-    (Phase 5.3 split this out of generate_answer, for the long-document steps.)"""
+    (Phase 5.3 split this out of generate_answer, for the long-document steps.)
+
+    If Gemini stops in the MIDDLE of the answer, on_text(None) says "forget the
+    text so far", and this one call is made again, once. That costs one call; if
+    the user asks again, it costs all the calls of the question."""
     client = get_client()
     request = dict(
         model=model or config.get("GEMINI_MODEL"),
@@ -7272,13 +7307,24 @@ def generate_text(contents, instruction, model=None, temperature=0.2, on_text=No
     if on_text is None:
         response = client.models.generate_content(**request)
         return (response.text or "").strip()
-    pieces = []
-    for chunk in client.models.generate_content_stream(**request):
-        text = chunk.text or ""
-        if text:
-            pieces.append(text)
-            on_text(text)
-    return "".join(pieces).strip()
+    for last_try in (False, True):
+        pieces, writing, start = [], False, time.monotonic()
+        try:
+            for chunk in client.models.generate_content_stream(**request):
+                writing = True
+                text = chunk.text or ""
+                if text:
+                    pieces.append(text)
+                    on_text(text)
+            return "".join(pieces).strip()
+        except Exception as e:
+            # Not writing yet: with_retries() has already used all its tries.
+            if last_try or not writing or not is_busy(e) or not _lose(time.monotonic() - start + MIDDLE_WAIT, e):
+                raise
+            log.event("gemini_retry", "Gemini stopped in the middle of an answer: asking once more",
+                      level=logging.WARNING, model=request["model"], wait=MIDDLE_WAIT, middle=True, **log.describe(e))
+            on_text(None)
+            _sleep(MIDDLE_WAIT)
 
 
 # Phase 6.1: which sources did the answer actually use?
@@ -8628,7 +8674,19 @@ class AnswerPrinter:
         self.show_first(text.lstrip())
         self.started = self.printed = True
 
+    def again(self):
+        """Gemini stopped in the middle: the text so far is not the answer."""
+        if self.started:
+            self.show_again()
+        self.header, self.buffer, self.started = "", "", False
+
+    def show_again(self):
+        print("\n\n(The server stopped in the middle of the answer. Here is the answer again:)")
+
     def feed(self, piece):
+        """The next piece, or None = forget the text so far (generate_text())."""
+        if piece is None:
+            return self.again()
         self.buffer += piece
         if self.started:
             self.show_more(piece)
@@ -13834,6 +13892,11 @@ class AnswerSender(AnswerPrinter):
         self.text += piece
         self.send({"type": "text", "text": piece})
 
+    def show_again(self):
+        self.text = ""
+        self.send({"type": "clear"})
+        self.send({"type": "status", "text": "The server was busy. Writing the answer again"})
+
     def show_end(self):
         pass                             # the "done" event comes next
 
@@ -13850,7 +13913,7 @@ async def ask_stream(request: AskRequest, user: User = Depends(current_user)):
     each line. The types:
       status  {"text"}      what the app does now (a long document is read in parts)
       text    {"text"}      the next piece of the answer
-      clear   {}            forget the text so far: the app tries another way
+      clear   {}            forget the text so far: the app tries another way, or once more
       done    {...}         the full result, exactly as POST /ask returns it.
                             It replaces the text so far
       error   {"message"}   no answer; a message for the user

@@ -286,7 +286,7 @@ rag/       the app: loaders, search, router, SQL, guardrails, API, and the tests
 web/       the page
 data/      sample documents; your uploads go here too
 eval/      test questions, attacks and all results
-tests/     243 automatic tests, with a fake Gemini
+tests/     250 automatic tests, with a fake Gemini
 scripts/   makes the sample files, downloads the long test documents
 docs/      learning notes and the log of errors
 ```

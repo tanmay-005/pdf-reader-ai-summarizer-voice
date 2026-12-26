@@ -440,3 +440,11 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | "What is the document about?" could get a kept answer about an earlier file | "the document" was not in the list of words that point back | Looked for the same fault in the kept answers | "the document / file / paper ..." are completed first |
 | My first correction lost the second file of "How does sun.html compare with it?" | A typed name was used alone | Read the change again before the commit | Both names are used; a test checks it |
 | The tests did not find this fault | No test changed the tick inside one chat | | 7 new tests; 6 planted faults, 6 caught |
+
+### 11.10 Gemini stopped in the middle of an answer (27 December, found in the log)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| Two questions ended with "The server is busy", without all the tries | Gemini broke off after the first words, and only the start of a stream was tried again | The log had an error but no `gemini_retry` line before it | The app takes the half answer back and makes this one call again, once (`generate_text`) |
+| The user had to ask again, and that costs 3 calls and one more question of the day | The whole question started from zero | Counted the calls in the log | Only the last call is repeated: 1 call |
+| A new test passed only together with other tests | It read the log, which only the server tests start | Ran the test alone | The check is now in the server test |

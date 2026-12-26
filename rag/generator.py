@@ -295,12 +295,14 @@ def user_message(e):
 # One place decides about every retry (Phase 8.2). Before, the Gemini library
 # tried again by itself, and nobody could see it or stop it.
 #   500, 503, 504, no answer in 30 s   3 tries, with a wait of 2 s and 4 s
+#   the same, in the MIDDLE of a stream   1 more try of this call, after 2 s (generate_text)
 #   429, the per-minute limit          wait as long as Google says, 2 times
 #   429, the daily limit               no retry (the fallback model, below)
 TRIES = 3
 BUSY_CODES = (500, 503, 504)
 TRY_SECONDS = 30        # one try; Google gets this number too, and stops its work then
 MIN_TRY_SECONDS = 10    # Google refuses a smaller number
+MIDDLE_WAIT = 2         # seconds before the one new try, when an answer stopped in the middle
 MINUTE_RETRIES = 2      # tries again after a per-minute limit, at most this often
 MAX_MINUTE_WAIT = 65    # seconds; never wait longer than this for one retry
 _sleep = time.sleep     # the tests replace it, so they do not wait
@@ -320,6 +322,16 @@ def time_limit():
         yield
     finally:
         _budget.reset(token)
+
+
+def _lose(seconds, error):
+    """Take lost time from the question. False: too little is left for a new try."""
+    budget = _budget.get()
+    if not budget:
+        return True
+    budget["left"] -= seconds
+    budget["error"] = error
+    return budget["left"] >= MIN_TRY_SECONDS
 
 
 def is_busy(e):
@@ -369,8 +381,8 @@ def with_retries(call, kwargs):
 
 def _started(stream):
     """Get the first piece of a stream now (a 429 comes at the start), then
-    give back all of it. Only the start is retried: a retry after some text was
-    shown would show that text twice."""
+    give back all of it. Only the start is retried here: a retry after some text
+    was shown would show that text twice (generate_text() can take it back)."""
     try:
         first = next(stream)
     except StopIteration:
@@ -454,7 +466,11 @@ class QuotaAwareClient:
 
 def generate_text(contents, instruction, model=None, temperature=0.2, on_text=None):
     """One Gemini call with these rules; streamed to on_text if it is given.
-    (Phase 5.3 split this out of generate_answer, for the long-document steps.)"""
+    (Phase 5.3 split this out of generate_answer, for the long-document steps.)
+
+    If Gemini stops in the MIDDLE of the answer, on_text(None) says "forget the
+    text so far", and this one call is made again, once. That costs one call; if
+    the user asks again, it costs all the calls of the question."""
     client = get_client()
     request = dict(
         model=model or config.get("GEMINI_MODEL"),
@@ -467,13 +483,24 @@ def generate_text(contents, instruction, model=None, temperature=0.2, on_text=No
     if on_text is None:
         response = client.models.generate_content(**request)
         return (response.text or "").strip()
-    pieces = []
-    for chunk in client.models.generate_content_stream(**request):
-        text = chunk.text or ""
-        if text:
-            pieces.append(text)
-            on_text(text)
-    return "".join(pieces).strip()
+    for last_try in (False, True):
+        pieces, writing, start = [], False, time.monotonic()
+        try:
+            for chunk in client.models.generate_content_stream(**request):
+                writing = True
+                text = chunk.text or ""
+                if text:
+                    pieces.append(text)
+                    on_text(text)
+            return "".join(pieces).strip()
+        except Exception as e:
+            # Not writing yet: with_retries() has already used all its tries.
+            if last_try or not writing or not is_busy(e) or not _lose(time.monotonic() - start + MIDDLE_WAIT, e):
+                raise
+            log.event("gemini_retry", "Gemini stopped in the middle of an answer: asking once more",
+                      level=logging.WARNING, model=request["model"], wait=MIDDLE_WAIT, middle=True, **log.describe(e))
+            on_text(None)
+            _sleep(MIDDLE_WAIT)
 
 
 # Phase 6.1: which sources did the answer actually use?

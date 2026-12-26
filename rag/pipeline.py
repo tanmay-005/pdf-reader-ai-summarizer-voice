@@ -111,7 +111,19 @@ class AnswerPrinter:
         self.show_first(text.lstrip())
         self.started = self.printed = True
 
+    def again(self):
+        """Gemini stopped in the middle: the text so far is not the answer."""
+        if self.started:
+            self.show_again()
+        self.header, self.buffer, self.started = "", "", False
+
+    def show_again(self):
+        print("\n\n(The server stopped in the middle of the answer. Here is the answer again:)")
+
     def feed(self, piece):
+        """The next piece, or None = forget the text so far (generate_text())."""
+        if piece is None:
+            return self.again()
         self.buffer += piece
         if self.started:
             self.show_more(piece)

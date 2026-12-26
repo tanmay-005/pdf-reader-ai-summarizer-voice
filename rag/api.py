@@ -697,6 +697,11 @@ class AnswerSender(AnswerPrinter):
         self.text += piece
         self.send({"type": "text", "text": piece})
 
+    def show_again(self):
+        self.text = ""
+        self.send({"type": "clear"})
+        self.send({"type": "status", "text": "The server was busy. Writing the answer again"})
+
     def show_end(self):
         pass                             # the "done" event comes next
 
@@ -713,7 +718,7 @@ async def ask_stream(request: AskRequest, user: User = Depends(current_user)):
     each line. The types:
       status  {"text"}      what the app does now (a long document is read in parts)
       text    {"text"}      the next piece of the answer
-      clear   {}            forget the text so far: the app tries another way
+      clear   {}            forget the text so far: the app tries another way, or once more
       done    {...}         the full result, exactly as POST /ask returns it.
                             It replaces the text so far
       error   {"message"}   no answer; a message for the user
