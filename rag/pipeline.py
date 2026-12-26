@@ -45,7 +45,7 @@ config.stop_if_wrong()     # Phase 8.1: a wrong setting ends the app here, with 
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
                            streaming_enabled, use_fallback_model, user_message)
-from rag.retriever import (SearchResult, files_named_in, format_source, list_files, load_or_build_store,
+from rag.retriever import (SearchResult, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
@@ -474,16 +474,16 @@ def main():
         try:
             # Phase 6.2: turn a follow-up ("and its moons?") into a standalone
             # question using the last few turns. Unchanged for a first question.
-            standalone = condense(conversation, question)
+            standalone = condense(conversation, question, only=only, files=files)
             if standalone != question:
                 print(f"(understood as: {standalone})")
             elif memory.last_failed():
                 print("(could not use the conversation for this question: it is searched alone)")
-            question = standalone
 
             # A file named in the question ("... in space_report.pdf?") filters this
             # question only; otherwise the /only filter (if any) applies.
-            sources = files_named_in(question, files) or only
+            sources = memory.files_to_search(question, standalone, files, only)
+            question = standalone
             if sources:
                 print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
 

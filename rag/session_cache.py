@@ -36,6 +36,7 @@ MAX_ANSWERS = config.get("RAG_CACHE_ANSWERS")
 POINTS_BACK = re.compile(
     r"\b(it|its|they|them|their|theirs|he|him|his|she|her|hers|this|that|these|those|there|one|ones|same|"
     r"other|others|another|former|latter|above|previous|last|next|again|more|else|both)\b"
+    r"|\bthe (document|file|pdf|paper|report|slides)s?\b"      # which one? The chat can move to another file
     r"|^(and|but|or|so|also|then|what about|how about|why|how|when|where|who|which one)\W*$"
     r"|^(and|but|or|so|also|then|what about|how about)\b", re.IGNORECASE)
 

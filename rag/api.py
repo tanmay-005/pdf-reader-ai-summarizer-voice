@@ -72,7 +72,7 @@ from rag.loaders import LOADERS
 from rag import chats, google_login, limits, memory, monitor, users
 from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
-from rag.retriever import files_named_in, format_source, resolve_files
+from rag.retriever import format_source, resolve_files
 from rag.reader import READER
 from rag.router import route_note
 from rag.session_cache import stands_alone
@@ -593,12 +593,12 @@ def answer_request(request, question, user, stream=None):
             if kept := conversation.kept.get(question, only):
                 return kept_answer(conversation, question, *kept)
         try:
-            standalone = condense(conversation, question)      # Phase 6.2: follow-up questions
+            standalone = condense(conversation, question, only=only, files=space.files)      # Phase 6.2: follow-ups
             condensed = not memory.last_failed()
             if not request.fresh and condensed:                # "and Mars?" is complete now: look again
                 if kept := conversation.kept.get(standalone, only):
                     return kept_answer(conversation, question, *kept)
-            sources = files_named_in(standalone, space.files) or only
+            sources = memory.files_to_search(question, standalone, space.files, only)
             if stream:
                 stream.check()
             answer, results, route, detail = answer_question(space.store, space.tables, standalone,

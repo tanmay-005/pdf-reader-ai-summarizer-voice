@@ -248,3 +248,40 @@ def test_the_owner_sees_the_status_page(web):
     assert web.get("/me").json()["user"]["admin"] and web.get("/stats").json()["today"]["calls_limit"] is None
     page = web.get("/status")
     assert page.status_code == 200 and "status.js" in page.text and "style=" not in page.text      # CSP: no inline style
+
+
+# ---- ticking another file in the same chat (fault of 2026-12-27)
+
+def test_another_ticked_file_gives_another_answer(web, ask, gemini):
+    gemini.route = ("document", "missions.json")
+    first = ask("What is this file about?", only=["missions.json"]).json()
+    assert first["searched_only"] == ["missions.json"]
+    chat = first["conversation_id"]
+    for name in ("sun.html", "telescopes.docx"):
+        gemini.complete = f"What is {name} about?"
+        reply = ask("What is this file about?", only=[name], conversation_id=chat).json()
+        assert reply["searched_only"] == [name] and not reply.get("saved")
+        assert f'Chosen files: ["{name}"]' in gemini.prompts[-3]
+
+
+def test_the_rewriter_cannot_choose_another_file(web, ask, gemini):
+    gemini.route = ("document", "missions.json")
+    chat = ask("What is this file about?", only=["missions.json"]).json()["conversation_id"]
+    gemini.complete = "What is missions.json about?"                  # the fault: the file of the old answer
+    reply = ask("What is this file about?", only=["sun.html"], conversation_id=chat).json()
+    assert reply["searched_only"] == ["sun.html"] and reply["understood_as"] is None
+    assert all("missions.json" not in p for p in gemini.prompts[-2:])     # the router and the answer
+
+
+def test_a_typed_file_name_is_stronger_than_the_tick(web, ask, gemini):
+    chat = ask("How hot is the Sun?").json()["conversation_id"]
+    gemini.complete = "What does missions.json say about Juno?"
+    reply = ask("What does missions.json say about Juno?", only=["sun.html"], conversation_id=chat).json()
+    assert reply["searched_only"] == ["missions.json"]
+
+
+def test_without_a_tick_a_follow_up_stays_in_its_file(web, ask, gemini):
+    chat = ask("What does missions.json say about Juno?").json()["conversation_id"]
+    gemini.complete = "What does missions.json say about Voyager 1?"
+    reply = ask("And about Voyager 1?", conversation_id=chat).json()
+    assert reply["searched_only"] == ["missions.json"] and "Chosen files" not in gemini.prompts[-3]

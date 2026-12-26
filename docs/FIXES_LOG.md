@@ -429,3 +429,14 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | The status page gave 404 in the demo | First an old demo server still ran the old code; then the fake Google of the demo did not send `email_verified` | Asked `/health` and `/me` what the server knows | Restarted the demo and added the field; the check itself was correct |
 | `ANSWERED` in `rag/monitor.py` was never used | Left from the first draft | Read the module again | Removed |
 | All tests passed here, and one failed on GitHub | `stats()` keeps its result for 20 s, so a test saw the numbers of the test before it. Here the files ran in two processes, on GitHub in one | Ran the two files together and got the same error | Every test starts with an empty monitor (`tests/conftest.py`); before a commit I run the same commands as GitHub |
+
+### 11.9 Another ticked file gave the old answer (27 December, found by the user)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| In one chat: tick `missions.json`, ask "What is this file about?", tick another file, ask again: the answer was about `missions.json` each time | The memory did not know the ticks. It took "this file" for the file of the last answer and wrote "What is missions.json about?" | Read the log (3 calls, so not the kept answers), then repeated it with the sample files and the real Gemini | The memory gets the names of the ticked files (`CHOSEN_INSTRUCTION` in `rag/memory.py`) |
+| The tick was then ignored | A file name in the question was stronger than the tick, also when the app had written that name | Followed one question from the page to the search | `files_to_search`: a typed name, then the ticks, then a name from the conversation |
+| The rewriter can still make a mistake | It is an AI | Asked "what if it names another file?" | If it names a file that is not ticked and not typed, the app uses the user's own words |
+| "What is the document about?" could get a kept answer about an earlier file | "the document" was not in the list of words that point back | Looked for the same fault in the kept answers | "the document / file / paper ..." are completed first |
+| My first correction lost the second file of "How does sun.html compare with it?" | A typed name was used alone | Read the change again before the commit | Both names are used; a test checks it |
+| The tests did not find this fault | No test changed the tick inside one chat | | 7 new tests; 6 planted faults, 6 caught |

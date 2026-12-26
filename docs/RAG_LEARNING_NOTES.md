@@ -1893,6 +1893,20 @@ One more call before each follow-up: **0.7 to 6.2 s** on the free tier. The firs
 4. **Short memory**: a few turns are enough, and every turn makes each call longer.
 5. **Fail visibly**: when a helper step fails, tell the user what the app did instead.
 
+### Correction of 2026-12-27: the ticked files
+
+In one chat, a new tick gave the answer of the old file. The memory completed "What is this file about?" with the file of the **last answer**, because it did not know the ticks. And a file name in the question was stronger than the tick, also when the app had written it.
+
+Now the memory gets the names of the ticked files, and `files_to_search` has a clear order:
+
+1. a file name that **you** typed
+2. the files that you ticked (or `/only`)
+3. a file name from the conversation, for "and on page 2?"
+
+If the rewritten question names a file that you did not tick or type, the app uses your own words.
+
+**The lesson:** what a user clicks is a fact, and what an AI writes is a guess. When they do not agree, the click must win.
+
 ---
 
 ## 29. Phase 6.3: Streaming answers (word by word)
@@ -8199,8 +8213,9 @@ turn makes the prompt longer). /new forgets everything.
 $env:RAG_MEMORY="off" turns memory off (every question alone, as before).
 """
 
-import threading
+import json
 import re
+import threading
 from collections import deque
 from pathlib import Path
 
@@ -8237,6 +8252,21 @@ Rules:
   UNCHANGED. Do not add old topics to a new question.
 - Keep the user's own words where possible. Never answer the question.
   Never add facts that are not in the conversation."""
+
+
+# Added only when the user ticked files. The user can tick another file in the middle of a
+# chat; "this file" is then the ticked one, and not the file of the earlier answers.
+CHOSEN_INSTRUCTION = """
+
+The user has CHOSEN files for the last message (the line "Chosen files", names only):
+- "This file", "the document", "the paper", "it" and the like, when they mean a file,
+  are the CHOSEN files, never a file of an earlier answer. Write the chosen name
+  ("What is this file about?" becomes "What is budget.pdf about?").
+- Never write the name of a file that is not chosen.
+- A question about a file as a whole that names no topic ("Summarize it", "What are the
+  key points?") is about the chosen files: add no topic of the conversation.
+- Words that mean a person, a thing or a number in the conversation are completed as usual."""
+MAX_CHOSEN = 10           # names in the prompt; more are only counted
 
 
 class Standalone(BaseModel):
@@ -8300,10 +8330,37 @@ def last_failed():
     return getattr(_this_thread, "failed", False)
 
 
-def condense(conversation, question, model=None):
+def chosen_line(only):
+    names = sorted(Path(s).name for s in only)
+    more = f" and {len(names) - MAX_CHOSEN} more" if len(names) > MAX_CHOSEN else ""
+    return f"\n\nChosen files: {json.dumps(names[:MAX_CHOSEN], ensure_ascii=False)}{more}"
+
+
+def names_wrong_file(standalone, question, only, files):
+    """Did the rewriter write the name of a file that the user did not choose or type?"""
+    from rag.retriever import files_named_in
+    return bool(set(files_named_in(standalone, files)) - set(only) - set(files_named_in(question, files)))
+
+
+def files_to_search(question, standalone, files, only=None):
+    """
+    The files for this question, or None (all). In this order:
+      1. a file name that the USER typed (with the other file of "compare sun.html with it")
+      2. the chosen files (ticked, or /only)
+      3. a file name that the rewriter took from the conversation ("and on page 2?")
+    Before 2026-12-27, 3 came before 2: a new tick in the same chat did nothing.
+    """
+    from rag.retriever import files_named_in
+    if only and not files_named_in(question, files):
+        return only
+    return files_named_in(f"{question}\n{standalone}", files) or None
+
+
+def condense(conversation, question, model=None, only=None, files=()):
     """
     The standalone version of `question`, using the conversation so far.
     No history (first question), memory off, or an error -> the question unchanged.
+    only: the files that the user chose (stored sources); files: all files.
     """
     global failures
     _this_thread.failed = False
@@ -8314,9 +8371,10 @@ def condense(conversation, question, model=None):
     try:
         response = get_client().models.generate_content(
             model=model or config.get("GEMINI_MODEL"),
-            contents=f"Conversation:\n{conversation.as_text()}\n\nLast message: {question}",
+            contents=f"Conversation:\n{conversation.as_text()}\n\nLast message: {question}"
+                     + (chosen_line(only) if only else ""),
             config=types.GenerateContentConfig(
-                system_instruction=CONDENSE_INSTRUCTION,
+                system_instruction=CONDENSE_INSTRUCTION + (CHOSEN_INSTRUCTION if only else ""),
                 temperature=0.0,
                 response_mime_type="application/json",
                 response_schema=Standalone,
@@ -8328,6 +8386,8 @@ def condense(conversation, question, model=None):
         failures += 1
         _this_thread.failed = True
         return question
+    if only and names_wrong_file(standalone, question, only, files):
+        return question            # the user's own words are safer than a wrong file name
     return standalone or question
 ```
 
@@ -8502,7 +8562,7 @@ config.stop_if_wrong()     # Phase 8.1: a wrong setting ends the app here, with 
 from rag.embeddings import MODEL, embed_model_key
 from rag.generator import (NOT_FOUND_ANSWER, general_knowledge_enabled, generate_answer, split_citations,
                            streaming_enabled, use_fallback_model, user_message)
-from rag.retriever import (SearchResult, files_named_in, format_source, list_files, load_or_build_store,
+from rag.retriever import (SearchResult, format_source, list_files, load_or_build_store,
                            resolve_files, search)
 from rag.qdrant_store import search_mode
 from rag.query_rewriter import rewrite_enabled, rewrite_query
@@ -8931,16 +8991,16 @@ def main():
         try:
             # Phase 6.2: turn a follow-up ("and its moons?") into a standalone
             # question using the last few turns. Unchanged for a first question.
-            standalone = condense(conversation, question)
+            standalone = condense(conversation, question, only=only, files=files)
             if standalone != question:
                 print(f"(understood as: {standalone})")
             elif memory.last_failed():
                 print("(could not use the conversation for this question: it is searched alone)")
-            question = standalone
 
             # A file named in the question ("... in space_report.pdf?") filters this
             # question only; otherwise the /only filter (if any) applies.
-            sources = files_named_in(question, files) or only
+            sources = memory.files_to_search(question, standalone, files, only)
+            question = standalone
             if sources:
                 print(f"(searching only in: {', '.join(Path(s).name for s in sources)})")
 
@@ -11143,6 +11203,7 @@ MAX_ANSWERS = config.get("RAG_CACHE_ANSWERS")
 POINTS_BACK = re.compile(
     r"\b(it|its|they|them|their|theirs|he|him|his|she|her|hers|this|that|these|those|there|one|ones|same|"
     r"other|others|another|former|latter|above|previous|last|next|again|more|else|both)\b"
+    r"|\bthe (document|file|pdf|paper|report|slides)s?\b"      # which one? The chat can move to another file
     r"|^(and|but|or|so|also|then|what about|how about|why|how|when|where|who|which one)\W*$"
     r"|^(and|but|or|so|also|then|what about|how about)\b", re.IGNORECASE)
 
@@ -13148,7 +13209,7 @@ from rag.loaders import LOADERS
 from rag import chats, google_login, limits, memory, monitor, users
 from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
-from rag.retriever import files_named_in, format_source, resolve_files
+from rag.retriever import format_source, resolve_files
 from rag.reader import READER
 from rag.router import route_note
 from rag.session_cache import stands_alone
@@ -13669,12 +13730,12 @@ def answer_request(request, question, user, stream=None):
             if kept := conversation.kept.get(question, only):
                 return kept_answer(conversation, question, *kept)
         try:
-            standalone = condense(conversation, question)      # Phase 6.2: follow-up questions
+            standalone = condense(conversation, question, only=only, files=space.files)      # Phase 6.2: follow-ups
             condensed = not memory.last_failed()
             if not request.fresh and condensed:                # "and Mars?" is complete now: look again
                 if kept := conversation.kept.get(standalone, only):
                     return kept_answer(conversation, question, *kept)
-            sources = files_named_in(standalone, space.files) or only
+            sources = memory.files_to_search(question, standalone, space.files, only)
             if stream:
                 stream.check()
             answer, results, route, detail = answer_question(space.store, space.tables, standalone,

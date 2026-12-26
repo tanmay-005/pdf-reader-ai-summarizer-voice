@@ -130,3 +130,28 @@ def test_no_chunk_is_too_long_and_no_sentence_is_lost():
 def test_a_chunk_keeps_its_place():
     chunks = chunk_documents([Document("Word. " * 800, {"source": "a.pdf", "page": 7})], 230, 46, "tokens")
     assert len(chunks) > 1 and all(c.metadata["page"] == 7 for c in chunks)
+
+
+# ---- the files that the user ticked
+
+def test_the_order_of_the_files():
+    from rag.memory import files_to_search
+    files = ["data/a.txt", "data/b.pdf", "data/c.docx"]
+    assert files_to_search("What is a.txt about?", "What is a.txt about?", files, ["data/b.pdf"]) == ["data/a.txt"]
+    assert files_to_search("What is it about?", "What is a.txt about?", files, ["data/b.pdf"]) == ["data/b.pdf"]
+    assert files_to_search("What is it about?", "What is a.txt about?", files) == ["data/a.txt"]
+    assert files_to_search("How hot is it?", "How hot is the Sun?", files) is None
+    both = "How does a.txt compare with b.pdf?"
+    assert files_to_search("How does a.txt compare with it?", both, files) == ["data/a.txt", "data/b.pdf"]
+    assert files_to_search("How does a.txt compare with it?", both, files, ["data/b.pdf"]) == ["data/a.txt", "data/b.pdf"]
+
+
+def test_many_ticked_files_do_not_fill_the_prompt():
+    from rag.memory import MAX_CHOSEN, chosen_line
+    line = chosen_line([f"data/file{n:03}.txt" for n in range(200)])
+    assert line.count(".txt") == MAX_CHOSEN and line.endswith("and 190 more")
+
+
+def test_a_question_about_the_document_does_not_stand_alone():
+    assert not stands_alone("What is the document about?") and not stands_alone("Summarize the paper")
+    assert stands_alone("Which planet is the hottest?")

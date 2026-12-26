@@ -28,8 +28,9 @@ turn makes the prompt longer). /new forgets everything.
 $env:RAG_MEMORY="off" turns memory off (every question alone, as before).
 """
 
-import threading
+import json
 import re
+import threading
 from collections import deque
 from pathlib import Path
 
@@ -66,6 +67,21 @@ Rules:
   UNCHANGED. Do not add old topics to a new question.
 - Keep the user's own words where possible. Never answer the question.
   Never add facts that are not in the conversation."""
+
+
+# Added only when the user ticked files. The user can tick another file in the middle of a
+# chat; "this file" is then the ticked one, and not the file of the earlier answers.
+CHOSEN_INSTRUCTION = """
+
+The user has CHOSEN files for the last message (the line "Chosen files", names only):
+- "This file", "the document", "the paper", "it" and the like, when they mean a file,
+  are the CHOSEN files, never a file of an earlier answer. Write the chosen name
+  ("What is this file about?" becomes "What is budget.pdf about?").
+- Never write the name of a file that is not chosen.
+- A question about a file as a whole that names no topic ("Summarize it", "What are the
+  key points?") is about the chosen files: add no topic of the conversation.
+- Words that mean a person, a thing or a number in the conversation are completed as usual."""
+MAX_CHOSEN = 10           # names in the prompt; more are only counted
 
 
 class Standalone(BaseModel):
@@ -129,10 +145,37 @@ def last_failed():
     return getattr(_this_thread, "failed", False)
 
 
-def condense(conversation, question, model=None):
+def chosen_line(only):
+    names = sorted(Path(s).name for s in only)
+    more = f" and {len(names) - MAX_CHOSEN} more" if len(names) > MAX_CHOSEN else ""
+    return f"\n\nChosen files: {json.dumps(names[:MAX_CHOSEN], ensure_ascii=False)}{more}"
+
+
+def names_wrong_file(standalone, question, only, files):
+    """Did the rewriter write the name of a file that the user did not choose or type?"""
+    from rag.retriever import files_named_in
+    return bool(set(files_named_in(standalone, files)) - set(only) - set(files_named_in(question, files)))
+
+
+def files_to_search(question, standalone, files, only=None):
+    """
+    The files for this question, or None (all). In this order:
+      1. a file name that the USER typed (with the other file of "compare sun.html with it")
+      2. the chosen files (ticked, or /only)
+      3. a file name that the rewriter took from the conversation ("and on page 2?")
+    Before 2026-12-27, 3 came before 2: a new tick in the same chat did nothing.
+    """
+    from rag.retriever import files_named_in
+    if only and not files_named_in(question, files):
+        return only
+    return files_named_in(f"{question}\n{standalone}", files) or None
+
+
+def condense(conversation, question, model=None, only=None, files=()):
     """
     The standalone version of `question`, using the conversation so far.
     No history (first question), memory off, or an error -> the question unchanged.
+    only: the files that the user chose (stored sources); files: all files.
     """
     global failures
     _this_thread.failed = False
@@ -143,9 +186,10 @@ def condense(conversation, question, model=None):
     try:
         response = get_client().models.generate_content(
             model=model or config.get("GEMINI_MODEL"),
-            contents=f"Conversation:\n{conversation.as_text()}\n\nLast message: {question}",
+            contents=f"Conversation:\n{conversation.as_text()}\n\nLast message: {question}"
+                     + (chosen_line(only) if only else ""),
             config=types.GenerateContentConfig(
-                system_instruction=CONDENSE_INSTRUCTION,
+                system_instruction=CONDENSE_INSTRUCTION + (CHOSEN_INSTRUCTION if only else ""),
                 temperature=0.0,
                 response_mime_type="application/json",
                 response_schema=Standalone,
@@ -157,4 +201,6 @@ def condense(conversation, question, model=None):
         failures += 1
         _this_thread.failed = True
         return question
+    if only and names_wrong_file(standalone, question, only, files):
+        return question            # the user's own words are safer than a wrong file name
     return standalone or question
