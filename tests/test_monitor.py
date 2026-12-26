@@ -15,12 +15,6 @@ from rag import limits, log, monitor, users
 pytestmark = pytest.mark.models
 
 
-@pytest.fixture(autouse=True)
-def fresh():
-    monitor._last.clear()
-    monitor._kept.clear()
-
-
 def health(client):
     reply = client.get("/health")
     return reply.status_code, reply.json()

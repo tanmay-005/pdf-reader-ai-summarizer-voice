@@ -15,6 +15,7 @@ Only the fast ones: python -m pytest -m "not models"
 import os
 import shutil
 import tempfile
+from collections import deque
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -34,7 +35,7 @@ os.environ.update(GEMINI_API_KEY="not-a-real-key", RAG_DATA_FOLDER=str(HOME / "d
 
 from google.genai import errors                            # noqa: E402
 
-from rag import generator, log                         # noqa: E402
+from rag import generator, log, monitor                 # noqa: E402
 from rag.evaluation import load_eval_documents             # noqa: E402
 
 SAMPLES = sorted(load_eval_documents())                    # the 11 public files, not all of data/
@@ -101,6 +102,13 @@ def no_real_gemini(monkeypatch):
     monkeypatch.setattr(generator, "_sleep", lambda seconds: None)
     monkeypatch.setattr(generator, "_fallback", None)
     monkeypatch.setattr(generator, "_used_up", {})
+
+
+@pytest.fixture(autouse=True)
+def fresh_monitor(monkeypatch):
+    """The server keeps these between requests; a test must not see those of the test before."""
+    monkeypatch.setattr(monitor, "_kept", {})
+    monkeypatch.setattr(monitor, "_last", deque(maxlen=monitor.STREAK))
 
 
 @pytest.fixture
