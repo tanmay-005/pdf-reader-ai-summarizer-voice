@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-27. Phase 8.6 (monitoring) built; Phase 8 complete. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
+**Last updated:** 2026-12-27. Phase 8.6 (monitoring) built; Phase 8 complete. Next: the restructuring (steps R1 to R7, section 48), then Phase 9 (deployment). Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
 
 ---
 
@@ -3920,6 +3920,13 @@ $env:GEMINI_MODEL="gemini-3.8-flash"        # another main model (default: gemin
 $env:GEMINI_FALLBACK_MODEL="off"            # no fallback when the daily limit is used up (default: gemini-3.8-flash)
 # In the app (Phase 5.3): Summarize space_report.pdf   /   What is each section of the attention paper about?
 python -m rag.api                         # Phase 7.1 + 7.2: the server; open http://127.0.0.1:8000 (the page) or /docs (the API test page)
+python -m rag.log                         # Phase 8.2: the last problems
+python -m rag.log 3f9a1c20                # Phase 8.2: everything about one error number
+python -m rag.monitor                     # Phase 8.6: questions, failures, times (in the browser: /status; for a machine: /health)
+python -m pytest -m "not models"          # Phase 8.3: the fast tests, the same command as GitHub
+python -m pytest -m models                # Phase 8.3: the tests with the search models
+node --test tests/page.test.mjs           # Phase 8.3: the tests of the page
+$env:RAG_ACCOUNTS="on"                    # Phase 8.4: guests and sign-in with Google (default: off = only you)
 ```
 
 ---
@@ -3967,6 +3974,62 @@ python -m rag.api                         # Phase 7.1 + 7.2: the server; open ht
 | `6ff5a37` | Add a web page for asking questions about your documents (Phase 7.2, KaTeX, prompt style rules) |
 | `0a08621` | Show plain messages when Gemini is busy or the limit is used up (replaces the router retry; notes repair) |
 | `bca6418` | Stop retrying Gemini calls when the daily limit is used up |
+| `47f897e` | Check that the new answer rules keep answers correct on flash-lite |
+| `7ded16f` | Read answers aloud with the browser's most natural voice |
+| `84bbe83` | Use Flash-Lite by default and fall back to 3.8-flash at the daily limit |
+| `b262221` | Check whole-document answers on gemini-3.5-flash-lite |
+| `d5352e7` | Show the best passages when Gemini cannot answer |
+| `a4f1453` | Add form-request questions to the answer test |
+| `4c9ab56` | Join PDF words that a font change split apart |
+| `451bb9f` | Keep the BM25 average length at 20 after testing it |
+| `959c5f3` | Add a long-document test set of 16 public files |
+| `7ac8ea5` | Add 60 grid questions for the three long PDFs |
+| `d076796` | Add 40 grid questions for the two scanned NASA notes |
+| `e82e841` | Add 40 grid questions for the two long Word reports |
+| `4c14047` | Add 40 grid questions for the two NASA slide decks |
+| `f4e96bc` | Add 40 grid questions for the two Wikipedia articles |
+| `699e688` | Add 40 grid questions for the two Gutenberg books |
+| `61f54ac` | Add 40 table questions for the CSV and Excel files |
+| `ba9d79a` | Run the first retrieval and table tests on the long-document set |
+| `49e7e73` | Let the reranker keep good chunks that MIN_SCORE would drop |
+| `d427464` | Store empty table cells as NULL so MAX and MIN skip them |
+| `f287b84` | Find the real header row in Excel sheets that start with a title |
+| `c7f739c` | Show original column names only as labels and grade rounded numbers |
+| `0792481` | Add a log of every error and fix since the first commit |
+| `753a281` | Join PDF words that were split at the end of a line |
+| `44d6583` | Remove repeated page headers, footers and page numbers from PDFs |
+| `9bc16e8` | Remove source lists and link boxes from web pages |
+| `eefb53a` | Tell Gemini which tables are only a part of a bigger one |
+| `9adfb75` | Add an answer test for long documents and its first 27 results |
+| `830c521` | Give the reranker 30 candidates instead of 20 |
+| `4bb0712` | Put the table title in every row of a Word table |
+| `0f41c2f` | Add the full answer test results for long documents |
+| `7ebdec7` | Remember where each answer came from for follow-up questions |
+| `bca6b53` | Give Gemini the title page when one document is asked about |
+| `dc54805` | Show the answer in the web page while Gemini writes it |
+| `0dc5972` | Rename the app from Doc Ask to DocTalkie |
+| `1542034` | Answer greetings and thanks without calling Gemini |
+| `e51ead2` | Keep the answers of a chat for an hour and reuse them |
+| `b199c32` | Record the Gemma 4 test and why it is not a fallback |
+| `cdb7cbd` | Plan the production and deployment phases |
+| `d93085e` | Remove the old Tkinter app and its libraries |
+| `611cb58` | Repeat the long-document answer test after the follow-up fixes |
+| `387bd80` | Add a README with a live demo, diagrams and measured scores |
+| `4718966` | Make the README diagrams easier to read |
+| `b5774d9` | Show tables in answers and round calculated numbers |
+| `22e00a1` | Move all settings into one config file and check them at start |
+| `ddf00a7` | Show the new settings example in the learning notes |
+| `e4b9463` | Write a private log and limit the time lost when Gemini fails |
+| `a077a95` | Add automatic tests that run on GitHub at each push |
+| `0d9fff2` | Show the test result in the README and explain the tests |
+| `0c4144d` | Give each user a separate space and add guest access |
+| `fe92fec` | Save the chats of each user in a database |
+| `752ec08` | Add sign-in with Google and accounts that stay |
+| `2a9843f` | Limit what one visitor can use and read files in a separate process |
+| `875873b` | Add a health check and a private status page |
+| `8d3a1f7` | Start every test with an empty monitor |
+| `fa049e8` | Answer from the ticked file when it changes in a chat |
+| `fb7e294` | Write the answer again when Gemini stops in the middle |
 
 Commit style: verb-first descriptive titles (no "RAG Step N").
 
@@ -4057,7 +4120,49 @@ Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so tha
 | 8.5 Limits and safety ✅ | Questions per user per day, number and size of files, a time limit for reading a file, `/docs` off, delete my account and data | One user cannot use all 500 daily calls or fill the disk |
 | 8.6 Monitoring ✅ | A health address, calls used today, answer times, failures | We see a problem before a user tells us |
 
-**8.4 is the most important step.** Today everyone who opens the page shares one `data/` folder and can delete every file.
+**8.4 was the most important step.** Before it, everyone who opened the page shared one `data/` folder and could delete every file.
+
+**Restructuring: before Phase 9.** (Planned 2026-12-27, not started. The code grew step by step and needs order before the deployment.)
+
+What the measurement of 2026-12-27 showed:
+
+| Finding | Why it matters |
+|---|---|
+| 43 Python files in one folder (`rag/`) | Hard to see what belongs together |
+| 13 of them are only for evaluations, and the app imports one of them | The server does not need them |
+| `rag/api.py` has 955 lines, `web/app.js` 1,145 | One small change can break another part |
+| Some files need each other in a circle | Another order of imports can stop the app at the start |
+| The app writes to several folders (`data`, `users`, `logs`, the index) | On a server, one forgotten folder means lost data |
+| Loading the Python libraries takes about 5 s | A slow start after each restart |
+
+| Step | What | Done when |
+|---|---|---|
+| R1 Measure | Save the start time, search time, memory and upload time; a test that starts the real server | The numbers are in these notes |
+| R2 Folders | Sort `rag/` into the groups below; only move, change nothing | All tests pass, `python -m rag.api` works as before |
+| R3 Split big files | `api.py` by topic, `app.js` into parts, the terminal app out of the answer code | No file has more than about 500 lines |
+| R4 Remove the circles | Each group uses only the groups below it; the app needs no evaluation file | A test checks the order of the groups |
+| R5 One data folder | Everything that the app writes goes into one place; old data still works | A backup is one copy; ready for a Docker volume |
+| R6 Speed and crash tests | Load heavy libraries only when needed; many users at once, a stop during an upload, a full disk, a damaged index | The app starts faster than in R1 and survives each test |
+| R7 Clean up | Remove unused parts (decision: Chroma?), update the notes and the README | Less to install on the server |
+
+```
+rag/
+  server/      web addresses, users, sign-in, limits, monitoring
+  documents/   read files, OCR, cut into parts
+  search/      embeddings, index, reranker
+  answers/     Gemini, router, memory, tables, summaries
+  evals/       all evaluations, not needed by the app
+  config.py    settings
+  log.py       log
+```
+
+**The rules:**
+1. Moving code and changing code are never in the same commit.
+2. After each step all tests pass, here and on GitHub, before the next step starts.
+3. Files, chats and accounts of users are not touched without a copy and an approval.
+4. Each step is one commit, so we can always go back.
+
+New folders do not make the app faster (R2 to R4 make changes safer). The speed and the stability come from R5 and R6.
 
 **Phase 9: Deployment.**
 
@@ -4086,7 +4191,7 @@ Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so tha
 2. **Sign-in (8.4).** Suggestion: sign in with Google, so that we never store passwords.
 3. **How many questions each user gets (8.5).** One question uses 2 or 3 calls, so 500 calls are about 170 to 250 questions a day for ALL users together.
 
-**For a demo before Phase 8:** the VS Code Ports tab (Private, or Public only for people we trust). There is no sign-in yet, so take private files out of `data/` first.
+**For a demo before Phase 8:** the VS Code Ports tab (Private, or Public only for people we trust). Set `RAG_ACCOUNTS=on` first: then visitors do not see your files.
 
 Along the way: compare what we built by hand with how LangChain / LlamaIndex do the same things.
 
@@ -4103,7 +4208,7 @@ Known weak points and open decisions in what we are building. These come first.
 - **Long-document test set** (2026-12-20, section 36): step 1 done, 16 public files in 8 formats (`eval/long_documents.json`, `scripts/get_long_docs.py`); step 2: PDF questions done (60, `eval/long_questions/pdf.json`, the grid); next: the other formats, then all tests on it; scanned_pdf questions done; docx questions done; pptx questions done; html questions done; txt questions done; tables questions done; tests run 2026-12-21: retrieval 76% (file mode) / 74% (all files), tables 26/40; fix 1 done (reranker rescue, RESCUE_SCORE -5: retrieval 76% -> 81%); fix 2 done (empty cells as NULL); fix 3 done (Excel header row, original column names in the schema); retest: retrieval 81%/78%, tables 34/40, short sets unchanged; open: summary-sheet confusion (ex06/11/12), side-by-side blocks (pc09); text cleanup done (hyphens, page headers and footers, HTML source lists): retrieval 84%/80%
 - ~~**Streaming in the web page (6.3):**~~ done (2026-12-23, section 36): `POST /ask/stream`, one JSON object per line
 - ~~**Delete a file from the web page:**~~ ✅ built in 7.2: `DELETE /files/{name}` (the file and its chunks; ⋯ menu → Delete with a confirmation)
-- **Chats on the server:** "Your chats" lives in the browser (`localStorage`). Chats on every device need a database and user accounts (Phase 8)
+- **Chats on the server:** done in Phase 8.4 (part 2)
 
 **B. Additional features: to add AFTER production (we keep changing the app while it is deployed).**
 New things for the user. Not part of the build now.
