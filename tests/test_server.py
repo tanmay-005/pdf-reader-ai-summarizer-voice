@@ -242,3 +242,9 @@ def test_the_owner_has_no_limits(web, ask, monkeypatch):
         monkeypatch.setenv(name, "1")
     assert [ask(fresh=True).status_code for _ in range(4)] == [200] * 4
     assert web.get("/limits").json() == {} and web.get("/docs").status_code == 200
+
+
+def test_the_owner_sees_the_status_page(web):
+    assert web.get("/me").json()["user"]["admin"] and web.get("/stats").json()["today"]["calls_limit"] is None
+    page = web.get("/status")
+    assert page.status_code == 200 and "status.js" in page.text and "style=" not in page.text      # CSP: no inline style

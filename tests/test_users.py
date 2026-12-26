@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from rag import api, reader, spaces, users
 
 pytestmark = pytest.mark.models
-OPEN_TO_ALL = {"/", "/me", "/guest", "/login/google", "/login/google/callback"}                 # every other address needs a user
+OPEN_TO_ALL = {"/", "/health", "/me", "/guest", "/login/google", "/login/google/callback"}                 # every other address needs a user
 SECRET = b"The Zorblax probe weighs 77 kg and flies to Titan."
 QUESTION = "How much does the Zorblax probe weigh?"
 

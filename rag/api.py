@@ -11,6 +11,8 @@ a test script, or curl.
     GET  /login/google   "Sign in with Google"; POST /logout ends the session
     POST /leave    delete the user with all files and chats
     GET  /chats    all chats of the user; DELETE one or all, PATCH the title
+    GET  /health   is the app healthy? For an uptime service (Phase 8.6)
+    GET  /status   the numbers of the app, only for the admin; the data is /stats
     GET  /files    the indexed files
     POST /upload   send a file: it is checked, saved to data/, and indexed
                    (only the new file: incremental indexing, Phase 2.4)
@@ -67,7 +69,7 @@ from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time
                            user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
-from rag import chats, google_login, limits, memory, users
+from rag import chats, google_login, limits, memory, monitor, users
 from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, resolve_files
@@ -113,6 +115,12 @@ async def lifespan(app):
     log.event("stop")
 
 
+def limit_error(e):
+    """The answer for a LimitReached. A stream has the status 200, so it needs this line in the log."""
+    log.event("limit", what=e.what)
+    return HTTPException(429, str(e))
+
+
 def warm_up_reader():
     try:
         READER.warm_up()
@@ -149,9 +157,15 @@ def current_user(request: Request):
     return user
 
 
+def is_admin(user):
+    """May this user see the numbers of the app? On your own computer: the owner."""
+    email = config.get("RAG_ADMIN_EMAIL").lower()
+    return user == users.OWNER or bool(email) and user.kind == "google" and user.name.lower() == email
+
+
 def about(user):
     """What the page may know. `key`: under this name the browser saves the chats of this user."""
-    return {"kind": user.kind, "name": user.name, "key": user.id[:12]}
+    return {"kind": user.kind, "name": user.name, "key": user.id[:12], "admin": is_admin(user)}
 
 
 @app.get("/me")
@@ -182,7 +196,7 @@ def start_as_guest(request: Request, response: Response):
         try:
             limits.start_guest(request.client.host if request.client else "")
         except limits.LimitReached as e:
-            raise HTTPException(429, str(e))
+            raise limit_error(e)
         user, token = users.new_guest()
         try:
             SPACES.fill_with_samples(user)
@@ -381,7 +395,7 @@ def upload(file: UploadFile = File(...), user: User = Depends(current_user)):
         with limits.at_once(user), SPACES.use(user) as space, space.lock:
             return add_file(user, space, name, content)
     except limits.LimitReached as e:
-        raise HTTPException(429, str(e))
+        raise limit_error(e)
 
 
 def add_file(user, space, name, content):
@@ -497,6 +511,7 @@ def logged_answer(request, question, user, stream=None):
             raise error from None
         finally:
             limits.end_question(user, facts.get("calls", 0))
+            monitor.question_ended(outcome)
             line = {k: v for k, v in facts.items() if k != "id"}
             log.event("question", level=level, outcome=outcome, seconds=round(time.monotonic() - begin, 1),
                       chars=len(question), **line)
@@ -514,7 +529,7 @@ def saved_answer(request, question, user, stream=None):
         with limits.at_once(user):
             return answer_and_save(request, question, user, stream)
     except limits.LimitReached as e:
-        raise HTTPException(429, str(e))
+        raise limit_error(e)
 
 
 def answer_and_save(request, question, user, stream):
@@ -821,6 +836,34 @@ def delete_all_chats(user: User = Depends(current_user)):
     deleted = chats.delete(user.id)
     SPACES.forget_chats(user)
     return {"deleted": deleted}
+
+
+# ---------------------------------------------------------------- monitoring (Phase 8.6, rag/monitor.py)
+
+@app.api_route("/health", methods=["GET", "HEAD"])        # an uptime service often sends HEAD
+def get_health():
+    """For a machine: 200 if everything works, else 503. Public, so only names of parts."""
+    parts = monitor.health()
+    good = all(v == "ok" for v in parts.values())
+    return JSONResponse({"status": "ok" if good else "failing", **parts}, 200 if good else 503,
+                        headers={"Cache-Control": "no-store"})
+
+
+def only_admin(user):
+    if not is_admin(user):
+        raise HTTPException(404, "Not Found")               # not 403: that would say "there is something here"
+
+
+@app.get("/stats")
+def get_stats(user: User = Depends(current_user)):
+    only_admin(user)
+    return monitor.stats()
+
+
+@app.get("/status", include_in_schema=False)
+def status_page(user: User = Depends(current_user)):
+    only_admin(user)
+    return FileResponse(WEB_FOLDER / "status.html")
 
 
 # ---------------------------------------------------------------- the web page

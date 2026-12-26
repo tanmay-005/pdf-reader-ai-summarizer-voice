@@ -17,7 +17,7 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 - Repo: https://github.com/tanmay-005/pdf-reader-ai-summarizer-voice
 - This file (raw, easiest to read): https://raw.githubusercontent.com/tanmay-005/pdf-reader-ai-summarizer-voice/main/docs/RAG_LEARNING_NOTES.md
 
-**Last updated:** 2026-12-25. Phase 8.5 (limits and safety) built. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
+**Last updated:** 2026-12-27. Phase 8.6 (monitoring) built; Phase 8 complete. Basic RAG pipeline complete (Steps 1–5). Phase 1 (evaluation) done. Phase 2 done: 2.1 (Word, Excel, PowerPoint, HTML), 2.2 (better PDF reading), 2.3 (OCR), 2.4 (incremental indexing). Phase 4.1 done: ChromaDB (4.1a) and Qdrant (4.1b, now the default; also tested as a Docker server). Phase 4.2 done: hybrid search (BM25 keywords + embeddings, DBSF fusion) on Qdrant. Phase 4.3 done: reranking with a cross-encoder. Phase 4.4 done: query rewriting (built and measured; off by default). Two checks done after it: a distinctive keyword match now passes MIN_SCORE (4.2b), and 8 messy questions confirm rewriting can stay off (4.4b). Phase 4.5 done: metadata filtering (/only a file or a type; file names in the question). Phase 4.6 done: two BGE embedding models compared; MiniLM stays the default (same result inside the full pipeline). Phase 4.6b: labelled general knowledge, built and tested but OFF by default (finish after deployment). Phase 5.1 done: text-to-SQL over CSV/Excel tables (`/table`), 13/13 table questions vs 6/13 with search. Phase 5.2 done: the app routes each question to SQL or search by itself, with safe fallbacks (routing 46/50; 13/13 table questions through the router). Phase 5 complete. Phase 6.1 done: the app lists only the sources the answer cites (3.74 → 1.15 per answer; 51/51 cite a correct source). Phase 3 (smarter chunking) skipped for now. Phase 6.2 done: conversation memory by question condensing (follow-ups 2/13 → 12/13; `/new` forgets). Phase 6.3 done: streaming answers (first words after about 1 s). Phase 6.4 done: guardrails against prompt injection in documents (attacks that worked 6/14 → 0/14). Phase 6 complete. Phase 3.1 done (after Phase 6): token-based chunking, tokens 230/46 is the new default (no chunk longer than the model reads; long-document test hit@4 98% → 100%). Phase 3.2 done: Markdown split at headings, the heading path in every chunk, paragraph breaks (same-layout sections: heading questions at rank 1 4/15 → 15/15). A real research paper found two PDF loader bugs (joined words, missed headings): its retrieval went 33% → 94%. Phase 5.3 done: whole-document questions ("Summarize it", "What is each section about?") get a third route that reads the whole file (routing 30/30; 18/18 summaries fully supported by the document; map-reduce for long documents, as good as one call: 4/4 supported, coverage 98%). Phase 3.3 done: chunk sizes compared through the real app search and Gemini's answers; 230/46 stays (answers tie 81/82; over 254 tokens is worse; overlap no effect). Phase 3 complete. Phase 7.1 done: a FastAPI backend (`/files`, `/upload`, `/ask`) that uses the same answer code, with a conversation for each chat, one lock around the index, and checked uploads. Next is Phase 7.2 (the web page).
 
 ---
 
@@ -64,12 +64,13 @@ The loop: I ask you → you explain and suggest → I take a suggestion to Claud
 40. Phase 8.3: Automatic tests
 41. Phase 8.4: Separate users
 42. Phase 8.5: Limits and safety
-43. Problems we hit and how we fixed them
-44. Concept questions I asked
-45. How to run everything
-46. Commit history
-47. Roadmap (what's next)
-48. Appendix: full source code
+43. Phase 8.6: Monitoring
+44. Problems we hit and how we fixed them
+45. Concept questions I asked
+46. How to run everything
+47. Commit history
+48. Roadmap (what's next)
+49. Appendix: full source code
 
 ---
 
@@ -2454,7 +2455,7 @@ python -m rag.api
 # then open http://127.0.0.1:8000
 ```
 
-The design is the FINAL mockup of section 47 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
+The design is the FINAL mockup of section 48 (7.2 decisions): laptop, tablet and phone layouts, borderless, light and dark.
 
 | Part | What it does | API call |
 |---|---|---|
@@ -3633,7 +3634,66 @@ The search model does one thing at a time. A document with 5,000 parts would hol
 
 **Question for you:** why does a question that failed still count?
 
-## 43. Problems we hit and how we fixed them
+## 43. Phase 8.6: Monitoring
+
+**Goal:** we see a problem before a user tells us. When the app is on a server, nobody looks at a terminal.
+
+### Three ways to look at the app
+
+| Who looks | Address | What it shows |
+|---|---|---|
+| A machine | `GET /health` (public) | 200 if all is good, else 503 and the name of the part |
+| You | `/status` in the browser (only the admin) | Numbers of today and 14 days, answer times, last problems |
+| You, without a browser | `python -m rag.monitor` | The same numbers as text |
+
+An **uptime service** calls `/health` every few minutes and sends an email if the status is not 200. We connect one in Phase 9, because it needs a public address.
+
+### "The server runs" is not "the app works"
+
+If Gemini refuses every question, the server is still up. So `/health` has three parts:
+
+| Part | "failing" means |
+|---|---|
+| `database` | The app cannot read the sessions |
+| `disk` | Less free space than `RAG_MIN_FREE_MB` |
+| `answers` | The last 5 questions all failed, and the last one was less than one hour ago |
+
+- One failed question is no alarm. If an alarm comes for each small thing, people stop reading it.
+- `/health` does **not** ask Gemini itself. Every 5 minutes is 288 calls a day, and we have only 500.
+- It is public, so it shows only names of parts, and no numbers or error texts.
+
+### Who is the admin?
+
+- On your own computer (`RAG_ACCOUNTS=off`): you.
+- On the server: the Google account in `RAG_ADMIN_EMAIL`. Empty means nobody. The link is in the settings menu.
+- The address must be checked by Google (`email_verified` in the token). Without this, a person could try to make an account with the address of the admin.
+- Others get 404 and not 403. "Forbidden" would say that there is something to find.
+
+### The numbers come from the log
+
+There is no new database. `rag/monitor.py` reads the log of Phase 8.2, which has no questions, file names or email addresses. So the page has none of them either.
+
+- **A day is a day of Google** (midnight in California), so "calls today" fits the limit.
+- **Typical time = median**, not the average. One answer of 60 s changes the average of ten answers a lot, and the median almost not.
+- **Slow = 95th percentile:** 95% of the answers were as fast as this, or faster.
+- Kept answers (0 s) and failed ones are left out of the times: they would hide a slow app.
+- The result is used again for 20 s, so a page that refreshes does not read the log each time.
+
+A limit that stopped a user is now also in the log (`limit`, with the kind of limit). If many visitors meet it, the limits are too low.
+
+### The page
+
+`web/status.html`, `status.css` and `status.js`: small tiles, one column for each day, a table with the same numbers, and the last problems with their error number. It refreshes each minute. With an error number, `python -m rag.log <number>` shows the whole request.
+
+### Tests
+
+13 new tests, and 10 planted faults: 10 of 10 caught.
+
+**Limits that stay:** if the whole server is off, `/health` cannot answer. That is why the uptime service must be somewhere else. The streak of failed answers is in memory, so a restart forgets it.
+
+**Question for you:** why must the alarm service not run on the same server as the app?
+
+## 44. Problems we hit and how we fixed them
 
 | Problem | Cause | Fix / lesson |
 |---|---|---|
@@ -3729,7 +3789,7 @@ The search model does one thing at a time. A document with 5,000 parts would hol
 
 ---
 
-## 44. Concept questions I asked
+## 45. Concept questions I asked
 
 **"So overlap is for when the size doesn't match the chunk size?"**
 No. Two different jobs:
@@ -3755,7 +3815,7 @@ Lessons: the similarity threshold is a cliff (0.29 = nothing, 0.30 = an answer);
 
 ---
 
-## 45. How to run everything (PowerShell, from the project folder)
+## 46. How to run everything (PowerShell, from the project folder)
 
 ```powershell
 .\.venv\Scripts\python.exe -m rag.config         # Phase 8.1: every setting, its value and where it comes from
@@ -3831,7 +3891,7 @@ python -m rag.api                         # Phase 7.1 + 7.2: the server; open ht
 
 ---
 
-## 46. Commit history (RAG part)
+## 47. Commit history (RAG part)
 
 | Commit | Message |
 |---|---|
@@ -3879,7 +3939,7 @@ Commit style: verb-first descriptive titles (no "RAG Step N").
 
 ---
 
-## 47. Roadmap (what's next)
+## 48. Roadmap (what's next)
 
 Order: **Phase 1 → 2 → 4 → 5 → 3 → 6 → 7 → 8.** Done: **Phase 1** ✅, **Phase 2** ✅ (2.1–2.4). **4.1** ✅ (ChromaDB + Qdrant), **4.2** ✅ (hybrid search), **4.3** ✅ (reranking), **4.4** ✅ (query rewriting, off by default). **4.5** ✅ (metadata filtering), **4.6** ✅ (embedding models compared; MiniLM stays), **4.6b** (labelled general knowledge: built, off by default, finish after deployment). **5.1** ✅ (text-to-SQL), **5.2** ✅ (routing). Phase 5 complete. **6.1** ✅ (cited sources only), **6.2** ✅ (conversation memory), **6.3** ✅ (streaming), **6.4** ✅ (guardrails). Phase 6 complete. **3.1** ✅ (token-based chunking, done after Phase 6), **3.2** ✅ (structure-aware chunking). **5.3** ✅ (whole-document questions). **3.3** ✅ (chunk sizes: 230/46 stays). Phase 3 complete. **7.1** ✅ (FastAPI backend). Next up: **Phase 7.2** (the web page).
 
@@ -3962,7 +4022,7 @@ Before it: the 60-question answer test on Flash Lite (`long_answers_v3`), so tha
 | 8.3 Automated tests (pytest) ✅ | Our offline checks as real tests, with a fake Gemini (0 calls) | One command runs all; GitHub runs them at each push |
 | 8.4 Separate users ✅ | Sign-in; each user has their own documents, tables, chats and saved answers. Chats move from the browser to a database | User A cannot list, ask about or delete a file of user B (tested on every endpoint) |
 | 8.5 Limits and safety ✅ | Questions per user per day, number and size of files, a time limit for reading a file, `/docs` off, delete my account and data | One user cannot use all 500 daily calls or fill the disk |
-| 8.6 Monitoring | A health address, calls used today, answer times, failures | We see a problem before a user tells us |
+| 8.6 Monitoring ✅ | A health address, calls used today, answer times, failures | We see a problem before a user tells us |
 
 **8.4 is the most important step.** Today everyone who opens the page shares one `data/` folder and can delete every file.
 
@@ -4021,7 +4081,7 @@ New things for the user. Not part of the build now.
 
 ---
 
-## 48. Appendix: full source code
+## 49. Appendix: full source code
 
 The exact current code of every RAG file, plus config files. (`.env` is not included; it holds my private API key.)
 
@@ -11206,6 +11266,7 @@ SETTINGS = {
     "GOOGLE_CLIENT_ID": Setting("", "for \"Sign in with Google\" (empty = only guests); console.cloud.google.com"),
     "GOOGLE_CLIENT_SECRET": Setting("", "the secret that belongs to it", secret=True),
     "RAG_PUBLIC_URL": Setting("", "the address that visitors type (empty = http://127.0.0.1 and the port)"),
+    "RAG_ADMIN_EMAIL": Setting("", "the Google account that may open /status (empty = nobody)"),
     "RAG_GUEST_HOURS": Setting(24, "a guest who does not come back for this time is deleted, with all files"),
     "RAG_OPEN_SPACES": Setting(50, "users whose index stays open in memory"),
     # --- limits for visitors (only with accounts; rag/limits.py) ---
@@ -12184,7 +12245,9 @@ def finish(code, state, cookie_state):
         raise LoginError(type(e).__name__) from None
     if not secrets.compare_digest(str(facts.get("nonce", "")).encode(), nonce.encode()):
         raise LoginError("wrong nonce")
-    return Person(facts["sub"], str(facts.get("email") or "Google user"))
+    # Only an address that Google has checked: the admin is found by it (RAG_ADMIN_EMAIL)
+    return Person(facts["sub"], str(facts["email"]) if facts.get("email") and facts.get("email_verified") is True
+                  else "Google user")
 
 
 def _checked(token):
@@ -12247,7 +12310,11 @@ _addresses = Counter()        # (day, address) -> new guests. Only in memory: we
 
 
 class LimitReached(Exception):
-    """The text is for the user."""
+    """The text is for the user. what: one word for the log."""
+
+    def __init__(self, what, text):
+        super().__init__(text)
+        self.what = what
 
 
 def _google_now():
@@ -12320,12 +12387,12 @@ def start_question(user):
     if user == users.OWNER:
         return
     if used(EVERYBODY, "calls") >= config.get("RAG_DAY_CALLS"):
-        raise LimitReached(f"DocTalkie runs on a free plan, and all visitors together used it up for today. {_again()}")
+        raise LimitReached("calls", f"DocTalkie runs on a free plan, and all visitors together used it up for today. {_again()}")
     limit = question_limit(user)
     if not take(_key(user), "questions", limit):
         more = (" With a Google account you get more questions."
                 if user.kind == "guest" and config.get("GOOGLE_CLIENT_ID") else "")
-        raise LimitReached(f"You used your {limit} questions for today. {_again()}{more}")
+        raise LimitReached("questions", f"You used your {limit} questions for today. {_again()}{more}")
 
 
 def end_question(user, calls):
@@ -12347,7 +12414,7 @@ def at_once(user):
         return
     with _lock:
         if _working[user.id] >= AT_ONCE:
-            raise LimitReached("Your other questions or files are not ready yet. Wait a moment.")
+            raise LimitReached("at_once", "Your other questions or files are not ready yet. Wait a moment.")
         _working[user.id] += 1
     try:
         yield
@@ -12379,10 +12446,10 @@ def start_guest(address):
         for old in [k for k in _addresses if k[0] != key[0]]:
             del _addresses[old]
         if _addresses[key] >= config.get("RAG_GUESTS_PER_ADDRESS"):
-            raise LimitReached(f"Too many new guests came from your internet address today. {_again()}")
+            raise LimitReached("guest_address", f"Too many new guests came from your internet address today. {_again()}")
         _addresses[key] += 1
     if not take(EVERYBODY, "guests", config.get("RAG_DAY_GUESTS")):
-        raise LimitReached(f"There were too many new guests today. {_again()}")
+        raise LimitReached("guests", f"There were too many new guests today. {_again()}")
 
 
 # ---- files
@@ -12390,7 +12457,7 @@ def start_guest(address):
 def _check_disk():
     free = shutil.disk_usage(users.folder()).free // 2**20
     if free < config.get("RAG_MIN_FREE_MB"):
-        raise LimitReached("The server has no space for more files at the moment. Try again later.")
+        raise LimitReached("disk", "The server has no space for more files at the moment. Try again later.")
 
 
 def files_of(space):
@@ -12409,11 +12476,11 @@ def start_upload(user, space, name, size):
     if old.exists():
         number, total = number - 1, total - old.stat().st_size
     if number + 1 > config.get("RAG_USER_FILES"):
-        raise LimitReached(f"You have {number} files, and that is the limit. Delete one first.")
+        raise LimitReached("files", f"You have {number} files, and that is the limit. Delete one first.")
     if total + size > config.get("RAG_USER_MB") * 2**20:
-        raise LimitReached(f"Your files can have {config.get('RAG_USER_MB')} MB together. Delete one first.")
+        raise LimitReached("files", f"Your files can have {config.get('RAG_USER_MB')} MB together. Delete one first.")
     if not take(_key(user), "uploads", config.get("RAG_USER_UPLOADS")):
-        raise LimitReached(f"You added {config.get('RAG_USER_UPLOADS')} files today, and that is the limit. {_again()}")
+        raise LimitReached("uploads", f"You added {config.get('RAG_USER_UPLOADS')} files today, and that is the limit. {_again()}")
 
 
 def overview(user, space):
@@ -12589,6 +12656,421 @@ if __name__ == "__main__":
     work()
 ```
 
+### `rag/monitor.py`
+
+```python
+"""
+MONITORING: IS THE APP HEALTHY? (Phase 8.6)
+===========================================
+
+Two views of the same app:
+
+  health()   for a machine. GET /health is public and says only "ok" or the
+             name of the part that fails. An uptime service calls it every few
+             minutes and sends an email when the status is not 200.
+  stats()    for the admin: questions, failures, times and problems of the
+             last days. GET /stats, the page /status, or  python -m rag.monitor
+
+The numbers come from the log (rag/log.py), so there are no questions, file
+names or email addresses in them.
+
+"The server runs" is not the same as "the app works": if Gemini refuses every
+question, the server is still up. So health() also looks at the last answers.
+"""
+
+import shutil
+import threading
+import time
+from collections import Counter, deque
+from contextlib import closing
+from datetime import datetime, timedelta
+from statistics import median
+
+from rag import config, limits, log, users
+
+DAYS = 14                       # the page shows so many
+TIME_DAYS = 7                   # answer times are measured over so many
+PROBLEMS = 20
+KEEP_SECONDS = 20               # reading the log takes time: use the same result again so long
+FAILED = ("error", "passages")  # no answer, or only the passages because Gemini failed
+STREAK, STREAK_SECONDS = 5, 3600
+
+_started = time.time()
+_last = deque(maxlen=STREAK)    # (time, failed) of the last questions that needed Gemini
+_lock = threading.Lock()
+_kept = {}
+
+
+# ---------------------------------------------------------------- health
+
+def question_ended(outcome):
+    """rag/api.py calls this after each question."""
+    if outcome in FAILED or outcome in ("ok", "not_found"):
+        _last.append((time.time(), outcome in FAILED))
+
+
+def answers_fail():
+    """True if the last STREAK questions all failed, and that was not long ago."""
+    last = list(_last)
+    return (len(last) == STREAK and all(failed for _, failed in last)
+            and time.time() - last[-1][0] < STREAK_SECONDS)
+
+
+def health():
+    """{part: "ok" or "failing"}. Fast, because everybody can call it."""
+    parts = {}
+    try:
+        with closing(users.connect()) as db:
+            db.execute("SELECT count(*) FROM sessions").fetchone()
+        parts["database"] = "ok"
+    except Exception:                                 # sqlite3.Error, or no folder
+        parts["database"] = "failing"
+    try:
+        free = shutil.disk_usage(users.folder()).free // 2**20
+        parts["disk"] = "ok" if free >= config.get("RAG_MIN_FREE_MB") else "failing"
+    except OSError:
+        parts["disk"] = "failing"
+    parts["answers"] = "failing" if answers_fail() else "ok"
+    return parts
+
+
+# ---------------------------------------------------------------- numbers
+
+def day_of(event):
+    """The day of Google (rag/limits.py), so that the numbers fit the daily limit."""
+    return datetime.fromisoformat(event["time"]).astimezone(limits.GOOGLE_TIME).date().isoformat()
+
+
+def slowest(seconds, share=0.95):
+    """95% of the answers were as fast as this, or faster."""
+    ordered = sorted(seconds)
+    return ordered[min(len(ordered) - 1, int(len(ordered) * share))] if ordered else None
+
+
+def count_days(events, days):
+    """{day: Counter} and the answer times of each day. An event outside `days` is left out."""
+    counts, times = {d: Counter() for d in days}, {d: [] for d in days}
+    for e in events:
+        day = day_of(e)
+        if day not in counts:
+            continue
+        c, name = counts[day], e["event"]
+        if name == "question":
+            c["questions"] += 1
+            c["calls"] += e.get("calls", 0)
+            c["failed"] += e.get("outcome") in FAILED
+            if e.get("outcome") in ("ok", "not_found"):          # a kept answer is always fast: it would hide a slow app
+                times[day].append(e.get("seconds", 0))
+        elif name in ("limit", "guest", "upload"):
+            c[name] += 1
+        elif name == "sign_in" and e.get("outcome") in ("new", "guest_became_user"):
+            c["accounts"] += 1
+    return counts, times
+
+
+def problem_of(event):
+    """The parts of a problem that the page shows."""
+    return {"time": event["time"], "level": event["level"], "event": event["event"], "id": event.get("id", ""),
+            "what": " ".join(str(event[k]) for k in ("error", "code", "status", "outcome", "why") if k in event),
+            "where": event.get("where", "")}
+
+
+def stats():
+    """Everything for the status page. The same result for KEEP_SECONDS."""
+    with _lock:
+        if not _kept or time.monotonic() - _kept["at"] > KEEP_SECONDS:
+            _kept.update(at=time.monotonic(), stats=_stats())
+        return _kept["stats"]
+
+
+def _stats():
+    today = datetime.fromisoformat(limits.today()).date()
+    days = [(today - timedelta(days=n)).isoformat() for n in range(DAYS - 1, -1, -1)]
+    events = list(log.read_events())
+    counts, times = count_days(events, days)
+    recent = [s for d in days[-TIME_DAYS:] for s in times[d]]
+    accounts = config.get("RAG_ACCOUNTS")
+    with closing(users.connect()) as db:
+        kinds = dict(db.execute("SELECT kind, count(*) FROM users GROUP BY kind"))
+    names = ("questions", "failed", "limit", "calls", "guest", "accounts", "upload")
+    return {
+        "health": health(),
+        "today": {**{n: counts[days[-1]][n] for n in names},
+                  # The counter of the limit is exact, also if the log is off. The owner has only the log.
+                  "calls": limits.used(limits.EVERYBODY, "calls") if accounts else counts[days[-1]]["calls"],
+                  "calls_limit": config.get("RAG_DAY_CALLS") if accounts else None,
+                  "hours_left": limits.hours_left()},
+        "answer_seconds": {"typical": round(median(recent), 1) if recent else None, "slow": slowest(recent),
+                           "answers": len(recent), "days": TIME_DAYS},
+        "days": [{"day": d, **{n: counts[d][n] for n in names},
+                  "seconds": round(median(times[d]), 1) if times[d] else None} for d in days],
+        "problems": [problem_of(e) for e in events if e["level"] != "INFO"][-PROBLEMS:][::-1],
+        "users": {"guests": kinds.get("guest", 0), "accounts": kinds.get("google", 0)} if accounts else None,
+        "disk_free_mb": shutil.disk_usage(users.folder()).free // 2**20,
+        "running_since": datetime.fromtimestamp(_started).astimezone().isoformat(timespec="seconds"),
+        "log": config.get("RAG_LOG_FOLDER").lower() != "off",
+    }
+
+
+def main():
+    """python -m rag.monitor: the same numbers in a terminal, for a server without a browser."""
+    users.prepare()
+    s = stats()
+    t, a = s["today"], s["answer_seconds"]
+    # The health of the ANSWERS is in the memory of the server, not here
+    print("Database and disk:", ", ".join(f"{k} {v}" for k, v in s["health"].items() if k != "answers"))
+    print(f"Today: {t['questions']} questions, {t['failed']} failed, {t['limit']} stopped by a limit, "
+          f"{t['calls']}{' of ' + str(t['calls_limit']) if t['calls_limit'] else ''} Gemini calls")
+    if a["answers"]:
+        print(f"Answers of {a['days']} days: typical {a['typical']} s, slow {a['slow']} s ({a['answers']} answers)")
+    for d in s["days"]:
+        if d["questions"] or d["limit"]:
+            print(f"  {d['day']}  questions {d['questions']:4}  failed {d['failed']:3}  limit {d['limit']:3}  calls {d['calls']:4}")
+    print(f"Problems: {len(s['problems'])} (python -m rag.log shows them)")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### `web/status.html`
+
+```html
+<!DOCTYPE html>
+<!-- PHASE 8.6: THE STATUS PAGE. Only for the admin (rag/api.py, only_admin). The numbers come from GET /stats. -->
+<html lang="en" class="status">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocTalkie status</title>
+<link rel="stylesheet" href="/web/app.css">
+<link rel="stylesheet" href="/web/status.css">
+<script src="/web/status.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>DocTalkie status</h1>
+    <a class="link" href="/">Back to the app</a>
+  </header>
+  <p class="state" id="state" role="status">Loading…</p>
+
+  <section class="tiles" id="tiles" aria-label="Today"></section>
+
+  <section>
+    <h2>Questions for each day</h2>
+    <div class="chart" id="chart"></div>
+    <details>
+      <summary>Show as a table</summary>
+      <div class="scroll"><table id="table"></table></div>
+    </details>
+  </section>
+
+  <section>
+    <h2>Last problems</h2>
+    <p class="muted small" id="noProblems" hidden>No problems in the log.</p>
+    <div class="scroll"><table id="problems"></table></div>
+  </section>
+
+  <p class="muted small" id="facts"></p>
+</main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+</body>
+</html>
+```
+
+### `web/status.css`
+
+```css
+/* The status page (Phase 8.6). Colors and fonts come from app.css. */
+html.status, html.status body { height: auto; overflow: visible; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 28px 20px 40px; display: grid; gap: 28px; }
+.wrap > * { min-width: 0; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0; }
+h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+.link { font-size: 14px; }
+
+.state { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--soft); }
+.state.bad { background: var(--warn-bg); color: var(--warn-t); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.tile { background: var(--soft); border-radius: 12px; padding: 14px 16px; }
+.tile .value { font-size: 26px; font-weight: 600; line-height: 1.3; }
+.meter { height: 6px; border-radius: 3px; background: var(--acc-soft); margin-top: 8px; overflow: hidden; }
+.meter div { height: 100%; background: var(--acc); width: 0; }
+.meter.full div { background: var(--danger); }
+
+/* Columns: one series, so one color and no legend. The hit area is the whole slot. */
+.chart { display: flex; height: 190px; padding: 18px 0 24px; position: relative; }
+.slot { flex: 1; position: relative; border-bottom: 1px solid var(--hover); outline-offset: -2px; }
+.bar { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: min(24px, 70%);
+       background: var(--acc); border-radius: 4px 4px 0 0; }
+.slot:hover .bar, .slot:focus .bar { filter: brightness(1.2); }
+.bar-label { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; }
+.day { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 4px;
+       font-size: 12px; color: var(--muted); white-space: nowrap; }
+.tip { position: fixed; z-index: 5; pointer-events: none; background: var(--bg); border-radius: 10px; padding: 8px 12px;
+       font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.22); }
+.tip b { display: block; }
+
+.scroll { overflow-x: auto; }
+summary { cursor: pointer; font-size: 13px; color: var(--muted); margin: 14px 0 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--hover); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); white-space: nowrap; }
+#problems td:first-child { white-space: nowrap; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .slot:nth-child(odd) .day { display: none; } }
+```
+
+### `web/status.js`
+
+```javascript
+/*
+  PHASE 8.6: THE STATUS PAGE
+  GET /stats every minute, and draw it. As in app.js, all text goes to the page
+  with textContent, never with innerHTML.
+*/
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+const PARTS = {
+  database: 'The database does not work.',
+  disk: 'The disk is almost full, so nobody can add files.',
+  answers: 'The last questions all failed. Look at the problems below.',
+};
+const shortDay = (iso) => new Date(iso + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const many = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const seconds = (s) => (s === null ? '–' : `${s} s`);
+
+function drawState(health) {
+  const bad = Object.keys(health).filter((k) => health[k] !== 'ok');
+  $('state').className = bad.length ? 'state bad' : 'state';
+  $('state').textContent = bad.length ? '⚠ ' + bad.map((k) => PARTS[k] || k).join(' ') : '✓ Everything works.';
+}
+
+function tile(label, value, note) {
+  const t = el('div', 'tile');
+  t.append(el('div', 'small muted', label), el('div', 'value', value), el('div', 'small muted', note));
+  return t;
+}
+
+function drawTiles({ today, answer_seconds: a }) {
+  const hours = many(today.hours_left, 'hour');
+  const calls = tile('Gemini calls today', String(today.calls),
+    today.calls_limit ? `of ${today.calls_limit}, new ones in ${hours}` : `new ones in ${hours}`);
+  if (today.calls_limit) {
+    const share = Math.min(1, today.calls / today.calls_limit);
+    const meter = el('div', share >= 0.9 ? 'meter full' : 'meter'), fill = el('div');
+    fill.style.width = `${share * 100}%`;
+    meter.append(fill);
+    calls.append(meter);
+  }
+  $('tiles').replaceChildren(
+    tile('Questions today', String(today.questions), `${many(today.guest, 'new guest')}, ${many(today.accounts, 'new account')}`),
+    calls,
+    tile('Not answered today', String(today.failed), `and ${today.limit} stopped by a limit`),
+    tile('Typical answer time', seconds(a.typical), a.answers ? `the slow ones: ${seconds(a.slow)} (${a.days} days)` : 'no answers yet'));
+}
+
+function drawChart(days) {
+  const top = Math.max(...days.map((d) => d.questions), 1);
+  const highest = days.findIndex((d) => d.questions === top);
+  $('chart').replaceChildren(...days.map((d, i) => {
+    const slot = el('div', 'slot');
+    slot.tabIndex = 0;
+    const height = (d.questions / top) * 100;
+    if (d.questions) {
+      const bar = el('div', 'bar');
+      bar.style.height = `max(3px, ${height}%)`;
+      slot.append(bar);
+    }
+    // Numbers only on the highest day and on today; the others are in the tooltip and the table
+    if (d.questions && (i === highest || i === days.length - 1)) {
+      const label = el('div', 'bar-label', String(d.questions));
+      label.style.bottom = `calc(max(3px, ${height}%) + 2px)`;
+      slot.append(label);
+    }
+    slot.append(el('div', 'day', i === days.length - 1 ? 'Today' : shortDay(d.day)));
+    const text = many(d.questions, 'question');
+    const more = `${shortDay(d.day)}: ${d.failed} not answered, ${d.limit} stopped by a limit`;
+    slot.setAttribute('role', 'img');
+    slot.setAttribute('aria-label', `${text}, ${more}`);
+    const show = () => {
+      const tip = $('tip'), box = slot.getBoundingClientRect();
+      tip.replaceChildren(el('b', null, text), el('span', 'muted', more));
+      tip.hidden = false;
+      tip.style.left = `${Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, box.left + box.width / 2 - tip.offsetWidth / 2))}px`;
+      tip.style.top = `${Math.max(8, box.top - tip.offsetHeight)}px`;
+    };
+    const hide = () => { $('tip').hidden = true; };
+    slot.addEventListener('pointerenter', show);
+    slot.addEventListener('focus', show);
+    slot.addEventListener('pointerleave', hide);
+    slot.addEventListener('blur', hide);
+    return slot;
+  }));
+}
+
+/** columns: [title, function of a row, is a number] */
+function drawTable(table, columns, rows) {
+  const line = (tag, texts) => {
+    const tr = el('tr');
+    texts.forEach((text, i) => tr.append(el(tag, columns[i][2] ? 'n' : '', text)));
+    return tr;
+  };
+  const head = el('thead'), body = el('tbody');
+  head.append(line('th', columns.map((c) => c[0])));
+  body.append(...rows.map((r) => line('td', columns.map((c) => String(c[1](r))))));
+  table.replaceChildren(head, body);
+}
+
+function draw(s) {
+  drawState(s.health);
+  drawTiles(s);
+  drawChart(s.days);
+  drawTable($('table'), [
+    ['Day', (d) => shortDay(d.day)], ['Questions', (d) => d.questions, true], ['Not answered', (d) => d.failed, true],
+    ['Stopped by a limit', (d) => d.limit, true], ['Gemini calls', (d) => d.calls, true],
+    ['New guests', (d) => d.guest, true], ['Files added', (d) => d.upload, true],
+    ['Typical time', (d) => seconds(d.seconds), true]], [...s.days].reverse());
+  $('noProblems').hidden = s.problems.length > 0;
+  $('problems').hidden = !s.problems.length;
+  drawTable($('problems'), [
+    ['Time', (p) => new Date(p.time).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })],
+    ['Error number', (p) => p.id], ['Event', (p) => p.event], ['What', (p) => p.what], ['Where in the code', (p) => p.where]], s.problems);
+  const facts = [`Running since ${new Date(s.running_since).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`,
+    `${(s.disk_free_mb / 1024).toFixed(1)} GB free on the disk`];
+  if (s.users) facts.push(`${many(s.users.accounts, 'account')} and ${many(s.users.guests, 'guest')} now`);
+  if (!s.log) facts.push('the log is off, so most numbers are missing');
+  $('facts').textContent = facts.join(' · ') + '. A day here is a day of Google: it starts at midnight in California.';
+}
+
+async function refresh() {
+  try {
+    const r = await fetch('/stats');
+    if (!r.ok) throw new Error();
+    draw(await r.json());
+  } catch (e) {
+    $('state').className = 'state bad';
+    $('state').textContent = '⚠ The server does not answer, or you are signed out. The numbers below can be old.';
+  }
+}
+
+refresh();
+setInterval(refresh, 60_000);
+```
+
 ### `rag/api.py`
 
 ```python
@@ -12605,6 +13087,8 @@ a test script, or curl.
     GET  /login/google   "Sign in with Google"; POST /logout ends the session
     POST /leave    delete the user with all files and chats
     GET  /chats    all chats of the user; DELETE one or all, PATCH the title
+    GET  /health   is the app healthy? For an uptime service (Phase 8.6)
+    GET  /status   the numbers of the app, only for the admin; the data is /stats
     GET  /files    the indexed files
     POST /upload   send a file: it is checked, saved to data/, and indexed
                    (only the new file: incremental indexing, Phase 2.4)
@@ -12661,7 +13145,7 @@ from rag.generator import (BUSY_MESSAGE, NOT_FOUND_ANSWER, split_citations, time
                            user_message)
 from rag.guardrails import check_question, flagged_sources, guardrails_enabled, links_not_in_sources
 from rag.loaders import LOADERS
-from rag import chats, google_login, limits, memory, users
+from rag import chats, google_login, limits, memory, monitor, users
 from rag.memory import condense
 from rag.pipeline import AnswerPrinter, answer_question, passages_answer, streaming_enabled
 from rag.retriever import files_named_in, format_source, resolve_files
@@ -12707,6 +13191,12 @@ async def lifespan(app):
     log.event("stop")
 
 
+def limit_error(e):
+    """The answer for a LimitReached. A stream has the status 200, so it needs this line in the log."""
+    log.event("limit", what=e.what)
+    return HTTPException(429, str(e))
+
+
 def warm_up_reader():
     try:
         READER.warm_up()
@@ -12743,9 +13233,15 @@ def current_user(request: Request):
     return user
 
 
+def is_admin(user):
+    """May this user see the numbers of the app? On your own computer: the owner."""
+    email = config.get("RAG_ADMIN_EMAIL").lower()
+    return user == users.OWNER or bool(email) and user.kind == "google" and user.name.lower() == email
+
+
 def about(user):
     """What the page may know. `key`: under this name the browser saves the chats of this user."""
-    return {"kind": user.kind, "name": user.name, "key": user.id[:12]}
+    return {"kind": user.kind, "name": user.name, "key": user.id[:12], "admin": is_admin(user)}
 
 
 @app.get("/me")
@@ -12776,7 +13272,7 @@ def start_as_guest(request: Request, response: Response):
         try:
             limits.start_guest(request.client.host if request.client else "")
         except limits.LimitReached as e:
-            raise HTTPException(429, str(e))
+            raise limit_error(e)
         user, token = users.new_guest()
         try:
             SPACES.fill_with_samples(user)
@@ -12975,7 +13471,7 @@ def upload(file: UploadFile = File(...), user: User = Depends(current_user)):
         with limits.at_once(user), SPACES.use(user) as space, space.lock:
             return add_file(user, space, name, content)
     except limits.LimitReached as e:
-        raise HTTPException(429, str(e))
+        raise limit_error(e)
 
 
 def add_file(user, space, name, content):
@@ -13091,6 +13587,7 @@ def logged_answer(request, question, user, stream=None):
             raise error from None
         finally:
             limits.end_question(user, facts.get("calls", 0))
+            monitor.question_ended(outcome)
             line = {k: v for k, v in facts.items() if k != "id"}
             log.event("question", level=level, outcome=outcome, seconds=round(time.monotonic() - begin, 1),
                       chars=len(question), **line)
@@ -13108,7 +13605,7 @@ def saved_answer(request, question, user, stream=None):
         with limits.at_once(user):
             return answer_and_save(request, question, user, stream)
     except limits.LimitReached as e:
-        raise HTTPException(429, str(e))
+        raise limit_error(e)
 
 
 def answer_and_save(request, question, user, stream):
@@ -13417,6 +13914,34 @@ def delete_all_chats(user: User = Depends(current_user)):
     return {"deleted": deleted}
 
 
+# ---------------------------------------------------------------- monitoring (Phase 8.6, rag/monitor.py)
+
+@app.api_route("/health", methods=["GET", "HEAD"])        # an uptime service often sends HEAD
+def get_health():
+    """For a machine: 200 if everything works, else 503. Public, so only names of parts."""
+    parts = monitor.health()
+    good = all(v == "ok" for v in parts.values())
+    return JSONResponse({"status": "ok" if good else "failing", **parts}, 200 if good else 503,
+                        headers={"Cache-Control": "no-store"})
+
+
+def only_admin(user):
+    if not is_admin(user):
+        raise HTTPException(404, "Not Found")               # not 403: that would say "there is something here"
+
+
+@app.get("/stats")
+def get_stats(user: User = Depends(current_user)):
+    only_admin(user)
+    return monitor.stats()
+
+
+@app.get("/status", include_in_schema=False)
+def status_page(user: User = Depends(current_user)):
+    only_admin(user)
+    return FileResponse(WEB_FOLDER / "status.html")
+
+
 # ---------------------------------------------------------------- the web page
 
 @app.get("/", include_in_schema=False)
@@ -13601,6 +14126,7 @@ if __name__ == "__main__":
             <button type="button" class="seg" data-theme="light" role="radio"><span data-icon="sun"></span> Light</button>
             <button type="button" class="seg" data-theme="dark" role="radio"><span data-icon="moon"></span> Dark</button>
           </div>
+          <a class="link status-link" id="status" href="/status" hidden>Status of the app</a>
           <div class="account" id="account" hidden>
             <div class="small muted" id="accountNote"></div>
             <div class="small muted" id="limitNote"></div>
@@ -13926,6 +14452,7 @@ input, textarea { font: inherit; color: var(--text); }
 .google:hover { background: #f2f2f2; }
 .google:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 a.link { text-decoration: none; }
+.status-link { display: block; margin-top: 12px; }
 ```
 
 ### `web/app.js`
@@ -14975,6 +15502,7 @@ async function enter(user, guestHours, google = false) {
     $('logout').hidden = guest;                  // a guest who signs out can never come back: only "leave"
     $('leave').textContent = guest ? 'Leave and delete my data' : 'Delete my account and data';
   }
+  $('status').hidden = !user.admin;
   await loadChats();
   $('gate').hidden = true;
   app.hidden = false;
@@ -21146,6 +21674,8 @@ GEMINI_API_KEY=paste-your-key-here
 # GOOGLE_CLIENT_ID=
 # GOOGLE_CLIENT_SECRET=
 # RAG_PUBLIC_URL=
+# Your own Google address: only this account can open the page /status
+# RAG_ADMIN_EMAIL=
 
 # Limits for visitors (only with RAG_ACCOUNTS=on), for each day
 # RAG_GUEST_QUESTIONS=15

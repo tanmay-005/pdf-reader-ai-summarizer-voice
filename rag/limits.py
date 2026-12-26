@@ -45,7 +45,11 @@ _addresses = Counter()        # (day, address) -> new guests. Only in memory: we
 
 
 class LimitReached(Exception):
-    """The text is for the user."""
+    """The text is for the user. what: one word for the log."""
+
+    def __init__(self, what, text):
+        super().__init__(text)
+        self.what = what
 
 
 def _google_now():
@@ -118,12 +122,12 @@ def start_question(user):
     if user == users.OWNER:
         return
     if used(EVERYBODY, "calls") >= config.get("RAG_DAY_CALLS"):
-        raise LimitReached(f"DocTalkie runs on a free plan, and all visitors together used it up for today. {_again()}")
+        raise LimitReached("calls", f"DocTalkie runs on a free plan, and all visitors together used it up for today. {_again()}")
     limit = question_limit(user)
     if not take(_key(user), "questions", limit):
         more = (" With a Google account you get more questions."
                 if user.kind == "guest" and config.get("GOOGLE_CLIENT_ID") else "")
-        raise LimitReached(f"You used your {limit} questions for today. {_again()}{more}")
+        raise LimitReached("questions", f"You used your {limit} questions for today. {_again()}{more}")
 
 
 def end_question(user, calls):
@@ -145,7 +149,7 @@ def at_once(user):
         return
     with _lock:
         if _working[user.id] >= AT_ONCE:
-            raise LimitReached("Your other questions or files are not ready yet. Wait a moment.")
+            raise LimitReached("at_once", "Your other questions or files are not ready yet. Wait a moment.")
         _working[user.id] += 1
     try:
         yield
@@ -177,10 +181,10 @@ def start_guest(address):
         for old in [k for k in _addresses if k[0] != key[0]]:
             del _addresses[old]
         if _addresses[key] >= config.get("RAG_GUESTS_PER_ADDRESS"):
-            raise LimitReached(f"Too many new guests came from your internet address today. {_again()}")
+            raise LimitReached("guest_address", f"Too many new guests came from your internet address today. {_again()}")
         _addresses[key] += 1
     if not take(EVERYBODY, "guests", config.get("RAG_DAY_GUESTS")):
-        raise LimitReached(f"There were too many new guests today. {_again()}")
+        raise LimitReached("guests", f"There were too many new guests today. {_again()}")
 
 
 # ---- files
@@ -188,7 +192,7 @@ def start_guest(address):
 def _check_disk():
     free = shutil.disk_usage(users.folder()).free // 2**20
     if free < config.get("RAG_MIN_FREE_MB"):
-        raise LimitReached("The server has no space for more files at the moment. Try again later.")
+        raise LimitReached("disk", "The server has no space for more files at the moment. Try again later.")
 
 
 def files_of(space):
@@ -207,11 +211,11 @@ def start_upload(user, space, name, size):
     if old.exists():
         number, total = number - 1, total - old.stat().st_size
     if number + 1 > config.get("RAG_USER_FILES"):
-        raise LimitReached(f"You have {number} files, and that is the limit. Delete one first.")
+        raise LimitReached("files", f"You have {number} files, and that is the limit. Delete one first.")
     if total + size > config.get("RAG_USER_MB") * 2**20:
-        raise LimitReached(f"Your files can have {config.get('RAG_USER_MB')} MB together. Delete one first.")
+        raise LimitReached("files", f"Your files can have {config.get('RAG_USER_MB')} MB together. Delete one first.")
     if not take(_key(user), "uploads", config.get("RAG_USER_UPLOADS")):
-        raise LimitReached(f"You added {config.get('RAG_USER_UPLOADS')} files today, and that is the limit. {_again()}")
+        raise LimitReached("uploads", f"You added {config.get('RAG_USER_UPLOADS')} files today, and that is the limit. {_again()}")
 
 
 def overview(user, space):

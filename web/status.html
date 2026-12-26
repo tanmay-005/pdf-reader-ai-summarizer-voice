@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!-- PHASE 8.6: THE STATUS PAGE. Only for the admin (rag/api.py, only_admin). The numbers come from GET /stats. -->
+<html lang="en" class="status">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocTalkie status</title>
+<link rel="stylesheet" href="/web/app.css">
+<link rel="stylesheet" href="/web/status.css">
+<script src="/web/status.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>DocTalkie status</h1>
+    <a class="link" href="/">Back to the app</a>
+  </header>
+  <p class="state" id="state" role="status">Loading…</p>
+
+  <section class="tiles" id="tiles" aria-label="Today"></section>
+
+  <section>
+    <h2>Questions for each day</h2>
+    <div class="chart" id="chart"></div>
+    <details>
+      <summary>Show as a table</summary>
+      <div class="scroll"><table id="table"></table></div>
+    </details>
+  </section>
+
+  <section>
+    <h2>Last problems</h2>
+    <p class="muted small" id="noProblems" hidden>No problems in the log.</p>
+    <div class="scroll"><table id="problems"></table></div>
+  </section>
+
+  <p class="muted small" id="facts"></p>
+</main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+</body>
+</html>

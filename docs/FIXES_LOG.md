@@ -419,3 +419,12 @@ Why: real users upload long documents (10–20+ pages), but our tests used short
 | The tests stopped with `MemoryError` | Each reader process loaded the search model (about 1 GB), only for its word list | Looked at what the reader really imports | The server sends the word list; the reader starts in about 1 s |
 | A long document would block the questions of everybody | The search model was locked for all parts together | Read the lock of part 8.4 again | Free after each 128 parts |
 | `reader.py` read the environment directly | Only `config.py` may do that | The settings test failed | `config.without_secrets()` |
+
+### 11.8 Monitoring (27 December)
+
+| Problem | Cause | Approach | Fix and result |
+|---|---|---|---|
+| A question stopped by a limit was not in the log | A stream answers with status 200, and the refusal is inside the stream | Compared `/ask` with `/ask/stream` | One function `limit_error` writes the event for both |
+| An unchecked email address could become the admin | The app took the address from the token without looking at `email_verified` | Thought about how the admin is found | Only an address that Google has checked is used |
+| The status page gave 404 in the demo | First an old demo server still ran the old code; then the fake Google of the demo did not send `email_verified` | Asked `/health` and `/me` what the server knows | Restarted the demo and added the field; the check itself was correct |
+| `ANSWERED` in `rag/monitor.py` was never used | Left from the first draft | Read the module again | Removed |

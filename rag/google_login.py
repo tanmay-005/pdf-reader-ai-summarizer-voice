@@ -101,7 +101,9 @@ def finish(code, state, cookie_state):
         raise LoginError(type(e).__name__) from None
     if not secrets.compare_digest(str(facts.get("nonce", "")).encode(), nonce.encode()):
         raise LoginError("wrong nonce")
-    return Person(facts["sub"], str(facts.get("email") or "Google user"))
+    # Only an address that Google has checked: the admin is found by it (RAG_ADMIN_EMAIL)
+    return Person(facts["sub"], str(facts["email"]) if facts.get("email") and facts.get("email_verified") is True
+                  else "Google user")
 
 
 def _checked(token):

@@ -63,6 +63,7 @@ SETTINGS = {
     "GOOGLE_CLIENT_ID": Setting("", "for \"Sign in with Google\" (empty = only guests); console.cloud.google.com"),
     "GOOGLE_CLIENT_SECRET": Setting("", "the secret that belongs to it", secret=True),
     "RAG_PUBLIC_URL": Setting("", "the address that visitors type (empty = http://127.0.0.1 and the port)"),
+    "RAG_ADMIN_EMAIL": Setting("", "the Google account that may open /status (empty = nobody)"),
     "RAG_GUEST_HOURS": Setting(24, "a guest who does not come back for this time is deleted, with all files"),
     "RAG_OPEN_SPACES": Setting(50, "users whose index stays open in memory"),
     # --- limits for visitors (only with accounts; rag/limits.py) ---

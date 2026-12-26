@@ -1042,6 +1042,7 @@ async function enter(user, guestHours, google = false) {
     $('logout').hidden = guest;                  // a guest who signs out can never come back: only "leave"
     $('leave').textContent = guest ? 'Leave and delete my data' : 'Delete my account and data';
   }
+  $('status').hidden = !user.admin;
   await loadChats();
   $('gate').hidden = true;
   app.hidden = false;

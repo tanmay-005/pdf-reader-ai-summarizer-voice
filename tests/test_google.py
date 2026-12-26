@@ -51,6 +51,7 @@ class FakeGoogle:
         assert data["client_secret"] == "the-secret" and data["redirect_uri"] == asked["redirect_uri"]
         now = int(time.time())
         facts = {"iss": "https://accounts.google.com", "aud": "the-client", "sub": sub, "email": email,
+                 "email_verified": True,
                  "nonce": asked["nonce"], "iat": now, "exp": now + 3600, **self.change}
         return httpx.Response(self.status, json={"id_token": jwt.encode(self.signer, facts).decode()})
 
